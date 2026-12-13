@@ -161,6 +161,13 @@ const router = createRouter({
           meta: { titulo: 'Relatórios' },
         },
         {
+          // [Spec 12 seção 8] Todos os papéis veem o status; as lacunas aparecem só para admin.
+          path: 'configuracoes/mcp',
+          name: 'configuracoes-mcp',
+          component: () => import('@/views/configuracoes/ConfiguracoesMcpView.vue'),
+          meta: { titulo: 'Configurações MCP' },
+        },
+        {
           path: 'recorrencias',
           redirect: { name: 'itens' },
         },
