@@ -79,6 +79,7 @@ final class CriarRascunhoLancamento
                     'data_pagamento' => $dados->dataPagamento,
                     'observacao' => $dados->observacao,
                     'idempotency_key' => $dados->idempotencyKey,
+                    'recorrencia_id' => $dados->recorrenciaId,
                 ]);
                 // Campos fora do #[Fillable], atribuídos de propósito só aqui (ADR 1, RN-02).
                 $lancamento->origem = $origem;
