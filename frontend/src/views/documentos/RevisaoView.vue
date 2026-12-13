@@ -136,11 +136,7 @@ const tipoLancamento = computed(() => documento.value?.lancamento?.tipo ?? null)
 const rotaLancamento = computed(() => {
   const l = documento.value?.lancamento
   if (!l?.tipo?.direcao) return null
-  return rotaEditarDeLancamento(
-    l.id,
-    l.tipo.direcao as Direcao,
-    l.funcionario_id,
-  )
+  return rotaEditarDeLancamento(l.id, l.tipo.direcao as Direcao, l.funcionario_id)
 })
 
 // ---- Carga, marca de revisão e polling ----
@@ -272,7 +268,9 @@ async function aprovar() {
     await aprovarRevisao(doc.id, corpo)
     liberar()
     sujo.value = false
-    notificacoes.sucesso('Comprovante conferido. O lançamento continua rascunho até você aprová-lo.')
+    notificacoes.sucesso(
+      'Comprovante conferido. O lançamento continua rascunho até você aprová-lo.',
+    )
     await router.push({ name: 'documentos' })
   } catch (e) {
     if (tratarConflito(e)) return
@@ -575,7 +573,9 @@ function erroDo(caminho: string): string | undefined {
 
             <section v-if="form.itens.value.length" aria-labelledby="titulo-itens">
               <h2 id="titulo-itens" class="mb-2 text-lg font-semibold">Itens da nota</h2>
-              <p class="mb-2 text-sm text-slate-600">Só para conferir o total; não viram lançamentos.</p>
+              <p class="mb-2 text-sm text-slate-600">
+                Só para conferir o total; não viram lançamentos.
+              </p>
               <table class="w-full text-sm">
                 <thead>
                   <tr class="text-left text-slate-600">
