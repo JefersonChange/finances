@@ -1,0 +1,118 @@
+# O QUE É: pipeline de integração contínua (GitHub Actions).
+# POR QUE EXISTE: [Spec 14 RN-09] todo push e PR roda lint, análise estática e testes.
+#   Se algo quebrar, o PR mostra em vermelho antes do merge.
+# JOBS:
+#   - backend:  Pint, Larastan, Pest (Postgres e Redis de verdade como "services").
+#   - frontend: ESLint/Oxlint, vue-tsc, Vitest.
+#   - e2e:      sobe o docker-compose e roda o Playwright (em PR para main e manualmente).
+# VEJA TAMBÉM: Makefile (os mesmos comandos rodam localmente com `make check` e `make e2e`).
+
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg19
+        env:
+          POSTGRES_DB: finances_testing
+          POSTGRES_USER: finances
+          POSTGRES_PASSWORD: finances
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U finances -d finances_testing"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mesma versão e extensões do docker/backend/Dockerfile.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, pgsql, redis, intl, bcmath, pcntl, imagick, exif, zip
+          coverage: none
+
+      - name: Cache do Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Pint (estilo)
+        run: ./vendor/bin/pint --test
+      - name: Larastan (análise estática, nível max)
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Pest (testes)
+        run: php artisan test
+      # A partir da F1: - run: php artisan invariantes:verificar
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-fund --no-audit
+      - name: Lint (Oxlint + ESLint)
+        run: npx oxlint . && npx eslint .
+      - name: Tipos (vue-tsc)
+        run: npx vue-tsc --build
+      - name: Vitest
+        run: npx vitest run
+
+  e2e:
+    # [Spec 14 RN-09] E2E em PR para main (fim de fase) e quando pedido manualmente.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara os .env (mesmo caminho do make setup, sem baixar o modelo)
+        run: |
+          cp .env.example .env
+          sed -i "s/^UID=.*/UID=$(id -u)/; s/^GID=.*/GID=$(id -g)/" .env
+          cp backend/.env.example backend/.env
+      - run: docker compose build backend
+      - run: docker compose run --rm --no-deps backend composer install --no-interaction --no-progress
+      - run: docker compose run --rm --no-deps backend php artisan key:generate --force
+      - run: docker compose run --rm --no-deps frontend npm ci --no-fund --no-audit
+      - run: docker compose up -d --wait postgres redis
+      - run: docker compose up -d backend
+      - run: docker compose exec -T backend php artisan migrate --force
+      - run: docker compose exec -T backend php artisan db:seed --force
+      - name: Espera a API responder
+        run: timeout 60 bash -c 'until curl -sf http://localhost:8000/up; do sleep 2; done'
+      - name: Playwright
+        run: docker compose run --rm -e CI=true e2e
+      - name: Logs da API em caso de falha
+        if: failure()
+        run: docker compose logs backend
