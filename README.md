@@ -4,7 +4,7 @@ Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **Fase F1 (Domínio)**: API de funcionários, tipos, lançamentos com rateio, aprovação, ajustes, usuários e auditoria. As telas chegam na F2. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **Fase F2 (Front base)**: telas de funcionários, tipos e lançamentos com rateio no navegador, sobre a API da F1 (aprovação, ajustes, usuários e auditoria). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -70,8 +70,9 @@ Versão da F0; o roteiro completo chega na F7.
 4. [ADR 8](docs/adr/0008-spa-sanctum-cookie.md): sessão por cookie e CSRF.
 5. Login no front: `frontend/src/main.ts` → `router/index.ts` → `views/LoginView.vue` → `stores/auth.ts` → `services/api/cliente.ts`.
 6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos-e-rateio.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
-7. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
-8. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
+7. Front base (F2): [ADR 10](docs/adr/0010-componentes-base-proprios.md) → `frontend/src/utils/dinheiro.ts` (dinheiro sem float) → `components/base/MoneyInput.vue` → `components/base/BaseDataTable.vue` (genérico + scoped slots) → `components/lancamentos/RateioEditor.vue` → `views/lancamentos/LancamentoFormView.vue` → `e2e/dominio.spec.ts`.
+8. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
+9. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
 
 ## Problemas comuns
 

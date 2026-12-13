@@ -13,9 +13,9 @@
 |---|---|---|---|---|
 | 00 | [Visão geral](00-visao-geral.md) | Aprovada | F0 | — |
 | 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Aprovada | F0, F1 | 00 |
-| 02 | [Funcionários](02-funcionarios.md) | Aprovada | F1, F2 | 01 |
-| 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Aprovada | F1, F2 | 01 |
-| 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Aprovada | F1, F2 | 01, 02, 03 |
+| 02 | [Funcionários](02-funcionarios.md) | Implementada | F1, F2 | 01 |
+| 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Implementada | F1, F2 | 01 |
+| 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Implementada | F1, F2 | 01, 02, 03 |
 | 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Aprovada | F3 | 01, 04 |
 | 06 | [Extração determinística](06-extracao-deterministica.md) | Aprovada | F3 | 05 |
 | 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
@@ -113,6 +113,7 @@ Nenhuma.
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |
 | 2026-12-13 | Q12.4 decidida (MCP só local, token no `.env`); nenhuma pergunta em aberto; Spec 12 → Aprovada (todas as specs aprovadas) | Resposta e aprovação do usuário |
 | 2026-12-13 | F1 entregue: API de domínio das specs 01, 02, 03 e 04 (telas na F2); `periodos_fechados` e `Roi` antecipados da Spec 10 | Fim da F1 |
 | 2026-12-13 | F0 entregue: specs 00, 01, 13 e 14 parcialmente implementadas (continuam `Aprovada` até as fases que as completam) | Fim da F0 |

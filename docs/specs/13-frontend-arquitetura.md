@@ -109,3 +109,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: projeto criado, cliente HTTP (RN-05/RN-06), utilitário de 422 (RN-07, em `services/api/erros.ts`), regras de lint RN-02/RN-03 com teste, `BaseInput`/`BaseButton`, guard e `useAuthStore`. Zod 3 + adaptador | Implementação da F0 |
 | 2026-12-13 | F1 (só backend): os schemas Zod dos FormRequests novos (funcionário, tipo, lançamento, usuário) entram na F2 junto com as telas | Implementação da F1 |
+| 2026-12-13 | F2: componentes base (RN-11) com testes, utils de dinheiro/percentual sem float + regra de lint (RN-09), `aplicarErros422` (RN-07), toasts para 403/5xx/rede (RN-06), `schemas:exportar` + teste de espelho (RN-08), composables, diretivas, KeepAlive, ErrorBoundary; ADR 10. Pasta de componentes de negócio por assunto (`components/lancamentos/`) em vez de `components/domain/` | Fim da F2 |
