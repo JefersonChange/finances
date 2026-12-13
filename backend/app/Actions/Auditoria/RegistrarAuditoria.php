@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Auditoria;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * O QUE É: grava um registro na trilha de auditoria.
+ * POR QUE EXISTE: [Spec 01 RN-09] toda ação importante fica registrada: quem (causer), o quê
+ *   (acao no formato `recurso.acao`), em qual registro (alvo), antes/depois e quando.
+ * QUEM USA: as outras Actions, sempre DENTRO da mesma transação da operação. Se a operação
+ *   falhar e for desfeita, o registro de auditoria também é desfeito (nada de "auditoria fantasma").
+ * CONCEITOS:
+ *   - Chaves sensíveis (cpf, senha...) são removidas aqui, em qualquer nível do array, mesmo que
+ *     alguém as passe por engano ([Spec 02 RN-08]).
+ *   - [Decisão] O mascaramento de CPF/CNPJ dentro de TEXTO livre (PiiMasker, Spec 11 / RN-11)
+ *     chega na F6. Até lá, nenhuma Action manda texto livre de documento para a auditoria.
+ * VEJA TAMBÉM: app/Models/Auditoria.php, config/activitylog.php.
+ */
+final class RegistrarAuditoria
+{
+    /** Nunca entram na auditoria, em nenhum nível. */
+    private const CHAVES_PROIBIDAS = ['cpf', 'cpf_hash', 'password', 'senha', 'remember_token'];
+
+    /**
+     * @param  array<string, mixed>  $propriedades  ex.: ['antes' => [...], 'depois' => [...]]
+     */
+    public function executar(string $acao, ?Model $alvo, ?User $ator, array $propriedades = []): void
+    {
+        /** @var array<string, mixed> $limpas as chaves de topo continuam strings depois da limpeza */
+        $limpas = $this->limpar($propriedades);
+
+        $registro = activity()
+            ->event($acao)
+            ->withProperties($limpas);
+
+        if ($alvo !== null) {
+            $registro->performedOn($alvo);
+        }
+
+        // Ação sem ator = feita pelo sistema (ex.: recorrência na F5) ou tentativa anônima (login falho).
+        $ator !== null ? $registro->causedBy($ator) : $registro->causedByAnonymous();
+
+        $registro->log($acao);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $dados
+     * @return array<array-key, mixed>
+     */
+    private function limpar(array $dados): array
+    {
+        $limpo = [];
+
+        foreach ($dados as $chave => $valor) {
+            if (is_string($chave) && in_array(strtolower($chave), self::CHAVES_PROIBIDAS, true)) {
+                continue;
+            }
+
+            $limpo[$chave] = is_array($valor) ? $this->limpar($valor) : $valor;
+        }
+
+        return $limpo;
+    }
+}

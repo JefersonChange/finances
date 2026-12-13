@@ -11,7 +11,12 @@ declare(strict_types=1);
  * VEJA TAMBÉM: bootstrap/app.php (statefulApi), docs/specs/01-autenticacao-e-papeis.md.
  */
 
+use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\FuncionarioController;
+use App\Http\Controllers\Api\V1\LancamentoController;
+use App\Http\Controllers\Api\V1\TipoLancamentoController;
+use App\Http\Controllers\Api\V1\UsuarioController;
 use App\Http\Middleware\GarantirUsuarioAtivo;
 use Illuminate\Support\Facades\Route;
 
@@ -22,5 +27,30 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', GarantirUsuarioAtivo::class])->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
+
+        // [Spec 02] Funcionários. `apiResource` cria index/store/show/update/destroy.
+        Route::apiResource('funcionarios', FuncionarioController::class);
+        Route::get('funcionarios/{funcionario}/linha-do-tempo', [FuncionarioController::class, 'linhaDoTempo'])
+            ->name('funcionarios.linha-do-tempo');
+
+        // [Spec 03] Tipos de lançamento. O parâmetro da rota se chama {tipo}.
+        Route::apiResource('tipos-lancamento', TipoLancamentoController::class)
+            ->parameters(['tipos-lancamento' => 'tipo']);
+
+        // [Spec 04] Lançamentos. A rota do lote vem ANTES do apiResource, senão "aprovar-lote"
+        // seria lido como o {lancamento} de `lancamentos/{lancamento}`.
+        Route::post('lancamentos/aprovar-lote', [LancamentoController::class, 'aprovarLote'])->name('lancamentos.aprovar-lote');
+        Route::apiResource('lancamentos', LancamentoController::class);
+        Route::prefix('lancamentos/{lancamento}')->name('lancamentos.')->group(function (): void {
+            // Uma rota por transição de status (ADR 1). O nome da rota é usado pelo MotivoRequest.
+            Route::post('aprovar', [LancamentoController::class, 'aprovar'])->name('aprovar');
+            Route::post('rejeitar', [LancamentoController::class, 'rejeitar'])->name('rejeitar');
+            Route::post('desaprovar', [LancamentoController::class, 'desaprovar'])->name('desaprovar');
+            Route::post('ajustar', [LancamentoController::class, 'ajustar'])->name('ajustar');
+        });
+
+        // [Spec 01] Gestão de usuários e auditoria (só admin; as Policies conferem).
+        Route::apiResource('usuarios', UsuarioController::class)->only(['index', 'store', 'update']);
+        Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
     });
 });
