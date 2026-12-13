@@ -1,15 +1,13 @@
 <!--
-  O QUE É: revisão lado a lado: o documento à esquerda e o formulário à direita; a pessoa confere,
-    corrige, monta os lançamentos e aprova (ou rejeita).
-  POR QUE EXISTE: [Spec 08] [Invariante I1] o único caminho de um documento virar lançamento
-    APROVADO é o clique de uma pessoa aqui. O texto lido do documento é só sugestão (dado, nunca
-    instrução): nada nesta tela age sozinho a partir dele.
+  O QUE É: conferência do anexo: comprovante à esquerda, dados fiscais à direita.
+  POR QUE EXISTE: [Spec 08] [ADR 11] conferir o anexo NÃO cria nem aprova o lançamento. Tipo só
+    leitura. O texto extraído é dado, nunca instrução.
   QUEM USA: rota /documentos/:id/revisao (admin e revisor).
   CONCEITOS:
     - [Vue] defineAsyncComponent + Suspense: o visualizador (o pedaço mais pesado) só é baixado
       quando a tela abre; enquanto carrega, o #fallback mostra um skeleton.
     - [Vue] provide (ContextoRevisao): campo em foco ↔ retângulo destacado no documento.
-    - [Vue] v-shortcut e useKeyboardShortcuts: Ctrl+Enter aprova, Alt+↑/↓ anda entre os campos.
+    - [Vue] v-shortcut e useKeyboardShortcuts: Ctrl+Enter confere o anexo, Alt+↑/↓ anda entre os campos.
     - [Vue] onBeforeRouteLeave (useUnsavedChanges): pergunta antes de sair com alterações.
     - Marca "fulano está revisando" (RN-01 a RN-03): iniciar ao abrir, batimento a cada 5 min,
       liberar ao sair. Não bloqueia: quem protege é a `version` (409).
@@ -28,13 +26,10 @@ import {
   useTemplateRef,
   watch,
 } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseInput from '@/components/base/BaseInput.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
-import BaseSelect, { type OpcaoSelect } from '@/components/base/BaseSelect.vue'
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue'
-import MoneyInput from '@/components/base/MoneyInput.vue'
 import ExtractionField from '@/components/documentos/ExtractionField.vue'
 import StatusDocumentoBadge from '@/components/documentos/StatusDocumentoBadge.vue'
 import {
@@ -42,26 +37,26 @@ import {
   type ContextoRevisao,
 } from '@/components/documentos/contextoRevisao'
 import ModalMotivo from '@/components/lancamentos/ModalMotivo.vue'
-import RateioEditor from '@/components/lancamentos/RateioEditor.vue'
 import { useExtractionStatus } from '@/composables/useExtractionStatus'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
-import { IGNORADO, useRevisaoForm, type ModoRevisao } from '@/composables/useRevisaoForm'
+import { useRevisaoForm } from '@/composables/useRevisaoForm'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import {
   aprovarRevisao,
   batimentoRevisao,
   buscarDocumento,
+  copiarCamposParaLancamento,
   iniciarRevisao,
   liberarRevisao,
   rejeitarRevisao,
   salvarRevisao,
 } from '@/services/api/documentos'
 import { corpoDoErro, extrairErros422, mensagemDoErro, statusHttp } from '@/services/api/erros'
-import { listarFuncionarios } from '@/services/api/funcionarios'
 import { useNotificacoesStore } from '@/stores/notificacoes'
-import { useTiposStore } from '@/stores/tipos'
 import { STATUS_EM_PROCESSAMENTO, type BBox, type Documento } from '@/types/documento'
-import { ROTULO_DIRECAO } from '@/types/lancamento'
+import { ROTULO_DIRECAO, type Direcao } from '@/types/lancamento'
+import { rotaEditarDeLancamento } from '@/utils/rotasFuncionarioLancamento'
+import { centavosParaDecimal } from '@/utils/dinheiro'
 import { formatarCentavos, formatarDataHora } from '@/utils/formatar'
 
 // [Vue] defineAsyncComponent: ver comentário no topo.
@@ -72,14 +67,12 @@ const DocumentViewer = defineAsyncComponent(
 const props = defineProps<{ id: string }>()
 const router = useRouter()
 const notificacoes = useNotificacoesStore()
-const tiposStore = useTiposStore()
 const form = useRevisaoForm()
 
 const documento = ref<Documento | null>(null)
 const carregando = ref(true)
 const erroCarga = ref<string | null>(null)
 const outroRevisor = ref<{ nome: string; desde: string } | null>(null)
-const funcionarios = ref<{ id: number; nome: string }[]>([])
 const enviando = ref(false)
 const sujo = ref(false)
 const copiaLocal = ref<unknown>(null)
@@ -139,20 +132,12 @@ const totalTexto = computed<string | null>({
   },
 })
 
-const opcoesTipo = computed<OpcaoSelect<number>[]>(() =>
-  tiposStore.tipos
-    .filter((t) => t.ativo)
-    .map((t) => ({ valor: t.id, rotulo: t.nome, grupo: ROTULO_DIRECAO[t.direcao] })),
-)
-const opcoesModo: OpcaoSelect<ModoRevisao>[] = [
-  { valor: 'nota', rotulo: 'Um lançamento para a nota inteira' },
-  { valor: 'item', rotulo: 'Um lançamento por item' },
-  { valor: 'agrupado', rotulo: 'Agrupar itens em lançamentos' },
-]
-const opcoesDestino = computed<OpcaoSelect<number | typeof IGNORADO>[]>(() => [
-  ...form.lancamentos.value.map((l, i) => ({ valor: i, rotulo: `Lançamento ${i + 1}` })),
-  { valor: IGNORADO, rotulo: 'Ignorar (não lançar)' },
-])
+const tipoLancamento = computed(() => documento.value?.lancamento?.tipo ?? null)
+const rotaLancamento = computed(() => {
+  const l = documento.value?.lancamento
+  if (!l?.tipo?.direcao) return null
+  return rotaEditarDeLancamento(l.id, l.tipo.direcao as Direcao, l.funcionario_id)
+})
 
 // ---- Carga, marca de revisão e polling ----
 let batimento: ReturnType<typeof setInterval> | null = null
@@ -204,10 +189,6 @@ const { falhou: pollingFalhou } = useExtractionStatus(idsEmProcessamento, (s) =>
 
 onMounted(() => {
   void carregar()
-  void tiposStore.carregar().catch(() => undefined)
-  void listarFuncionarios({ ativo: '1', per_page: 100 })
-    .then((lista) => (funcionarios.value = lista.data.map((f) => ({ id: f.id, nome: f.nome }))))
-    .catch(() => undefined)
 })
 onBeforeUnmount(() => {
   if (batimento) clearInterval(batimento)
@@ -215,7 +196,7 @@ onBeforeUnmount(() => {
 })
 
 watch(
-  () => [form.cabecalho, form.itens.value, form.lancamentos.value, form.modo.value],
+  () => [form.cabecalho, form.itens.value],
   () => {
     if (!carregando.value) sujo.value = true
   },
@@ -284,13 +265,11 @@ async function aprovar() {
   if (!doc || !corpo) return
   enviando.value = true
   try {
-    const resposta = await aprovarRevisao(doc.id, corpo)
+    await aprovarRevisao(doc.id, corpo)
     liberar()
     sujo.value = false
     notificacoes.sucesso(
-      resposta.lancamentos.length === 1
-        ? 'Documento aprovado: 1 lançamento criado.'
-        : `Documento aprovado: ${resposta.lancamentos.length} lançamentos criados.`,
+      'Comprovante conferido. O lançamento continua rascunho até você aprová-lo.',
     )
     await router.push({ name: 'documentos' })
   } catch (e) {
@@ -302,6 +281,34 @@ async function aprovar() {
     } else {
       notificacoes.erro(mensagemDoErro(e, 'Não foi possível aprovar.'))
     }
+  } finally {
+    enviando.value = false
+  }
+}
+
+async function copiarCampo(campo: 'valor_total' | 'data_emissao') {
+  const doc = documento.value
+  if (!doc) return
+  const valores: { valor_total?: string | null; data_emissao?: string | null } = {}
+  if (campo === 'valor_total') {
+    if (form.cabecalho.valor_total === null) {
+      notificacoes.erro('Informe o valor total antes de copiar.')
+      return
+    }
+    valores.valor_total = centavosParaDecimal(form.cabecalho.valor_total)
+  } else {
+    if (!form.cabecalho.data_emissao) {
+      notificacoes.erro('Informe a data de emissão antes de copiar.')
+      return
+    }
+    valores.data_emissao = form.cabecalho.data_emissao
+  }
+  enviando.value = true
+  try {
+    await copiarCamposParaLancamento(doc.id, doc.version, [campo], valores)
+    notificacoes.sucesso('Copiado para o rascunho do lançamento. O tipo não muda.')
+  } catch (e) {
+    if (!tratarConflito(e)) notificacoes.erro(mensagemDoErro(e, 'Não foi possível copiar.'))
   } finally {
     enviando.value = false
   }
@@ -336,7 +343,7 @@ const { atalhos } = useKeyboardShortcuts([
   { combinacao: 'alt+arrowup', descricao: 'Campo anterior', acao: () => andarEntreCampos(-1) },
 ])
 const listaAtalhos = [
-  { teclas: 'Ctrl + Enter', descricao: 'Aprovar (pede confirmação se houver aviso)' },
+  { teclas: 'Ctrl + Enter', descricao: 'Conferir o anexo (pede confirmação se houver aviso)' },
   ...atalhos.map((a) => ({
     teclas: a.combinacao === 'alt+arrowdown' ? 'Alt + ↓' : 'Alt + ↑',
     descricao: a.descricao,
@@ -425,6 +432,26 @@ function erroDo(caminho: string): string | undefined {
       >
         <li v-for="a in avisos" :key="a.codigo + a.detalhe">⚠ {{ a.detalhe }}</li>
       </ul>
+      <p
+        v-if="documento.lancamento"
+        class="rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800"
+      >
+        Anexo do lançamento
+        <RouterLink
+          v-if="rotaLancamento"
+          :to="rotaLancamento"
+          class="font-medium text-blue-700 underline"
+          >{{ documento.lancamento.descricao }}</RouterLink
+        >
+        <span v-else class="font-medium">{{ documento.lancamento.descricao }}</span>
+        · tipo
+        <strong>{{
+          tipoLancamento
+            ? `${tipoLancamento.nome} (${ROTULO_DIRECAO[tipoLancamento.direcao]})`
+            : '—'
+        }}</strong>
+        (só leitura nesta tela).
+      </p>
       <p v-if="copiaLocal" class="flex items-center gap-2 text-sm">
         Há uma cópia do que você digitou antes do conflito.
         <BaseButton variante="secundario" @click="restaurarCopia"
@@ -527,179 +554,49 @@ function erroDo(caminho: string): string | undefined {
               />
             </section>
 
-            <BaseSelect
-              :model-value="form.modo.value"
-              label="Como lançar"
-              :opcoes="opcoesModo"
-              @update:model-value="(m) => m && form.trocarModo(m)"
-            />
+            <p class="flex flex-wrap gap-2 text-sm">
+              <BaseButton
+                variante="secundario"
+                :desabilitado="enviando || documento.lancamento?.status !== 'RASCUNHO'"
+                @click="copiarCampo('valor_total')"
+              >
+                Copiar valor para o lançamento
+              </BaseButton>
+              <BaseButton
+                variante="secundario"
+                :desabilitado="enviando || documento.lancamento?.status !== 'RASCUNHO'"
+                @click="copiarCampo('data_emissao')"
+              >
+                Copiar data para o lançamento
+              </BaseButton>
+            </p>
 
-            <section
-              v-if="form.itens.value.length && form.modo.value !== 'nota'"
-              aria-labelledby="titulo-itens"
-            >
+            <section v-if="form.itens.value.length" aria-labelledby="titulo-itens">
               <h2 id="titulo-itens" class="mb-2 text-lg font-semibold">Itens da nota</h2>
+              <p class="mb-2 text-sm text-slate-600">
+                Só para conferir o total; não viram lançamentos.
+              </p>
               <table class="w-full text-sm">
                 <thead>
                   <tr class="text-left text-slate-600">
                     <th class="py-1">Descrição</th>
                     <th class="py-1">Valor</th>
-                    <th class="py-1">Destino</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <!-- [Vue] v-memo: nota de 200 itens só redesenha a linha que mudou. -->
                   <tr
                     v-for="(item, i) in form.itens.value"
                     :key="i"
-                    v-memo="[
-                      item.valor,
-                      item.destino,
-                      item.motivo,
-                      item.descricao,
-                      form.lancamentos.value.length,
-                      form.erros.value,
-                    ]"
                     class="align-top"
                     :data-campo="`itens.${i}.valor_total`"
                   >
                     <td class="py-1 pr-2">{{ item.descricao }}</td>
-                    <td class="w-36 py-1 pr-2">
-                      <MoneyInput v-model="item.valor" :label="`Valor do item ${i + 1}`" />
-                    </td>
                     <td class="py-1">
-                      <BaseSelect
-                        v-model="item.destino"
-                        :label="`Destino do item ${i + 1}`"
-                        rotulo-oculto
-                        :opcoes="
-                          form.modo.value === 'item'
-                            ? opcoesDestino.filter((o) => o.valor === i || o.valor === IGNORADO)
-                            : opcoesDestino
-                        "
-                      />
-                      <BaseInput
-                        v-if="item.destino === IGNORADO"
-                        v-model="item.motivo"
-                        :label="`Motivo para ignorar o item ${i + 1}`"
-                        :erro="
-                          erroDo(
-                            `ignorados.${form.ignorados.value.findIndex((g) => g.indice === i)}.motivo`,
-                          )
-                        "
-                      />
+                      {{ item.valor === null ? '—' : formatarCentavos(item.valor) }}
                     </td>
                   </tr>
                 </tbody>
               </table>
-              <p
-                v-if="
-                  erroDo(`itens.0`) ||
-                  Object.keys(form.erros.value).some((k) => k.startsWith('itens.'))
-                "
-                class="text-sm text-red-700"
-              >
-                {{ Object.entries(form.erros.value).find(([k]) => k.startsWith('itens.'))?.[1] }}
-              </p>
-            </section>
-
-            <section aria-labelledby="titulo-lancamentos" class="space-y-3">
-              <h2 id="titulo-lancamentos" class="text-lg font-semibold">Lançamentos</h2>
-              <article
-                v-for="(lancamento, i) in form.lancamentos.value"
-                :key="i"
-                class="space-y-2 rounded border border-slate-200 p-3"
-                :aria-label="`Lançamento ${i + 1}`"
-              >
-                <div class="flex items-center justify-between">
-                  <h3 class="font-medium">Lançamento {{ i + 1 }}</h3>
-                  <BaseButton
-                    v-if="form.modo.value === 'agrupado' && form.lancamentos.value.length > 1"
-                    variante="secundario"
-                    @click="form.removerGrupo(i)"
-                    >Remover</BaseButton
-                  >
-                </div>
-                <BaseSelect
-                  v-model="lancamento.tipo_id"
-                  label="Tipo"
-                  obrigatorio
-                  vazio="Escolha…"
-                  :opcoes="opcoesTipo"
-                  :erro="erroDo(`lancamentos.${i}.tipo_id`)"
-                />
-                <BaseInput
-                  v-model="lancamento.descricao"
-                  label="Descrição"
-                  obrigatorio
-                  :erro="erroDo(`lancamentos.${i}.descricao`)"
-                />
-                <MoneyInput
-                  v-if="form.modo.value === 'nota'"
-                  v-model="lancamento.valor"
-                  label="Valor"
-                  obrigatorio
-                  :erro="erroDo(`lancamentos.${i}.valor`)"
-                />
-                <p v-else class="text-sm">
-                  Valor (soma dos itens):
-                  <strong>{{
-                    form.valores.value[i] === null ? '—' : formatarCentavos(form.valores.value[i]!)
-                  }}</strong>
-                  <span v-if="erroDo(`lancamentos.${i}.valor`)" class="block text-red-700">{{
-                    erroDo(`lancamentos.${i}.valor`)
-                  }}</span>
-                </p>
-                <BaseInput
-                  v-model="lancamento.data_competencia"
-                  tipo="date"
-                  label="Competência"
-                  obrigatorio
-                  :erro="erroDo(`lancamentos.${i}.data_competencia`)"
-                />
-                <RateioEditor
-                  v-model="lancamento.rateios"
-                  :funcionarios="funcionarios"
-                  :valor="form.valores.value[i] ?? null"
-                  :erros="
-                    Object.fromEntries(
-                      Object.entries(form.erros.value)
-                        .filter(([k]) => k.startsWith(`lancamentos.${i}.rateios`))
-                        .map(([k, v]) => [
-                          k.replace(`lancamentos.${i}.`, '').replace(/\.(\d+)\./, '[$1].'),
-                          v,
-                        ]),
-                    )
-                  "
-                />
-                <p v-if="erroDo(`lancamentos.${i}.rateios`)" class="text-sm text-red-700">
-                  {{ erroDo(`lancamentos.${i}.rateios`) }}
-                </p>
-              </article>
-              <BaseButton
-                v-if="form.modo.value === 'agrupado'"
-                variante="secundario"
-                @click="form.adicionarGrupo()"
-              >
-                Adicionar lançamento
-              </BaseButton>
-              <p class="text-sm" aria-live="polite">
-                Soma dos lançamentos: <strong>{{ formatarCentavos(form.soma.value) }}</strong>
-                <template v-if="form.cabecalho.valor_total !== null">
-                  de {{ formatarCentavos(form.cabecalho.valor_total) }}
-                  <span v-if="form.diferenca.value < 0" class="text-red-700">(passa do total)</span>
-                  <span v-else-if="form.diferenca.value > 0" class="text-amber-800">
-                    (faltam {{ formatarCentavos(form.diferenca.value as never) }}: marque itens
-                    ignorados)
-                  </span>
-                </template>
-              </p>
-              <p v-if="erroDo('lancamentos')" role="alert" class="text-sm text-red-700">
-                {{ erroDo('lancamentos') }}
-              </p>
-              <p v-if="erroDo('ignorados')" role="alert" class="text-sm text-red-700">
-                {{ erroDo('ignorados') }}
-              </p>
             </section>
           </fieldset>
 
@@ -708,7 +605,7 @@ function erroDo(caminho: string): string | undefined {
             class="sticky bottom-0 flex flex-wrap gap-2 border-t border-slate-200 bg-white py-3"
           >
             <BaseButton v-shortcut="'ctrl+enter'" tipo="submit" :carregando="enviando"
-              >Aprovar</BaseButton
+              >Conferir anexo</BaseButton
             >
             <BaseButton variante="secundario" :desabilitado="enviando" @click="salvarRascunho"
               >Salvar rascunho</BaseButton
@@ -730,14 +627,14 @@ function erroDo(caminho: string): string | undefined {
       @confirmar="rejeitar"
     />
 
-    <BaseModal v-model:aberto="confirmarAvisos" titulo="Aprovar com avisos?" tamanho="pequeno">
+    <BaseModal v-model:aberto="confirmarAvisos" titulo="Conferir com avisos?" tamanho="pequeno">
       <p class="text-sm">A extração deixou avisos. Você conferiu os campos?</p>
       <ul class="mt-2 list-disc pl-5 text-sm">
         <li v-for="a in avisos" :key="a.codigo + a.detalhe">{{ a.detalhe }}</li>
       </ul>
       <template #rodape>
         <BaseButton variante="secundario" @click="confirmarAvisos = false">Voltar</BaseButton>
-        <BaseButton :carregando="enviando" @click="aprovar">Aprovar mesmo assim</BaseButton>
+        <BaseButton :carregando="enviando" @click="aprovar">Conferir mesmo assim</BaseButton>
       </template>
     </BaseModal>
 

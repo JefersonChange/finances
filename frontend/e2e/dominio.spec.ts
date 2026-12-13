@@ -12,10 +12,10 @@ test('admin cria tipo, dois funcionários e um lançamento com rateio, e aprova'
   const id = sufixo()
   await entrarComo(page, 'admin')
 
-  // ---- Tipo (Spec 03): aba Gasto, modal ----
+  // ---- Tipo (Spec 03): aba Custo, modal ----
   await page.getByRole('link', { name: 'Tipos de lançamento' }).click()
-  await page.getByRole('button', { name: 'Novo tipo de gasto' }).click()
-  const modal = page.getByRole('dialog', { name: 'Novo tipo de gasto' })
+  await page.getByRole('button', { name: 'Novo tipo de custo' }).click()
+  const modal = page.getByRole('dialog', { name: 'Novo tipo de custo' })
   await modal.getByLabel('Nome').fill(`Mentoria ${id}`)
   await modal.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('Tipo criado.')).toBeVisible()
@@ -32,22 +32,23 @@ test('admin cria tipo, dois funcionários e um lançamento com rateio, e aprova'
     await page.getByRole('textbox', { name: 'Cargo', exact: true }).fill('Analista')
     await page.getByLabel('Admissão').fill('2025-01-15')
     await page.getByRole('button', { name: 'Salvar' }).click()
-    await expect(page.getByRole('heading', { name: nome })).toBeVisible()
+    await expect(page.getByText('Funcionário cadastrado.')).toBeVisible({ timeout: 15_000 })
+    await page.waitForURL(/\/funcionarios\/\d+$/)
   }
 
-  // ---- Lançamento (Spec 04) com rateio ----
-  await page.getByRole('link', { name: 'Lançamentos' }).click()
-  await page.getByRole('link', { name: 'Novo lançamento' }).click()
-  // Espera o formulário: a lista tem filtros "Tipo" e "Buscar na descrição".
-  await expect(page.getByRole('heading', { name: 'Novo lançamento' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption({ label: `Mentoria ${id}` })
+  // ---- Custo do funcionário (Spec 04) com rateio ----
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Funcionários' }).click()
+  await page.getByRole('link', { name: `Adicionar custo de Elisa Teste ${id}` }).click()
+  await expect(page.getByRole('heading', { name: 'Novo custo' })).toBeVisible()
+  await page
+    .getByRole('combobox', { name: 'Tipo de custo', exact: true })
+    .selectOption({ label: `Mentoria ${id}` })
   await page.getByRole('textbox', { name: 'Descrição', exact: true }).fill(`Mentoria trimestral ${id}`)
-  await page.getByLabel('Valor').fill('1.000,00')
+  await page.getByRole('textbox', { name: 'Valor', exact: true }).fill('1.000,00')
   await page.getByLabel('Competência').fill('2026-12-01')
 
+  // O formulário já abre com Elisa em 100%; basta incluir Fabio na segunda linha.
   await page.getByRole('button', { name: 'Adicionar funcionário' }).click()
-  await page.getByRole('button', { name: 'Adicionar funcionário' }).click()
-  await page.getByLabel('Funcionário da linha 1').selectOption({ label: `Elisa Teste ${id}` })
   await page.getByLabel('Funcionário da linha 2').selectOption({ label: `Fabio Teste ${id}` })
 
   // Soma 70% → aviso; "Dividir igualmente" → 100%.
@@ -69,7 +70,7 @@ test('admin cria tipo, dois funcionários e um lançamento com rateio, e aprova'
   await expect(page).toHaveURL(new RegExp(`q=trimestral`))
 
   // Na linha do tempo da Elisa, a parte dela (50%) aparece.
-  await page.getByRole('link', { name: 'Funcionários' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Funcionários' }).click()
   await page.getByRole('searchbox', { name: 'Nome', exact: true }).fill(`Elisa Teste ${id}`)
   await page.getByRole('link', { name: `Elisa Teste ${id}`, exact: true }).click()
   await expect(page.getByRole('row', { name: new RegExp(`Mentoria trimestral ${id}`) })).toContainText('500,00')
@@ -84,18 +85,19 @@ test('rascunho sem rateio somando 100 não é aprovado (mensagem do backend)', a
   await expect(page.getByRole('heading', { name: 'Funcionários' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Novo funcionário' })).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Lançamentos' }).click()
-  await page.getByRole('link', { name: 'Novo lançamento' }).click()
-  // Espera o formulário: a lista tem filtros "Tipo" e "Buscar na descrição".
-  await expect(page.getByRole('heading', { name: 'Novo lançamento' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption({ index: 1 })
+  await page.getByRole('link', { name: 'Adicionar custo de Ana Exemplo' }).click()
+  await expect(page.getByRole('heading', { name: 'Novo custo' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Tipo de custo', exact: true }).selectOption({ index: 1 })
   await page.getByRole('textbox', { name: 'Descrição', exact: true }).fill(`Sem rateio ${id}`)
-  await page.getByLabel('Valor').fill('50')
+  await page.getByRole('textbox', { name: 'Valor', exact: true }).fill('50')
+  await page.getByLabel('Competência').fill('2026-12-01')
+  // Rascunho sem rateio é permitido no save (RN-10); a aprovação exige Σ = 100 (I3/I4).
+  await page.getByRole('button', { name: 'Remover linha 1' }).click({ force: true })
   await page.getByRole('button', { name: 'Salvar rascunho' }).click()
   await expect(page.getByText('Rascunho salvo.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Editar custo' })).toBeVisible()
 
-  await page.getByLabel('Buscar na descrição').fill(`Sem rateio ${id}`)
-  await page.getByRole('button', { name: `Aprovar Sem rateio ${id}` }).click()
+  await page.getByRole('button', { name: 'Salvar e aprovar' }).click()
   await expect(page.getByRole('alert').or(page.locator('[aria-live="polite"]')).getByText(/rateio/i).first()).toBeVisible()
-  await expect(page.getByRole('row', { name: new RegExp(`Sem rateio ${id}`) }).getByText('Rascunho')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Editar custo' })).toBeVisible()
 })

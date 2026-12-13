@@ -17,7 +17,6 @@ use App\Http\Controllers\Api\V1\DocumentoController;
 use App\Http\Controllers\Api\V1\FuncionarioController;
 use App\Http\Controllers\Api\V1\LancamentoController;
 use App\Http\Controllers\Api\V1\PeriodoFechadoController;
-use App\Http\Controllers\Api\V1\RecorrenciaController;
 use App\Http\Controllers\Api\V1\RelatorioController;
 use App\Http\Controllers\Api\V1\RevisaoDocumentoController;
 use App\Http\Controllers\Api\V1\TipoLancamentoController;
@@ -52,6 +51,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('rejeitar', [LancamentoController::class, 'rejeitar'])->name('rejeitar');
             Route::post('desaprovar', [LancamentoController::class, 'desaprovar'])->name('desaprovar');
             Route::post('ajustar', [LancamentoController::class, 'ajustar'])->name('ajustar');
+            Route::post('documentos', [DocumentoController::class, 'storeNoLancamento'])->name('documentos.store');
         });
 
         // [Spec 01] Gestão de usuários e auditoria (só admin; as Policies conferem).
@@ -73,11 +73,9 @@ Route::prefix('v1')->group(function (): void {
             Route::post('liberar', [RevisaoDocumentoController::class, 'liberar'])->name('liberar');
             Route::put('/', [RevisaoDocumentoController::class, 'salvar'])->name('salvar');
             Route::post('aprovar', [RevisaoDocumentoController::class, 'aprovar'])->name('aprovar');
+            Route::post('copiar-para-lancamento', [RevisaoDocumentoController::class, 'copiarParaLancamento'])->name('copiar-para-lancamento');
             Route::post('rejeitar', [RevisaoDocumentoController::class, 'rejeitar'])->name('rejeitar');
         });
-
-        // [Spec 09] Recorrências. O parâmetro da rota se chama {recorrencia}.
-        Route::apiResource('recorrencias', RecorrenciaController::class)->except(['show']);
 
         // [Spec 10] Relatórios, Dashboard e fechamento de mês. Todos aceitam ?formato=csv.
         Route::prefix('relatorios')->name('relatorios.')->group(function (): void {

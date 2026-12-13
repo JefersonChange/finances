@@ -12,7 +12,7 @@ Extrair dados de fotos, scans, NFS-e e manuscritos com um modelo de IA **local, 
 
 ## 2. Escopo
 - **Dentro:** `OllamaClient`, `LocalVisionExtractor` (que pode receber a camada de texto do PDF como contexto extra), JSON Schema de saída, validação e novas tentativas, fórmula de confiança, `config/extracao.php`, comando `extracao:benchmark`.
-- **Fora:** escolha de categoria pelo modelo (fora da v1), qualquer API de IA externa, uso de dois modelos encadeados (Q07.1).
+- **Fora:** escolha de categoria/tipo/direção pelo modelo (**proibida**, não só "fora da v1"; [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)), qualquer API de IA externa, uso de dois modelos encadeados (Q07.1).
 
 ## 3. Atores e permissões
 Só o sistema (Job `ExtrairDocumento`, fila `extracao`) e quem roda o comando de benchmark no terminal.
@@ -20,10 +20,10 @@ Só o sistema (Job `ExtrairDocumento`, fila `extracao`) e quem roda o comando de
 ## 4. Regras de negócio
 **Cliente Ollama**
 - **RN-01:** `OllamaClient` usa o HTTP Client do Laravel. Configuração em `config/extracao.php` lida do `.env`: `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT` (padrão 240 s), `OLLAMA_KEEP_ALIVE` (padrão `10m`), `OLLAMA_NUM_THREAD` (padrão: nº de CPUs − 2).
-- **RN-02:** A saída é pedida com o parâmetro de formato estruturado do Ollama (JSON Schema), **conferido na documentação da versão instalada** antes de implementar. O schema exige os campos da Spec 06 RN-04 e `itens[]`.
+- **RN-02:** A saída é pedida com o parâmetro de formato estruturado do Ollama (JSON Schema), **conferido na documentação da versão instalada** antes de implementar. O schema exige os campos da Spec 06 RN-04 e `itens[]`. O schema **não** inclui `tipo`, `tipo_id`, `direcao`, `categoria` nem qualquer classificação de gasto/retorno.
 - **RN-03:** Resposta que não passa na validação do schema (ou no parser de valores) → nova tentativa, no máximo 2 extras; depois disso, `FALHA` com `MODELO_RESPOSTA_INVALIDA` e o erro registrado **sem o conteúdo do documento**.
 - **RN-04:** O modelo só é chamado de dentro do Job da fila `extracao`. [Decisão] 1 worker e timeout de 300 s: o modelo em CPU usa quase todos os núcleos; dois ao mesmo tempo deixariam a API e o Postgres lentos e ainda seriam mais lentos no total.
-- **RN-05:** O prompt enviado ao modelo é fixo, versionado no código, e diz explicitamente que o conteúdo da imagem é dado a ser transcrito. A resposta do modelo **só** preenche campos; nenhum campo dispara ação (Spec 05 RN-10).
+- **RN-05:** O prompt enviado ao modelo é fixo, versionado no código, e diz explicitamente que o conteúdo da imagem é dado a ser transcrito (dados fiscais). A resposta do modelo **só** preenche os campos do schema; nenhum campo dispara ação (Spec 05 RN-10) e o prompt **não pede** tipo de lançamento.
 
 **LocalVisionExtractor**
 - **RN-06:** Suporta `IMAGEM` e qualquer PDF (com ou sem camada de texto: chega aqui quando o `PdfTextLayerExtractor` não teve sucesso). Envia as páginas normalizadas (Spec 05 RN-06), no máximo 5 por documento; páginas a mais geram o aviso `PAGINAS_NAO_ENVIADAS` e ficam para revisão manual. Se houver camada de texto, ela vai junto no prompt como contexto.
@@ -92,3 +92,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Sem fonte QR; um modelo só (RN-06a); camada de texto como contexto; Q07.1–Q07.4 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F4). Q07.1 conferida: `glm-ocr` no Ollama 0.40.22 aceita imagem + JSON Schema; continua o padrão (benchmark no ADR 2). `OLLAMA_MODEL` vazio desliga a estratégia. `config/extracao.php` com `paginas_por_documento` e `tentativas_extras`. Benchmark roda em transação desfeita e pasta temporária (não grava nada) | Fim da F4 |
+| 2026-12-13 | RN-02/RN-05: schema e prompt sem tipo de lançamento (ADR 11) | Pedido do usuário |

@@ -141,7 +141,7 @@ const taxaGeral = computed(() => {
       >
         <template #rodape>
           <RouterLink
-            :to="{ name: 'lancamentos', query: { status: 'RASCUNHO' } }"
+            :to="{ name: 'funcionarios' }"
             class="mt-2 inline-block text-sm text-blue-700 underline"
             >Ver rascunhos</RouterLink
           >
@@ -165,6 +165,7 @@ const taxaGeral = computed(() => {
         </h2>
         <BaseDataTable
           :colunas="colunasRanking"
+          :chave-linha="(l) => l.funcionario_id"
           :linhas="dados?.ranking ?? []"
           legenda="Ranking de ROI do mês"
           :carregando="carregando && !dados"

@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Gate;
 final class LancamentoController extends Controller
 {
     /** Relações que o LancamentoResource mostra. Carregadas juntas para evitar N+1 consultas. */
-    private const RELACOES = ['tipo', 'rateios.funcionario', 'partes'];
+    private const RELACOES = ['tipo', 'rateios.funcionario', 'partes', 'documentos'];
 
     /** GET /lancamentos (filtros da RN-16) → 200 paginado. */
     public function index(ListarLancamentosRequest $request): AnonymousResourceCollection
@@ -70,7 +70,12 @@ final class LancamentoController extends Controller
     /** POST /lancamentos → 201 · 200 (idempotente) · 409 · 422 · 403. */
     public function store(SalvarLancamentoRequest $request, CriarRascunhoLancamento $criar): JsonResponse
     {
-        $lancamento = $criar->executar($request->paraDados(), OrigemLancamento::Form, $this->usuario($request));
+        $lancamento = $criar->executar(
+            $request->paraDados(),
+            OrigemLancamento::Form,
+            $this->usuario($request),
+            documentoIds: $request->documentoIds(),
+        );
 
         return $this->resource($lancamento)->response()->setStatusCode($lancamento->wasRecentlyCreated ? 201 : 200);
     }

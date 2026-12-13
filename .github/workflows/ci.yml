@@ -123,7 +123,10 @@ jobs:
       - run: docker compose run --rm --no-deps backend php artisan key:generate --force
       - run: docker compose run --rm --no-deps frontend npm ci --no-fund --no-audit
       - run: docker compose up -d --wait postgres redis
-      - run: docker compose up -d backend
+      # O Horizon roda a fila `extracao`: sem ele o documento enviado nunca sai de "Na fila" e o
+      # E2E de documentos espera para sempre. O Ollama não sobe: o E2E usa XML e PDF com texto,
+      # que a cascata resolve sem o modelo (Spec 06).
+      - run: docker compose up -d backend horizon
       - run: docker compose exec -T backend php artisan migrate --force
       - run: docker compose exec -T backend php artisan db:seed --force
       - name: Espera a API responder
@@ -132,4 +135,4 @@ jobs:
         run: docker compose run --rm -e CI=true e2e
       - name: Logs da API em caso de falha
         if: failure()
-        run: docker compose logs backend
+        run: docker compose logs backend horizon

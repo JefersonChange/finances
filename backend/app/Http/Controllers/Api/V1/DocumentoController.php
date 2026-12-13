@@ -14,6 +14,7 @@ use App\Http\Requests\Documentos\RejeitarDocumentoRequest;
 use App\Http\Resources\DocumentoResource;
 use App\Models\Documento;
 use App\Models\DocumentoPagina;
+use App\Models\Lancamento;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ final class DocumentoController extends Controller
         ]);
 
         $documentos = Documento::query()
-            ->with(['remetente', 'revisor'])
+            ->with(['remetente', 'revisor', 'lancamento.tipo', 'lancamento.rateios'])
             ->when(isset($filtros['status']), fn ($q) => $q->where('status', $filtros['status']))
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 20))
@@ -51,14 +52,26 @@ final class DocumentoController extends Controller
         return DocumentoResource::collection($documentos);
     }
 
-    /** POST /documentos (multipart, um arquivo) → 201 · 409 duplicado · 422. */
+    /** POST /documentos (multipart) → 201 · 409 · 422. Cadastro: comprovante antes do lançamento. [ADR 11] */
     public function store(EnviarDocumentoRequest $request, EnviarDocumento $enviar): JsonResponse
     {
+        Gate::authorize('create', Documento::class);
         $arquivo = $request->file('arquivo');
         abort_unless($arquivo instanceof UploadedFile, 422);
         $documento = $enviar->executar($arquivo, $this->usuario($request));
 
-        return (new DocumentoResource($documento->load('remetente')))->response()->setStatusCode(201);
+        return (new DocumentoResource($documento->load(['remetente'])))->response()->setStatusCode(201);
+    }
+
+    /** POST /lancamentos/{lancamento}/documentos → 201 · 409 · 422. Anexo em rascunho já existente. */
+    public function storeNoLancamento(EnviarDocumentoRequest $request, Lancamento $lancamento, EnviarDocumento $enviar): JsonResponse
+    {
+        Gate::authorize('update', $lancamento);
+        $arquivo = $request->file('arquivo');
+        abort_unless($arquivo instanceof UploadedFile, 422);
+        $documento = $enviar->executar($arquivo, $this->usuario($request), $lancamento);
+
+        return (new DocumentoResource($documento->load(['remetente', 'lancamento.tipo', 'lancamento.rateios'])))->response()->setStatusCode(201);
     }
 
     /** GET /documentos/status?ids=1,2,3 → resposta leve para o polling da fila. */
@@ -86,7 +99,13 @@ final class DocumentoController extends Controller
     {
         Gate::authorize('view', $documento);
 
-        return (new DocumentoResource($documento->load(['remetente', 'revisor', 'paginasGeradas'])))->comDetalhe();
+        return (new DocumentoResource($documento->load([
+            'remetente',
+            'revisor',
+            'paginasGeradas',
+            'lancamento.tipo',
+            'lancamento.rateios',
+        ])))->comDetalhe();
     }
 
     /**

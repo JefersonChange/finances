@@ -17,7 +17,13 @@ import BaseModal from '@/components/base/BaseModal.vue'
 import { corpoDoErro, extrairErros422, mensagemDoErro } from '@/services/api/erros'
 import { buscarPendencias, fecharPeriodo } from '@/services/api/relatorios'
 import type { PendenciasFechamento, PeriodoFechado } from '@/types/relatorio'
+import type { Direcao } from '@/types/lancamento'
+import { rotaEditarDeLancamento } from '@/utils/rotasFuncionarioLancamento'
 import { formatarCompetencia, formatarData, formatarMoeda } from '@/utils/formatar'
+
+function rotaRascunhoPendente(r: PendenciasFechamento['rascunhos'][number]) {
+  return rotaEditarDeLancamento(r.id, r.direcao as Direcao, r.funcionario_id)
+}
 
 const props = defineProps<{ competencia: string }>()
 const aberto = defineModel<boolean>('aberto', { default: false })
@@ -89,11 +95,13 @@ async function confirmar(): Promise<void> {
           <ul v-if="pendencias.rascunhos.length" class="mt-2 list-disc pl-5">
             <li v-for="r in pendencias.rascunhos" :key="`r${r.id}`">
               <RouterLink
-                :to="{ name: 'lancamento-editar', params: { id: r.id } }"
+                v-if="rotaRascunhoPendente(r)"
+                :to="rotaRascunhoPendente(r)!"
                 class="text-blue-700 underline"
               >
                 Rascunho #{{ r.id }}: {{ r.descricao }}
               </RouterLink>
+              <span v-else>Rascunho #{{ r.id }}: {{ r.descricao }}</span>
               ({{ formatarMoeda(r.valor) }}, {{ formatarData(r.data_competencia) }})
             </li>
           </ul>

@@ -240,6 +240,7 @@ function aoFechar(periodo: PeriodoFechado): void {
       </div>
       <BaseDataTable
         :colunas="colunasResumo"
+        :chave-linha="(l) => `${l.mes}-${l.funcionario_id}`"
         :linhas="resumo.dados.value?.data ?? []"
         legenda="Investimento, retorno, saldo e ROI por funcionário e mês"
         :carregando="resumo.carregando.value && !resumo.dados.value"
@@ -267,6 +268,7 @@ function aoFechar(periodo: PeriodoFechado): void {
         </div>
         <BaseDataTable
           :colunas="colunasTotais"
+          :chave-linha="(l) => l.tipo_id"
           :linhas="totais.dados.value?.data ?? []"
           legenda="Total aprovado por tipo de lançamento"
           :carregando="totais.carregando.value && !totais.dados.value"
@@ -287,6 +289,7 @@ function aoFechar(periodo: PeriodoFechado): void {
         </div>
         <BaseDataTable
           :colunas="colunasRanking"
+          :chave-linha="(l) => l.funcionario_id"
           :linhas="ranking.dados.value?.data ?? []"
           legenda="Funcionários ordenados por ROI no período"
           :carregando="ranking.carregando.value && !ranking.dados.value"

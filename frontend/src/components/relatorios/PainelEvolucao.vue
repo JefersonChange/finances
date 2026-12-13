@@ -10,7 +10,7 @@
   VEJA TAMBÉM: GraficoEvolucao.vue, composables/useEvolucao.ts.
 -->
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, onErrorCaptured, ref } from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTable.vue'
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue'
@@ -34,6 +34,12 @@ const { dados, carregando, erro, executar } = useEvolucao(
   () => props.ate,
 )
 const comoTabela = ref(false)
+/** Se o Chart.js falhar (ex.: headless sem canvas), a ficha do funcionário não pode cair inteira. */
+const graficoIndisponivel = ref(false)
+onErrorCaptured(() => {
+  graficoIndisponivel.value = true
+  return false
+})
 const pontos = computed(() => dados.value?.data ?? [])
 
 const colunas: ColunaTabela<PontoEvolucao>[] = [
@@ -87,8 +93,9 @@ function tentarDeNovo(): void {
       Escolha um funcionário para ver a evolução.
     </p>
     <BaseDataTable
-      v-else-if="comoTabela || erro"
+      v-else-if="comoTabela || erro || graficoIndisponivel"
       :colunas="colunas"
+      :chave-linha="(p) => p.mes"
       :linhas="pontos"
       legenda="Evolução mensal"
       :carregando="carregando && !dados"

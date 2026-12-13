@@ -29,7 +29,7 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 | Reabrir documento rejeitado (Spec 05) | ✅ | ❌ | ❌ |
 | Ver valores de lançamentos (inclusive salários) | ✅ | ✅ | ✅ |
 | Abrir arquivo do comprovante | ✅ | ✅ | ❌ (só vê o status na fila) |
-| Enviar documentos | ✅ | ✅ | ❌ |
+| Enviar comprovante no cadastro (e anexos extras no rascunho) | ✅ | ✅ | ❌ |
 | CRUD de recorrências | ✅ | ❌ (lê) | ❌ (lê) |
 | Fechar mês | ✅ | ❌ | ❌ |
 | Gerenciar usuários | ✅ | ❌ | ❌ |

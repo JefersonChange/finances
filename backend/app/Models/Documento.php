@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * O QUE É: um arquivo enviado (nota fiscal em XML, PDF ou foto) e o estado do processamento dele.
- * POR QUE EXISTE: Spec 05. É a "proposta" que vem de fora: só vira lançamento APROVADO pelo clique
- *   de uma pessoa na revisão (Spec 08, ADR 1).
+ * POR QUE EXISTE: Spec 05 / [ADR 11]. É o comprovante do cadastro (enviado antes de salvar)
+ *   ou um anexo extra de um rascunho. Conferir o anexo não cria nem aprova o lançamento.
  * QUEM USA: Actions em app/Actions/Documentos e app/Actions/Revisao, Jobs, DocumentoResource.
  * CONCEITOS:
  *   - `status` e `version` NÃO estão no #[Fillable] e NUNCA são atribuídos direto: só a
@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $version
  * @property int|null $revisando_por
  * @property CarbonImmutable|null $revisando_desde
+ * @property int|null $lancamento_id
  * @property int $enviado_por
  * @property string|null $motivo_rejeicao
  * @property CarbonImmutable|null $created_at
@@ -46,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $revisor
  * @property-read User $remetente
  */
-#[Fillable(['uuid', 'formato', 'nome_original', 'sha256', 'storage_path', 'mime', 'tamanho_bytes', 'enviado_por'])]
+#[Fillable(['uuid', 'formato', 'nome_original', 'sha256', 'storage_path', 'mime', 'tamanho_bytes', 'enviado_por', 'lancamento_id'])]
 class Documento extends Model
 {
     protected function casts(): array
@@ -68,10 +69,10 @@ class Documento extends Model
         return $this->hasMany(DocumentoPagina::class)->orderBy('numero');
     }
 
-    /** @return HasMany<Lancamento, $this> */
-    public function lancamentos(): HasMany
+    /** @return BelongsTo<Lancamento, $this> */
+    public function lancamento(): BelongsTo
     {
-        return $this->hasMany(Lancamento::class);
+        return $this->belongsTo(Lancamento::class);
     }
 
     /** @return BelongsTo<User, $this> */

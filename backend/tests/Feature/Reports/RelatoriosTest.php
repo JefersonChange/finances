@@ -216,6 +216,7 @@ it('RN-11: mês sem lançamento → zeros e ROI null', function (): void {
 
 it('Spec 08 RN-14: campo extraído "123.45" e final "123.40" conta 1 correção; campo preenchido do zero não conta', function (): void {
     $usuario = User::factory()->create();
+    $lancamento = Lancamento::factory()->create(['criado_por' => $usuario->id]);
     DB::table('documentos')->insert([
         'uuid' => (string) Str::uuid(),
         'formato' => 'PDF',
@@ -226,6 +227,7 @@ it('Spec 08 RN-14: campo extraído "123.45" e final "123.40" conta 1 correção;
         'tamanho_bytes' => 10,
         'status' => 'APROVADO',
         'enviado_por' => $usuario->id,
+        'lancamento_id' => $lancamento->id,
         'extracao' => json_encode(['final' => [
             'aprovado_em' => now()->subDays(2)->toIso8601String(),
             'campos' => [
