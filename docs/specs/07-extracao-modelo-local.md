@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F4 |
 | Depende de | Spec 05, 06 |
 | ADRs relacionados | ADR 2 (modelo local em CPU), ADR 4 (cascata) |
@@ -91,3 +91,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Sem fonte QR; um modelo só (RN-06a); camada de texto como contexto; Q07.1–Q07.4 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | Implementada (F4). Q07.1 conferida: `glm-ocr` no Ollama 0.40.22 aceita imagem + JSON Schema; continua o padrão (benchmark no ADR 2). `OLLAMA_MODEL` vazio desliga a estratégia. `config/extracao.php` com `paginas_por_documento` e `tentativas_extras`. Benchmark roda em transação desfeita e pasta temporária (não grava nada) | Fim da F4 |

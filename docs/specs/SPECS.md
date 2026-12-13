@@ -18,7 +18,7 @@
 | 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Implementada | F1, F2 | 01, 02, 03 |
 | 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
 | 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
-| 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
+| 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Implementada | F4 | 05, 06 |
 | 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
 | 09 | [Recorrências](09-recorrencias.md) | Aprovada | F5 | 02, 03, 04, 10 |
 | 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5 | 02, 03, 04 |
@@ -114,6 +114,7 @@ Nenhuma.
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | F4 entregue: spec 07 → Implementada; ADR 2 escrito; `glm-ocr` confirmado com benchmark | Fim da F4 |
 | 2026-12-13 | F3 entregue: specs 05, 06 e 08 → Implementada; ADR 4 escrito; mudança 8 (visualizador sem pdf.js) | Fim da F3 |
 | 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |
 | 2026-12-13 | Q12.4 decidida (MCP só local, token no `.env`); nenhuma pergunta em aberto; Spec 12 → Aprovada (todas as specs aprovadas) | Resposta e aprovação do usuário |
