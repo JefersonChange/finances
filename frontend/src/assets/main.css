@@ -1,0 +1,5 @@
+/*
+ * O QUE É: CSS global. O Tailwind gera as classes utilitárias usadas nos componentes.
+ * VEJA TAMBÉM: vite.config.ts (plugin @tailwindcss/vite).
+ */
+@import 'tailwindcss';
