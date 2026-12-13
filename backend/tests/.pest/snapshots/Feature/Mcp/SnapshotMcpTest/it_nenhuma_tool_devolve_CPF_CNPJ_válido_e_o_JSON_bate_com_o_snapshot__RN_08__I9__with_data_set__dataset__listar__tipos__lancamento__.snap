@@ -1,0 +1,16 @@
+{
+    "tipos": [
+        {
+            "id": "#id",
+            "nome": "Anuidade",
+            "direcao": "CUSTO",
+            "ativo": true
+        },
+        {
+            "id": "#id",
+            "nome": "Cashback",
+            "direcao": "RETORNO",
+            "ativo": true
+        }
+    ]
+}

@@ -14,6 +14,7 @@
 | `Documentos/` | `EnviarDocumento`, `NormalizarArquivoDocumento`, `ExtrairDadosDocumento`, `ReprocessarDocumento`, `ReabrirDocumento`, `DocumentoStateMachine` (único lugar que muda `documentos.status`; `executar()` = transição humana, `peloSistema()` = Jobs) | 05, 06 |
 | `Revisao/` | `IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`, `SalvarRevisao`, `AprovarDocumento` (confere o anexo; não cria lançamento), `CopiarCamposParaLancamento`, `RejeitarDocumento` | 08 |
 | `Lancamentos/` | `CriarRascunhoLancamento`, `AtualizarRascunhoLancamento`, `AprovarLancamento`, `RejeitarLancamento`, `DesaprovarLancamento`, `CriarAjusteLancamento`, `ExcluirRascunhoLancamento`, `AprovarLancamentosEmLote`, `ValidarMotivo`, `GarantirCompetenciaAberta` | 04 |
+| `Mcp/` | `CriarRascunhoViaMcp` (porta de rascunhos com `origem = MCP` + auditoria `mcp.rascunho_criado`), `RegistrarLacunaMcp` (grava a pergunta já mascarada), `GerarTokenMcp` (grava só o hash no `.env`) | 11, 12 |
 
 **Exemplo:** o `LancamentoController::aprovar` só autoriza (Policy) e chama `AprovarLancamento::executar($lancamento, $usuario)`. A Action confere o papel, trava a linha, verifica status e mês, grava `aprovado_por` e registra a auditoria. Se algo não pode acontecer, ela lança `ConflitoException` (409) ou `ValidationException` (422).
 

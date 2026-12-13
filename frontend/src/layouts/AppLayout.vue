@@ -36,13 +36,14 @@ interface ItemMenu {
   papeis?: Papel[]
 }
 
-/** Itens do menu. Cada fase acrescenta os seus (Documentos na F3, Relatórios na F5...). */
+/** Itens do menu. Cada fase acrescenta os seus (Documentos na F3, Relatórios na F5, MCP na F6...). */
 const itensMenu: ItemMenu[] = [
   { rotulo: 'Dashboard', destino: { name: 'inicio' } },
   { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
   { rotulo: 'Itens', destino: { name: 'itens' } },
   { rotulo: 'Tipos de lançamento', destino: { name: 'tipos' } },
+  { rotulo: 'Configurações MCP', destino: { name: 'configuracoes-mcp' } },
 ]
 
 const menuVisivel = computed(() => itensMenu.filter((i) => !i.papeis || auth.temPapel(...i.papeis)))

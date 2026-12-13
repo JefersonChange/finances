@@ -1,0 +1,49 @@
+{
+    "lancamentos": [
+        {
+            "id": "#id",
+            "item": {
+                "id": "#id",
+                "nome": "Cartão do CNPJ [CNPJ]"
+            },
+            "descricao": "Rascunho do CNPJ [CNPJ]",
+            "tipo": "Anuidade",
+            "direcao": "CUSTO",
+            "valor": "35.90",
+            "data_competencia": "2026-12-01",
+            "status": "RASCUNHO",
+            "origem": "FORM"
+        },
+        {
+            "id": "#id",
+            "item": {
+                "id": "#id",
+                "nome": "Cartão do CNPJ [CNPJ]"
+            },
+            "descricao": "Cashback [CPF]",
+            "tipo": "Cashback",
+            "direcao": "RETORNO",
+            "valor": "120.50",
+            "data_competencia": "2026-11-20",
+            "status": "APROVADO",
+            "origem": "FORM"
+        },
+        {
+            "id": "#id",
+            "item": {
+                "id": "#id",
+                "nome": "Cartão do CNPJ [CNPJ]"
+            },
+            "descricao": "Anuidade paga pelo CPF [CPF]",
+            "tipo": "Anuidade",
+            "direcao": "CUSTO",
+            "valor": "480.00",
+            "data_competencia": "2026-11-05",
+            "status": "APROVADO",
+            "origem": "FORM"
+        }
+    ],
+    "pagina": 1,
+    "ultima_pagina": 1,
+    "total": 3
+}

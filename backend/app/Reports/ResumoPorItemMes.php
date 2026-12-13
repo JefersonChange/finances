@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * O QUE É: investimento, retorno, saldo e ROI de cada item em cada mês do período.
  * POR QUE EXISTE: [Spec 10 RN-07] tabela principal da tela de Relatórios, do CSV e do snapshot do
  *   fechamento.
- * QUEM USA: RelatorioController::resumo, SnapshotPeriodo, (F6) tool MCP de resumo.
+ * QUEM USA: RelatorioController::resumo, SnapshotPeriodo; o teste da tool MCP `resumo_item` confere
+ *   que os totais dela batem com a soma destes meses (I8).
  * CONCEITOS:
  *   - [Spec 10 RN-03] o lançamento conta inteiro para o item dele (ADR 12: sem rateio).
  *   - [Spec 10 RN-04] investimento = Σ valores CUSTO; retorno = Σ valores RETORNO; saldo = R − I.

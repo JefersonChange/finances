@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Logging\AplicarMascaraPii;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
 
-return [
+$config = [
 
     /*
     |--------------------------------------------------------------------------
@@ -140,3 +141,20 @@ return [
     ],
 
 ];
+
+/*
+ * [Spec 11 RN-06(b)] [Invariante I9] Todo canal passa pelo PiiMasker: o tap AplicarMascaraPii
+ * adiciona o MascararPiiProcessor em cada um. Feito em laço para que um canal novo, criado no
+ * futuro, já nasça mascarado sem alguém lembrar de copiar a linha.
+ * O canal `stack` junta os processors dos canais que ele agrupa; mascarar duas vezes não muda nada
+ * ("[CPF]" não tem dígitos).
+ */
+/** @var array<string, array<string, mixed>> $canais */
+$canais = $config['channels'];
+foreach ($canais as $nome => $canal) {
+    $taps = is_array($canal['tap'] ?? null) ? $canal['tap'] : [];
+    $canais[$nome]['tap'] = [...$taps, AplicarMascaraPii::class];
+}
+$config['channels'] = $canais;
+
+return $config;

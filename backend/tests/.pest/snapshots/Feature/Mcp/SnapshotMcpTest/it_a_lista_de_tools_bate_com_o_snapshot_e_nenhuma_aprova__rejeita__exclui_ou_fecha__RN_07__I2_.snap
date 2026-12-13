@@ -1,0 +1,279 @@
+[
+    {
+        "name": "listar_itens",
+        "title": "Listar itens",
+        "description": "Lista os itens controlados (ex.: cartão de crédito, curso, carro), com id, nome e se está ativo. Use o id nas outras ferramentas. Filtros opcionais: ativo, busca (parte do nome), pagina (50 por página).",
+        "inputSchema": {
+            "properties": {
+                "ativo": {
+                    "description": "true = só ativos; false = só inativos; omita para todos.",
+                    "type": "boolean"
+                },
+                "busca": {
+                    "description": "Parte do nome do item (acentos não importam).",
+                    "maxLength": 100,
+                    "type": "string"
+                },
+                "pagina": {
+                    "description": "Página, começando em 1.",
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "annotations": {
+            "title": "Listar itens",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "listar_tipos_lancamento",
+        "title": "Listar tipos de lançamento",
+        "description": "Lista os tipos de lançamento com id, nome, direção (CUSTO ou RETORNO) e se está ativo. A direção do tipo define se o lançamento é custo ou retorno. Filtros opcionais: direcao, ativo.",
+        "inputSchema": {
+            "properties": {
+                "direcao": {
+                    "description": "CUSTO ou RETORNO.",
+                    "enum": [
+                        "CUSTO",
+                        "RETORNO"
+                    ],
+                    "type": "string"
+                },
+                "ativo": {
+                    "description": "true = só ativos; false = só inativos; omita para todos.",
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "annotations": {
+            "title": "Listar tipos de lançamento",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "consultar_lancamentos",
+        "title": "Consultar lançamentos",
+        "description": "Lista lançamentos (custos e retornos), do mais recente para o mais antigo, até 50 por página. Filtros opcionais: item_id, tipo_id, direcao (CUSTO/RETORNO), de e ate (AAAA-MM-DD, pela data de competência), status (RASCUNHO, APROVADO, REJEITADO), pagina. Não some valores por conta própria: para totais use resumo_item ou ranking_roi.",
+        "inputSchema": {
+            "properties": {
+                "item_id": {
+                    "description": "Id do item (veja listar_itens).",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "tipo_id": {
+                    "description": "Id do tipo (veja listar_tipos_lancamento).",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "direcao": {
+                    "description": "CUSTO ou RETORNO.",
+                    "enum": [
+                        "CUSTO",
+                        "RETORNO"
+                    ],
+                    "type": "string"
+                },
+                "de": {
+                    "description": "Data de competência inicial, AAAA-MM-DD.",
+                    "format": "date",
+                    "type": "string"
+                },
+                "ate": {
+                    "description": "Data de competência final, AAAA-MM-DD.",
+                    "format": "date",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "RASCUNHO, APROVADO ou REJEITADO.",
+                    "enum": [
+                        "RASCUNHO",
+                        "APROVADO",
+                        "REJEITADO"
+                    ],
+                    "type": "string"
+                },
+                "pagina": {
+                    "description": "Página, começando em 1.",
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "annotations": {
+            "title": "Consultar lançamentos",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "resumo_item",
+        "title": "Resumo do item",
+        "description": "Mostra investimento (custos), retorno, saldo (retorno − investimento) e ROI de um item num período de meses, contando só lançamentos aprovados, pela data de competência. Parâmetros: item_id, de e ate (AAAA-MM). Valores são texto decimal; roi é null quando não há investimento.",
+        "inputSchema": {
+            "properties": {
+                "item_id": {
+                    "description": "Id do item (veja listar_itens).",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "de": {
+                    "description": "Mês inicial, AAAA-MM.",
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                },
+                "ate": {
+                    "description": "Mês final, AAAA-MM.",
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                }
+            },
+            "type": "object",
+            "required": [
+                "item_id",
+                "de",
+                "ate"
+            ]
+        },
+        "annotations": {
+            "title": "Resumo do item",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "ranking_roi",
+        "title": "Ranking de ROI",
+        "description": "Ranking dos itens por ROI no período (maior primeiro; itens sem investimento, com roi null, vão para o fim). Só lançamentos aprovados, pela data de competência. Parâmetros: de e ate (AAAA-MM), limite (padrão 10, máximo 100).",
+        "inputSchema": {
+            "properties": {
+                "de": {
+                    "description": "Mês inicial, AAAA-MM.",
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                },
+                "ate": {
+                    "description": "Mês final, AAAA-MM.",
+                    "pattern": "^\\d{4}-\\d{2}$",
+                    "type": "string"
+                },
+                "limite": {
+                    "description": "Quantos itens devolver (padrão 10).",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "type": "integer"
+                }
+            },
+            "type": "object",
+            "required": [
+                "de",
+                "ate"
+            ]
+        },
+        "annotations": {
+            "title": "Ranking de ROI",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "listar_pendencias_revisao",
+        "title": "Pendências de revisão",
+        "description": "Lista o que espera revisão humana: comprovantes (documentos) ainda não resolvidos e rascunhos de lançamento. Mostra até 50 de cada, os mais antigos primeiro, e o total. Esta ferramenta não aprova nem rejeita nada.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
+        },
+        "annotations": {
+            "title": "Pendências de revisão",
+            "readOnlyHint": true
+        }
+    },
+    {
+        "name": "criar_rascunho_lancamento",
+        "title": "Criar rascunho de lançamento",
+        "description": "Cria um lançamento como RASCUNHO (nunca aprovado) para uma pessoa revisar e aprovar na tela. Obrigatórios: idempotency_key (texto único por lançamento; repetir a mesma chave devolve o mesmo rascunho), item_id (item ativo), tipo_id (a direção do tipo define custo ou retorno), descricao, valor (TEXTO decimal com ponto, ex.: \"123.45\"), data_competencia (AAAA-MM-DD). Opcional: observacao. Devolve o id e o link para a revisão.",
+        "inputSchema": {
+            "properties": {
+                "idempotency_key": {
+                    "description": "Texto único para este lançamento (ex.: um UUID). Repetir a chave não cria outro.",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "type": "string"
+                },
+                "item_id": {
+                    "description": "Id de um item ativo (veja listar_itens).",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "tipo_id": {
+                    "description": "Id de um tipo ativo (veja listar_tipos_lancamento).",
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "descricao": {
+                    "description": "Descrição curta do lançamento.",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "type": "string"
+                },
+                "valor": {
+                    "description": "Valor positivo como texto, com ponto decimal: \"123.45\".",
+                    "pattern": "^\\d{1,12}(\\.\\d{1,2})?$",
+                    "type": "string"
+                },
+                "data_competencia": {
+                    "description": "Mês a que o valor pertence, como data AAAA-MM-DD.",
+                    "format": "date",
+                    "type": "string"
+                },
+                "observacao": {
+                    "description": "Observação opcional.",
+                    "maxLength": 5000,
+                    "type": "string"
+                }
+            },
+            "type": "object",
+            "required": [
+                "idempotency_key",
+                "item_id",
+                "tipo_id",
+                "descricao",
+                "valor",
+                "data_competencia"
+            ]
+        },
+        "annotations": {
+            "title": "Criar rascunho de lançamento",
+            "idempotentHint": true
+        }
+    },
+    {
+        "name": "registrar_lacuna",
+        "title": "Registrar lacuna",
+        "description": "Registra uma pergunta que você não conseguiu responder com as ferramentas disponíveis. Use em vez de estimar ou inventar números. Parâmetros: pergunta (até 2000 caracteres), contexto opcional (até 2000).",
+        "inputSchema": {
+            "properties": {
+                "pergunta": {
+                    "description": "A pergunta que ficou sem resposta.",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "type": "string"
+                },
+                "contexto": {
+                    "description": "O que você tentou e por que não deu certo.",
+                    "maxLength": 2000,
+                    "type": "string"
+                }
+            },
+            "type": "object",
+            "required": [
+                "pergunta"
+            ]
+        },
+        "annotations": {
+            "title": "Registrar lacuna"
+        }
+    }
+]

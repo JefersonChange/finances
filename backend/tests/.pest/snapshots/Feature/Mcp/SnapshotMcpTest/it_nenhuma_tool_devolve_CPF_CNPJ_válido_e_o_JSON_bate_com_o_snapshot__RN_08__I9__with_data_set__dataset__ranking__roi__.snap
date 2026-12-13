@@ -1,0 +1,20 @@
+{
+    "periodo": {
+        "de": "2026-11",
+        "ate": "2026-12"
+    },
+    "base": "competencia",
+    "ranking": [
+        {
+            "posicao": 1,
+            "item": {
+                "id": "#id",
+                "nome": "Cartão do CNPJ [CNPJ]"
+            },
+            "investimento": "480.00",
+            "retorno": "120.50",
+            "saldo": "-359.50",
+            "roi": "-0.7490"
+        }
+    ]
+}

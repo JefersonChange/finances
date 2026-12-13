@@ -100,10 +100,10 @@ function linhasEsperadas(array $quebradas): array
     ];
 
     foreach ([
-        'I2' => 'Nenhuma tool MCP aprova: garantida por testes (F6)',
+        'I2' => 'Nenhuma tool MCP aprova: garantida por testes (tests/Feature/Mcp/SnapshotMcpTest.php, ToolsMcpTest.php)',
         'I4' => 'Retirada (era: aprovado tem rateio). O rateio saiu com o ADR 12',
-        'I8' => 'Números do MCP vêm de SQL: garantida por testes (F6)',
-        'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por testes (F6)',
+        'I8' => 'Números do MCP vêm de SQL: garantida por teste (tests/Feature/Mcp/ToolsMcpTest.php, resumo_item)',
+        'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por snapshot (tests/Feature/Mcp/SnapshotMcpTest.php)',
         'I10' => 'ROI com investimento zero é null: garantida por teste (tests/Feature/Reports/RoiTest.php)',
     ] as $codigo => $descricao) {
         $linhas[] = [$codigo, $descricao, '<fg=gray>—</>', '—'];

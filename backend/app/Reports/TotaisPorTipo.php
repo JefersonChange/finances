@@ -9,7 +9,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * O QUE É: total aprovado por tipo de lançamento (e direção) no período.
  * POR QUE EXISTE: [Spec 10 RN-10] "para onde foi o dinheiro": mensalidades × anuidades × manutenção.
- * QUEM USA: RelatorioController::totaisPorTipo, SnapshotPeriodo, (F6) MCP.
+ * QUEM USA: RelatorioController::totaisPorTipo, SnapshotPeriodo.
  * CONCEITOS:
  *   - Soma o valor inteiro de cada lançamento (ADR 12: sem rateio); com filtro de item, só os
  *     lançamentos dele.

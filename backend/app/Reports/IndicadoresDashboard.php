@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * O QUE É: os números do Dashboard de um mês: os 4 cards (investimento, retorno, saldo, ROI), as
  *   pendências (documentos e rascunhos) e a taxa de correção humana.
  * POR QUE EXISTE: [Spec 10 RN-11] uma chamada só para a tela inicial, com tudo vindo do SQL (ADR 5).
- * QUEM USA: DashboardController, (F6) tool MCP de indicadores.
+ * QUEM USA: DashboardController.
  * CONCEITOS:
  *   - Os cards somam os lançamentos de TODOS os itens no mês (mesma base dos relatórios, RN-01).
  *   - Pendências não dependem do mês: "o que está esperando alguém agora".

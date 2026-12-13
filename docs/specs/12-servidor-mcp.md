@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F6 |
 | Depende de | Spec 01, 02, 03, 04, 10, 11 |
 | ADRs relacionados | ADR 1, ADR 3, ADR 5, [ADR 12](../adr/0012-controle-financeiro-por-item.md) |
@@ -63,7 +63,7 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 
 ## 7. Contratos
 - **MCP:** acima (RN-04). Schemas de entrada descritos com os recursos de schema do pacote.
-- **API (tela):** `GET /api/v1/mcp/status` → `{ativo, usuario: {id, name, papel} | null, token_configurado: bool}` (nunca o hash); `GET /api/v1/mcp/lacunas?de=&ate=` (admin).
+- **API (tela):** `GET /api/v1/mcp/status` → `{ativo, usuario: {id, name, papel} | null, token_configurado: bool, url}` (nunca o hash; `url` vem do `APP_URL`, é o endereço para colar no cliente); `GET /api/v1/mcp/lacunas?de=&ate=` (admin).
 - **Artisan:** `mcp:gerar-token` (RN-03b).
 
 ## 8. Interface
@@ -121,3 +121,4 @@ Fora da v1, registrado para a F7 deixar o caminho pronto (roteiro no README e ne
 | 2026-12-13 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | **Itens no lugar de funcionários** (ADR 12): `listar_itens`, `resumo_item`, `item_id` em `consultar_lancamentos` e obrigatório em `criar_rascunho_lancamento`; sem rateio na saída; RN-13/RN-14 (pseudônimos) removidas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
+| 2026-12-13 | Status → Implementada (F6) com `laravel/mcp` 1.4. Detalhes da implementação: `mcp/status` ganhou `url`; listas devolvem `{<lista>, pagina, ultima_pagina, total}` (o MCP exige objeto); `listar_tipos_lancamento` também devolve `ativo`; `listar_pendencias_revisao` traz os totais; `MCP_USUARIO_EMAIL` vazio responde 503 "MCP desligado"; `stdio` por `make mcp-stdio`; seed cria `mcp@finances.local` (revisor) | Fase F6 |

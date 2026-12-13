@@ -31,16 +31,16 @@ flowchart LR
 | `main.ts` | Cria o app, liga Pinia, router, diretivas globais e os callbacks de erro da API | |
 | `router/` | Rotas (lazy), guard de login/papel, título da aba | `index.ts` |
 | `layouts/` | Moldura das páginas: menu por papel, `ErrorBoundary`, `KeepAlive`, `ToastHost` | `AuthLayout`, `AppLayout` |
-| `views/` | Uma página por rota, agrupadas por assunto | `itens/` (lista, formulário, detalhe, custos, retornos), `tipos/`, `lancamentos/LancamentoFormView`, `documentos/` |
+| `views/` | Uma página por rota, agrupadas por assunto | `itens/` (lista, formulário, detalhe, custos, retornos), `tipos/`, `lancamentos/LancamentoFormView`, `documentos/`, `configuracoes/ConfiguracoesMcpView` |
 | `components/base/` | Componentes reutilizáveis sem estado global ([ADR 10](../adr/0010-componentes-base-proprios.md)) | `MoneyInput`, `BaseDataTable<T>`, `BaseModal` |
-| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/ModalAjuste`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField` |
+| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/ModalAjuste`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField`, `mcp/PainelLacunasMcp` |
 | `composables/` | Lógica reutilizável com estado, um estado por chamada | `useApi`, `useFilters`, `usePagination`, `useUnsavedChanges`, `useExtractionStatus` (polling), `useDocumentViewer`, `useKeyboardShortcuts`, `useRevisaoForm` |
 | `directives/` | Diretivas customizadas (comportamento ligado ao DOM) | `v-autofocus`, `v-click-outside`, `v-shortcut` |
 | `stores/` | Estado global (Pinia setup stores) | `useAuthStore`, `useTiposStore` (cache), `useNotificacoesStore` |
-| `services/api/` | Funções HTTP tipadas, uma por operação | `itens.ts`, `lancamentos.ts`, `documentos.ts`, `erros.ts` |
+| `services/api/` | Funções HTTP tipadas, uma por operação | `itens.ts`, `lancamentos.ts`, `documentos.ts`, `mcp.ts`, `erros.ts` |
 | `schemas/` | Zod, espelho dos FormRequests + `regras-backend.json` (gerado) | `item.ts`, `lancamento.ts`, `revisao.ts` |
-| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `item.ts`, `documento.ts` |
-| `utils/` | Funções puras | `dinheiro.ts`, `formatar.ts`, `percentual.ts`, `cpf.ts` |
+| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `item.ts`, `documento.ts`, `mcp.ts` |
+| `utils/` | Funções puras | `dinheiro.ts`, `formatar.ts`, `rotasItemLancamento.ts` |
 
 ## Dinheiro no front (Invariante I5)
 - A API manda e recebe dinheiro como **texto decimal** (`"1234.56"`). Na tela, o `MoneyInput` trabalha com **centavos inteiros** (`Centavos`, um *branded type*).
@@ -80,4 +80,11 @@ A tela, em `views/documentos/RevisaoView.vue`, é dividida em peças pequenas:
 - **`useExtractionStatus`**: consulta o status a cada 3 s enquanto o documento processa. Pausa quando a aba fica oculta e espera mais tempo depois de um erro.
 - **Erros da validação local e do 422 da API**: usam o **mesmo caminho** (`campos.valor_total`) e aparecem no mesmo lugar da tela.
 - **409 (outra pessoa alterou o documento)**: o que foi digitado fica numa cópia. Depois de recarregar, "Restaurar o que eu digitei" devolve tudo ao formulário.
+
+## Configurações MCP (F6)
+A tela `views/configuracoes/ConfiguracoesMcpView.vue` ([Spec 12](../specs/12-servidor-mcp.md) seção 8) **não gera token** (Q12.4: o token é gerado na máquina, com `make mcp-token`). Ela mostra:
+
+- **Status** (todos os papéis): ligado ou desligado, em nome de qual usuário o MCP age e se há token. A API nunca manda o token nem o hash. Desligado → a tela diz o que falta.
+- **Como conectar**: o passo a passo, com a URL que vem da API (`APP_URL` + `/mcp`).
+- **Lacunas** (só admin): `components/mcp/PainelLacunasMcp.vue`, montado com `v-if`. Para os outros papéis o componente nem é criado, então a API das lacunas (que daria 403) nunca é chamada.
 
