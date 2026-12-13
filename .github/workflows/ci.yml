@@ -46,6 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # [Spec 06] pdftotext/pdfinfo/pdftoppm (poppler-utils): os testes de documentos leem PDFs de
+      # verdade. Mesmos pacotes de sistema do docker/backend/Dockerfile.
+      - name: Dependências de sistema (poppler-utils)
+        working-directory: .
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends poppler-utils
+
       # Mesma versão e extensões do docker/backend/Dockerfile.
       - uses: shivammathur/setup-php@v2
         with:
