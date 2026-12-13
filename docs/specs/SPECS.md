@@ -16,10 +16,10 @@
 | 02 | [Funcionários](02-funcionarios.md) | Implementada | F1, F2 | 01 |
 | 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Implementada | F1, F2 | 01 |
 | 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Implementada | F1, F2 | 01, 02, 03 |
-| 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Aprovada | F3 | 01, 04 |
-| 06 | [Extração determinística](06-extracao-deterministica.md) | Aprovada | F3 | 05 |
+| 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
+| 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
 | 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
-| 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Aprovada | F3 | 04, 05, 06 |
+| 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
 | 09 | [Recorrências](09-recorrencias.md) | Aprovada | F5 | 02, 03, 04, 10 |
 | 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5 | 02, 03, 04 |
 | 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
@@ -69,6 +69,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 5. **Unicidade de tipo por nome normalizado** (Spec 03 RN-02): `UNIQUE(nome_normalizado, direcao)`.
 6. ~~OAuth no MCP~~ → **MCP só local** (Spec 12, Q12.4, 2026-12-13): token fixo com o hash no `.env`, cliente local na mesma máquina, sem `laravel/passport` e sem exposição pública. O PROMPT pedia tokens por usuário numa tela de Configurações; isso foi trocado por um token só, gerado por comando.
 7. **MCP hospedado como observação da F7** (Spec 12 seção 13): o roteiro para subir o MCP num servidor (HTTPS, OAuth, Claude.ai) entra na fase final.
+8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
 
 ## Perguntas em aberto
 
@@ -113,6 +114,7 @@ Nenhuma.
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | F3 entregue: specs 05, 06 e 08 → Implementada; ADR 4 escrito; mudança 8 (visualizador sem pdf.js) | Fim da F3 |
 | 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |
 | 2026-12-13 | Q12.4 decidida (MCP só local, token no `.env`); nenhuma pergunta em aberto; Spec 12 → Aprovada (todas as specs aprovadas) | Resposta e aprovação do usuário |
 | 2026-12-13 | F1 entregue: API de domínio das specs 01, 02, 03 e 04 (telas na F2); `periodos_fechados` e `Roi` antecipados da Spec 10 | Fim da F1 |

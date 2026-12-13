@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F3 |
 | Depende de | Spec 05 |
 | ADRs relacionados | ADR 4 (cascata), ADR 9 (sem MarkItDown) |
@@ -101,3 +101,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Removido `NfceQrCodeExtractor` e a fonte `QR`; cascata "primeira vence" com sucesso = `valor_total` preenchido; chave impressa lida do texto | Respostas do usuário (Q06.1, Q06.2) |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | Implementada (F3). Esclarecido RN-07/RN-11: se nenhuma estratégia suporta o arquivo, XML → FALHA `FORMATO_NAO_SUPORTADO`; foto/PDF → revisão com `EXTRACAO_INCOMPLETA` (antes da F4 nenhuma estratégia lê fotos). `bbox` calculado com BigDecimal (sem float, I5). `CalculadoraConfianca` (Spec 07) antecipada | Fim da F3 |
