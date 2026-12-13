@@ -19,7 +19,7 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 
 ## 4. Regras de negócio
 **Stack** (versões estáveis mais recentes na F0)
-- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod (**Zod 3** + `@vee-validate/zod`: o adaptador oficial da VeeValidate 4.15 ainda exige Zod 3; alternativa descartada: adaptador próprio para Zod 4), Tailwind CSS 4, `vue-chartjs` + Chart.js, `pdfjs-dist`, Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
+- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod (**Zod 3** + `@vee-validate/zod`: o adaptador oficial da VeeValidate 4.15 ainda exige Zod 3; alternativa descartada: adaptador próprio para Zod 4), Tailwind CSS 4, `vue-chartjs` + Chart.js, Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
 
 **Camadas** — `views → components → composables → stores/services → api`
 - **RN-02:** `components/base/` não importa stores, services nem `api`; recebe tudo por props/model/slots. Garantido por regra `no-restricted-imports` do ESLint.
@@ -110,3 +110,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F0: projeto criado, cliente HTTP (RN-05/RN-06), utilitário de 422 (RN-07, em `services/api/erros.ts`), regras de lint RN-02/RN-03 com teste, `BaseInput`/`BaseButton`, guard e `useAuthStore`. Zod 3 + adaptador | Implementação da F0 |
 | 2026-12-13 | F1 (só backend): os schemas Zod dos FormRequests novos (funcionário, tipo, lançamento, usuário) entram na F2 junto com as telas | Implementação da F1 |
 | 2026-12-13 | F2: componentes base (RN-11) com testes, utils de dinheiro/percentual sem float + regra de lint (RN-09), `aplicarErros422` (RN-07), toasts para 403/5xx/rede (RN-06), `schemas:exportar` + teste de espelho (RN-08), composables, diretivas, KeepAlive, ErrorBoundary; ADR 10. Pasta de componentes de negócio por assunto (`components/lancamentos/`) em vez de `components/domain/` | Fim da F2 |
+| 2026-12-13 | `pdfjs-dist` retirado do RN-01: o visualizador da revisão desenha as imagens das páginas geradas pelo backend (ADR 4) | F3 |

@@ -15,6 +15,7 @@ import { registrarAoErroGlobal, registrarAoPerderSessao } from './services/api/c
 import { useNotificacoesStore } from './stores/notificacoes'
 import { vAutofocus } from './directives/autofocus'
 import { vClickOutside } from './directives/clickOutside'
+import { vShortcut } from './directives/shortcut'
 import { useAuthStore } from './stores/auth'
 import './assets/main.css'
 
@@ -27,6 +28,7 @@ app.use(router)
 // podem ser usadas em qualquer template sem import.
 app.directive('autofocus', vAutofocus)
 app.directive('click-outside', vClickOutside)
+app.directive('shortcut', vShortcut)
 
 // [Spec 13 RN-06] 403, 5xx e rede fora: a mesma mensagem em qualquer tela.
 registrarAoErroGlobal((tipo) => {

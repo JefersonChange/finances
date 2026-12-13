@@ -64,12 +64,12 @@ Se o estado não permite (já aprovado, mês fechado), a Action lança `Conflito
 |---|---|---|
 | `Actions/` | Uma operação de negócio por classe, método `executar()`. Ex.: `AprovarLancamento`, `CriarFuncionario` ([README](../../backend/app/Actions/README.md)) | Código HTTP (Request, Response) |
 | `Data/` | Objetos de entrada tipados das Actions: `DadosLancamento`, `LinhaRateio`... | Lógica |
-| `Enums/` | Valores fixos do domínio: `PapelUsuario`, `StatusLancamento`, `OrigemLancamento`, `DirecaoLancamento` | Lógica |
+| `Enums/` | Valores fixos do domínio: `PapelUsuario`, `StatusLancamento`, `OrigemLancamento`, `DirecaoLancamento`, `StatusDocumento`, `FormatoDocumento`, `FonteCampo` | Lógica |
 | `Models/` | Relações, casts e scopes (filtros) do Eloquent | Regra de negócio, validação |
 | `Casts/` | Conversões coluna ↔ PHP. Ex.: `DinheiroCast` (NUMERIC ↔ `Brick\Money\Money`) | |
 | `Policies/` | Quem pode o quê, por papel ([README](../../backend/app/Policies/README.md)) | Regras de estado (essas são 409 na Action) |
-| `Exceptions/` | `ConflitoException` (409: o estado não permite) | |
-| `Support/` | Funções puras: `Cpf`, `Dinheiro`, `Percentual` | Acesso a banco |
+| `Exceptions/` | `ConflitoException` (409: o estado não permite), `TransicaoInvalidaException`, `VersaoDesatualizadaException` (409 com `version_atual`), `DocumentoDuplicadoException` (409 com `documento_id`) | |
+| `Support/` | Funções puras: `Cpf`, `Dinheiro`, `Percentual`, `Decimal`, `ValidacoesFiscais` (DV de chave e CNPJ alfanumérico) | Acesso a banco |
 | `Rules/` | Regras de validação reutilizáveis. Ex.: `CpfValido` | |
 | `Http/Controllers/Api/V1/` | Recebe, chama Action, devolve Resource | `DB::`, regra de negócio (há teste de arquitetura que barra) |
 | `Http/Requests/` | Validação de entrada (FormRequest), espelhada pelos schemas Zod do front | Regra de negócio |
@@ -77,7 +77,8 @@ Se o estado não permite (já aprovado, mês fechado), a Action lança `Conflito
 | `Http/Middleware/` | Filtros de requisição. Ex.: `GarantirUsuarioAtivo` | |
 | `Console/Commands/` | Comandos Artisan. Ex.: `usuarios:criar-admin` | Regra de negócio (chamam Actions) |
 | `Reports/` | Consultas SQL de leitura: `Roi`, `LinhaDoTempoFuncionario` (F1); relatórios mensais (F5) | Escrita |
-| `Extraction/` (F3) | Estratégias de extração | |
+| `Extracao/` | Cascata de extração ([ADR 4](../adr/0004-extracao-em-cascata.md)): `OrquestradorExtracao`, `CalculadoraConfianca`, `Extratores/` (`NfeXmlExtractor`, `PdfTextLayerExtractor`; `LocalVisionExtractor` na F4) ([README](../../backend/app/Extracao/README.md)) | Mudar status do documento, decidir ação a partir do texto extraído |
+| `Jobs/` | `NormalizarDocumento` (fila `default`), `ExtrairDocumento` (fila `extracao`): só chamam Actions | Regra de negócio |
 | `Privacy/` (F6) | `PiiMasker` e `SensitiveDataMasker` | |
 | `Mcp/` (F6) | Servidor e tools MCP | Regra de negócio (chamam Actions) |
 
@@ -92,6 +93,8 @@ Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas)
 | I5 | `NUMERIC(14,2)`, `CHECK lancamentos_valor_positivo_ou_ajuste` | `Dinheiro`, `DinheiroCast`, FormRequest (string) | `SemFloatEmDinheiroTest`, `DinheiroEPercentualTest` | ✅ (catálogo) |
 | I7 | `periodos_fechados` (trigger na F5) | `GarantirCompetenciaAberta`, `CriarAjusteLancamento` | `TransicoesDeStatusTest` | F5 |
 | I10 | — | `Roi::expressao()` (`NULLIF`) | `RoiTest` | (teste) |
+| I1 (documentos) | — | `DocumentoStateMachine` (Jobs só pela porta `peloSistema`, que nunca chega a APROVADO/REJEITADO); `AprovarDocumento` aprova com o usuário da requisição | `DocumentoStateMachineTest`, `RevisaoDocumentoTest`, `StatusDocumentoSoPelaMaquinaTest` | — |
+| I6 | `UNIQUE documentos.sha256`, índice único parcial `documentos_chave_acesso_unica` | `EnviarDocumento` (SHA-256 antes de gravar), `ExtrairDadosDocumento` (chave) | `EnvioDocumentoTest` | — |
 
 ## Dinheiro e rateio
 - Coluna `NUMERIC(14,2)` → `DinheiroCast` → `Brick\Money\Money` → JSON `"123.45"`. Nunca `float`.
@@ -102,7 +105,7 @@ Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas)
 | Fila | Conexão | Workers | Timeout | Uso |
 |---|---|---|---|---|
 | `default` | `redis` | 1 a 3 | 60 s | Tarefas rápidas (normalização de documentos, F3) |
-| `extracao` | `redis-extracao` | **1** | 300 s | Modelo local em CPU (F4). `retry_after` 330 s, maior que o timeout |
+| `extracao` | `redis-extracao` | **1** | 300 s | `ExtrairDocumento` (cascata; modelo local em CPU na F4). `retry_after` 330 s, maior que o timeout (`FilaDeExtracaoTest`) |
 
 Configuração em `config/horizon.php` e `config/queue.php`, com o porquê em comentários `[Decisão]`.
 

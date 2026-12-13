@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Extracao\Extratores\NfeXmlExtractor;
+use App\Extracao\Extratores\PdfTextLayerExtractor;
 
 /*
  * O QUE É: configurações próprias deste sistema (as do Laravel ficam nos outros arquivos de config/).
@@ -17,4 +19,22 @@ return [
      * Perder qualquer uma das duas deixa os CPFs ilegíveis ou impossíveis de buscar (README).
      */
     'cpf_hash_key' => (string) env('CPF_HASH_KEY', ''),
+
+    /*
+     * [Spec 06 RN-05] [ADR 4] Ordem da cascata de extração: a primeira com sucesso vence.
+     * A F4 acrescenta o LocalVisionExtractor no fim (o mais caro e menos confiável).
+     */
+    'extratores' => [
+        NfeXmlExtractor::class,
+        PdfTextLayerExtractor::class,
+    ],
+
+    /* [Spec 05 RN-02] Limites de upload. */
+    'documentos' => [
+        'tamanho_maximo_kb' => 20 * 1024,
+        'arquivos_por_envio' => 20,
+        'paginas_maximo' => 30,
+        // [Spec 05 RN-06] Lado maior das imagens geradas para o visualizador e o modelo.
+        'lado_maximo_px' => 2000,
+    ],
 ];

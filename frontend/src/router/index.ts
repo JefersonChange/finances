@@ -91,6 +91,25 @@ const router = createRouter({
           meta: { titulo: 'Editar lançamento', papeis: ['admin', 'revisor'] },
         },
         {
+          path: 'documentos',
+          name: 'documentos',
+          component: () => import('@/views/documentos/DocumentosFilaView.vue'),
+          meta: { titulo: 'Documentos' },
+        },
+        {
+          path: 'documentos/enviar',
+          name: 'documentos-enviar',
+          component: () => import('@/views/documentos/DocumentosEnvioView.vue'),
+          meta: { titulo: 'Enviar documentos', papeis: ['admin', 'revisor'] },
+        },
+        {
+          path: 'documentos/:id(\\d+)/revisao',
+          name: 'documento-revisao',
+          component: () => import('@/views/documentos/RevisaoView.vue'),
+          props: true,
+          meta: { titulo: 'Revisão do documento', papeis: ['admin', 'revisor'] },
+        },
+        {
           path: 'sem-permissao',
           name: 'sem-permissao',
           component: () => import('@/views/SemPermissaoView.vue'),

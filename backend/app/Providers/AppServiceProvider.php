@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\PapelUsuario;
+use App\Extracao\CalculadoraConfianca;
+use App\Extracao\DocumentExtractor;
+use App\Extracao\OrquestradorExtracao;
+use App\Models\Documento;
 use App\Models\Funcionario;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 use App\Models\User;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -28,7 +33,21 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // [Spec 06 RN-05] A cascata recebe as estratégias na ordem de config/finances.php.
+        $this->app->bind(OrquestradorExtracao::class, function (Application $app): OrquestradorExtracao {
+            /** @var list<class-string<DocumentExtractor>> $classes */
+            $classes = config('finances.extratores', []);
+
+            return new OrquestradorExtracao(
+                array_map(function (string $classe) use ($app): DocumentExtractor {
+                    /** @var DocumentExtractor $extrator */
+                    $extrator = $app->make($classe);
+
+                    return $extrator;
+                }, $classes),
+                $app->make(CalculadoraConfianca::class),
+            );
+        });
     }
 
     public function boot(): void
@@ -38,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
             'funcionario' => Funcionario::class,
             'tipo_lancamento' => TipoLancamento::class,
             'lancamento' => Lancamento::class,
+            'documento' => Documento::class,
         ]);
 
         // [Spec 01, matriz] Só o admin vê a auditoria.

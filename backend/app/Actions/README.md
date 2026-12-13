@@ -11,6 +11,8 @@
 | `Auditoria/` | `RegistrarAuditoria` (chamada pelas outras, dentro da mesma transação) | 01 |
 | `Funcionarios/` | `CriarFuncionario`, `AtualizarFuncionario`, `ExcluirFuncionario` | 02 |
 | `TiposLancamento/` | `CriarTipoLancamento`, `AtualizarTipoLancamento`, `ExcluirTipoLancamento` | 03 |
+| `Documentos/` | `EnviarDocumento`, `NormalizarArquivoDocumento`, `ExtrairDadosDocumento`, `ReprocessarDocumento`, `ReabrirDocumento`, `DocumentoStateMachine` (único lugar que muda `documentos.status`; `executar()` = transição humana, `peloSistema()` = Jobs) | 05, 06 |
+| `Revisao/` | `IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`, `SalvarRevisao`, `AprovarDocumento` (cria e aprova os lançamentos numa transação), `RejeitarDocumento` | 08 |
 | `Lancamentos/` | `CriarRascunhoLancamento`, `AtualizarRascunhoLancamento`, `AprovarLancamento`, `RejeitarLancamento`, `DesaprovarLancamento`, `CriarAjusteLancamento`, `ExcluirRascunhoLancamento`, `AprovarLancamentosEmLote`, `ValidarRateio`, `ValidarMotivo`, `GarantirCompetenciaAberta` | 04 |
 
 **Exemplo:** o `LancamentoController::aprovar` só autoriza (Policy) e chama `AprovarLancamento::executar($lancamento, $usuario)`. A Action confere o papel, trava a linha, verifica status, mês e rateio, grava `aprovado_por` e registra a auditoria. Se algo não pode acontecer, ela lança `ConflitoException` (409) ou `ValidationException` (422).

@@ -74,3 +74,14 @@ export function mensagemDoErro(erro: unknown, padrao: string): string {
   }
   return padrao
 }
+
+/**
+ * Corpo JSON da resposta de erro (ex.: 409 com `documento_id` ou `version_atual`), ou null.
+ * Existe para as views não importarem axios (Spec 13 RN-03).
+ */
+export function corpoDoErro<T extends object>(erro: unknown): Partial<T> | null {
+  if (erro instanceof AxiosError && erro.response?.data && typeof erro.response.data === 'object') {
+    return erro.response.data as Partial<T>
+  }
+  return null
+}

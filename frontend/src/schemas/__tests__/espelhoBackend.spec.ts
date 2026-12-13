@@ -11,6 +11,7 @@ import regras from '../regras-backend.json'
 import { schemaFuncionario } from '../funcionario'
 import { schemaTipoLancamento } from '../tipoLancamento'
 import { schemaLancamento, schemaLinhaRateio, schemaMotivo } from '../lancamento'
+import { schemaAprovacao, schemaItemIgnorado, schemaLancamentoRevisao } from '../revisao'
 
 type RegrasBackend = Record<string, string[]>
 
@@ -132,5 +133,37 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
 
   it('motivo ↔ MotivoRequest', () => {
     expect(diferencas('motivo', schemaMotivo, regras.motivo)).toEqual([])
+  })
+
+  it('aprovação da revisão ↔ AprovarDocumentoRequest', () => {
+    /** Regras "prefixo.*.campo" do backend → { campo: regras }. */
+    const doPrefixo = (prefixo: string): RegrasBackend => {
+      const saida: RegrasBackend = {}
+      for (const [chave, lista] of Object.entries(regras.aprovarDocumento)) {
+        const resto = chave.slice(prefixo.length)
+        if (chave.startsWith(prefixo) && !resto.includes('.')) saida[resto] = lista
+      }
+      return saida
+    }
+    expect(
+      diferencas('aprovarDocumento', objetoDe(schemaAprovacao), regras.aprovarDocumento, {
+        version: 'não é campo do formulário; paraApiAprovacao() acrescenta a version da tela',
+      }),
+    ).toEqual([])
+    expect(
+      diferencas(
+        'aprovarDocumento.lancamentos[]',
+        schemaLancamentoRevisao,
+        doPrefixo('lancamentos.*.'),
+        {
+          valor: 'no formulário é Centavos (inteiro, I5); paraApiAprovacao() converte para texto',
+          rateios: 'mesmas regras de linha do lançamento (schemaLinhaRateio, comparado acima)',
+          itens_indices: 'opcional no backend (sometimes); o formulário sempre manda a lista',
+        },
+      ),
+    ).toEqual([])
+    expect(
+      diferencas('aprovarDocumento.ignorados[]', schemaItemIgnorado, doPrefixo('ignorados.*.')),
+    ).toEqual([])
   })
 })

@@ -29,15 +29,15 @@ flowchart LR
 | `main.ts` | Cria o app, liga Pinia, router, diretivas globais e os callbacks de erro da API | |
 | `router/` | Rotas (lazy), guard de login/papel, título da aba | `index.ts` |
 | `layouts/` | Moldura das páginas: menu por papel, `ErrorBoundary`, `KeepAlive`, `ToastHost` | `AuthLayout`, `AppLayout` |
-| `views/` | Uma página por rota, agrupadas por assunto | `funcionarios/`, `tipos/`, `lancamentos/` |
+| `views/` | Uma página por rota, agrupadas por assunto | `funcionarios/`, `tipos/`, `lancamentos/`, `documentos/` (envio, fila, revisão) |
 | `components/base/` | Componentes reutilizáveis sem estado global ([ADR 10](../adr/0010-componentes-base-proprios.md)) | `MoneyInput`, `BaseDataTable<T>`, `BaseModal` |
-| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/RateioEditor`, `lancamentos/ModalMotivo` |
-| `composables/` | Lógica reutilizável com estado, um estado por chamada | `useApi`, `useFilters`, `usePagination`, `useUnsavedChanges` |
-| `directives/` | Diretivas customizadas (comportamento ligado ao DOM) | `v-autofocus`, `v-click-outside` |
+| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/RateioEditor`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField` |
+| `composables/` | Lógica reutilizável com estado, um estado por chamada | `useApi`, `useFilters`, `usePagination`, `useUnsavedChanges`, `useExtractionStatus` (polling), `useDocumentViewer`, `useKeyboardShortcuts`, `useRevisaoForm` |
+| `directives/` | Diretivas customizadas (comportamento ligado ao DOM) | `v-autofocus`, `v-click-outside`, `v-shortcut` |
 | `stores/` | Estado global (Pinia setup stores) | `useAuthStore`, `useTiposStore` (cache), `useNotificacoesStore` |
-| `services/api/` | Funções HTTP tipadas, uma por operação | `funcionarios.ts`, `lancamentos.ts`, `erros.ts` |
-| `schemas/` | Zod, espelho dos FormRequests + `regras-backend.json` (gerado) | `funcionario.ts`, `lancamento.ts` |
-| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `funcionario.ts` |
+| `services/api/` | Funções HTTP tipadas, uma por operação | `funcionarios.ts`, `lancamentos.ts`, `documentos.ts`, `erros.ts` |
+| `schemas/` | Zod, espelho dos FormRequests + `regras-backend.json` (gerado) | `funcionario.ts`, `lancamento.ts`, `revisao.ts` |
+| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `funcionario.ts`, `documento.ts` |
 | `utils/` | Funções puras | `dinheiro.ts`, `formatar.ts`, `percentual.ts`, `cpf.ts` |
 
 ## Dinheiro no front (Invariante I5)
@@ -67,3 +67,14 @@ Mudou um FormRequest? Rode `docker compose exec backend php artisan schemas:expo
 ## Testes
 - **Vitest** (`npm run test`): componentes base, `RateioEditor`, `useFilters`, utils de dinheiro/data, schemas (inclusive o espelho do backend), store, guard, erros 422, regras de lint.
 - **Playwright** (`make e2e`): roda num container com a imagem oficial do Playwright (sem instalar bibliotecas do Chromium na máquina) contra a API de desenvolvimento. `e2e/dominio.spec.ts` faz o CRUD da F2 (tipo → funcionários → lançamento com rateio → aprovar).
+
+## Revisão de documento (F3)
+A tela mais complexa do front, em `views/documentos/RevisaoView.vue`, é dividida em peças pequenas:
+
+- **`useRevisaoForm`**: guarda o estado do formulário e as regras dos três modos (nota inteira, por item, agrupado). Também valida com `schemaAprovacao` e monta o corpo da API. É testado sem navegador.
+- **`DocumentViewer`**: desenha as imagens das páginas, geradas pelo backend, num `canvas`. Por cima fica um `svg` com os `bbox` dos campos. É carregado com `defineAsyncComponent` dentro de `<Suspense>`. Não usa pdf.js ([ADR 4](../adr/0004-extracao-em-cascata.md)).
+- **`ContextoRevisao`** (`provide`/`inject` com `InjectionKey`): liga o campo em foco ao retângulo destacado, e o clique num retângulo ao campo correspondente.
+- **`useExtractionStatus`**: consulta o status a cada 3 s enquanto o documento processa. Pausa quando a aba fica oculta e espera mais tempo depois de um erro.
+- **Erros da validação local e do 422 da API**: usam o **mesmo caminho** (`lancamentos.0.valor`, `ignorados.1.motivo`) e aparecem no mesmo lugar da tela.
+- **409 (outra pessoa alterou o documento)**: o que foi digitado fica numa cópia. Depois de recarregar, "Restaurar o que eu digitei" devolve tudo ao formulário.
+

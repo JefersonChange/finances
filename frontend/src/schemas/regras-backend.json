@@ -117,5 +117,92 @@
             "min:3",
             "max:500"
         ]
+    },
+    "aprovarDocumento": {
+        "campos": [
+            "required",
+            "array"
+        ],
+        "campos.*": [
+            "nullable",
+            "string",
+            "max:255"
+        ],
+        "campos.valor_total": [
+            "required",
+            "string",
+            "regex:/^\\d{1,12}(\\.\\d{1,2})?$/"
+        ],
+        "ignorados": [
+            "sometimes",
+            "array",
+            "list"
+        ],
+        "ignorados.*.indice": [
+            "required",
+            "integer",
+            "min:0"
+        ],
+        "ignorados.*.motivo": [
+            "required",
+            "string",
+            "min:3",
+            "max:200"
+        ],
+        "lancamentos": [
+            "required",
+            "array",
+            "list",
+            "min:1",
+            "max:200"
+        ],
+        "lancamentos.*.data_competencia": [
+            "required",
+            "date_format:Y-m-d"
+        ],
+        "lancamentos.*.descricao": [
+            "required",
+            "string",
+            "min:1",
+            "max:255"
+        ],
+        "lancamentos.*.itens_indices": [
+            "sometimes",
+            "array",
+            "list"
+        ],
+        "lancamentos.*.itens_indices.*": [
+            "integer",
+            "min:0"
+        ],
+        "lancamentos.*.rateios": [
+            "present",
+            "array",
+            "list"
+        ],
+        "lancamentos.*.rateios.*.funcionario_id": [
+            "required",
+            "integer"
+        ],
+        "lancamentos.*.rateios.*.percentual": [
+            "required",
+            "string",
+            "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+        ],
+        "lancamentos.*.tipo_id": [
+            "required",
+            "integer",
+            "exists:tipos_lancamento,id"
+        ],
+        "lancamentos.*.valor": [
+            "required",
+            "string",
+            "regex:/^\\d{1,12}(\\.\\d{1,2})?$/"
+        ],
+        "version": [
+            "required",
+            "integer",
+            "min:1"
+        ]
     }
 }
