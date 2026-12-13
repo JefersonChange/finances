@@ -1,22 +1,22 @@
 /**
- * O QUE É: nomes de rotas e rótulos de custos/retornos dentro do funcionário.
+ * O QUE É: nomes de rotas e rótulos de custos/retornos dentro do item.
  * POR QUE EXISTE: [Spec 02/04 seção 8] cada direção tem lista e formulário em
- *   /funcionarios/:id/custos ou /retornos. O cadastro começa pelo tipo daquela direção.
- * QUEM USA: router, LancamentoFormView, FuncionarioLancamentosView, FuncionariosView, RevisaoView.
+ *   /itens/:id/custos ou /retornos. O cadastro começa pelo tipo daquela direção.
+ * QUEM USA: router, LancamentoFormView, ItemLancamentosView, ItensView, RevisaoView.
  */
 import type { RouteLocationRaw } from 'vue-router'
 import type { Direcao } from '@/types/lancamento'
 
 const CUSTO = {
-  lista: 'funcionario-custos',
-  novo: 'funcionario-custo-novo',
-  editar: 'funcionario-custo-editar',
+  lista: 'item-custos',
+  novo: 'item-custo-novo',
+  editar: 'item-custo-editar',
 } as const
 
 const RETORNO = {
-  lista: 'funcionario-retornos',
-  novo: 'funcionario-retorno-novo',
-  editar: 'funcionario-retorno-editar',
+  lista: 'item-retornos',
+  novo: 'item-retorno-novo',
+  editar: 'item-retorno-editar',
 } as const
 
 export function rotasPorDirecao(direcao: Direcao) {
@@ -43,36 +43,36 @@ export function rotuloAdicionar(direcao: Direcao): string {
   return direcao === 'CUSTO' ? 'Adicionar custo' : 'Adicionar retorno'
 }
 
-export function rotaLista(funcionarioId: number, direcao: Direcao): RouteLocationRaw {
+export function rotaLista(itemId: number, direcao: Direcao): RouteLocationRaw {
   const r = rotasPorDirecao(direcao)
-  return { name: r.lista, params: { funcionarioId: String(funcionarioId) } }
+  return { name: r.lista, params: { itemId: String(itemId) } }
 }
 
-export function rotaNovo(funcionarioId: number, direcao: Direcao): RouteLocationRaw {
+export function rotaNovo(itemId: number, direcao: Direcao): RouteLocationRaw {
   const r = rotasPorDirecao(direcao)
-  return { name: r.novo, params: { funcionarioId: String(funcionarioId) } }
+  return { name: r.novo, params: { itemId: String(itemId) } }
 }
 
 export function rotaEditar(
-  funcionarioId: number,
+  itemId: number,
   direcao: Direcao,
   lancamentoId: number,
 ): RouteLocationRaw {
   const r = rotasPorDirecao(direcao)
   return {
     name: r.editar,
-    params: { funcionarioId: String(funcionarioId), id: String(lancamentoId) },
+    params: { itemId: String(itemId), id: String(lancamentoId) },
   }
 }
 
-/** Monta o link de edição a partir de um lançamento (usa o 1º rateio como contexto do funcionário). */
+/** Monta o link de edição a partir de um lançamento e do item dele ([Invariante I3]). */
 export function rotaEditarDeLancamento(
   lancamentoId: number,
   direcao: Direcao,
-  funcionarioId: number | null | undefined,
+  itemId: number | null | undefined,
 ): RouteLocationRaw | null {
-  if (funcionarioId == null || funcionarioId <= 0) {
+  if (itemId == null || itemId <= 0) {
     return null
   }
-  return rotaEditar(funcionarioId, direcao, lancamentoId)
+  return rotaEditar(itemId, direcao, lancamentoId)
 }

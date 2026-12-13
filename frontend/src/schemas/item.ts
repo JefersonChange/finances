@@ -1,44 +1,21 @@
 /**
- * O QUE É: schema Zod do formulário de funcionário.
- * POR QUE EXISTE: [Spec 13 RN-08] espelha o SalvarFuncionarioRequest do Laravel (mesmos campos e
+ * O QUE É: schema Zod do formulário de item.
+ * POR QUE EXISTE: [Spec 13 RN-08] espelha o SalvarItemRequest do Laravel (mesmos campos e
  *   limites). O teste schemas/__tests__/espelhoBackend.spec.ts compara este schema com as regras
  *   exportadas do backend: se um mudar sem o outro, o teste quebra.
- * QUEM USA: FuncionarioFormView (VeeValidate) e services/api/funcionarios.ts (tipo DadosFuncionario).
- * VEJA TAMBÉM: backend/app/Http/Requests/Funcionarios/SalvarFuncionarioRequest.php.
+ * QUEM USA: ItemFormView (VeeValidate) e services/api/itens.ts (tipo DadosItem).
+ * VEJA TAMBÉM: backend/app/Http/Requests/Itens/SalvarItemRequest.php, docs/specs/02-itens.md.
  */
 import { z } from 'zod'
-import { validarCpf } from '@/utils/cpf'
-import { hojeIso } from '@/utils/formatar'
 
-const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/
+export const schemaItem = z.object({
+  nome: z
+    .string({ required_error: 'Informe o nome.' })
+    .trim()
+    .min(3, 'O nome precisa ter pelo menos 3 caracteres.')
+    .max(150, 'O nome pode ter no máximo 150 caracteres.'),
+  descricao: z.string().trim().max(500, 'Use no máximo 500 caracteres.').nullable(),
+  ativo: z.boolean(),
+})
 
-export const schemaFuncionario = z
-  .object({
-    nome: z
-      .string({ required_error: 'Informe o nome.' })
-      .trim()
-      .min(3, 'O nome precisa ter pelo menos 3 caracteres.')
-      .max(150, 'O nome pode ter no máximo 150 caracteres.'),
-    cpf: z
-      .string({ required_error: 'Informe o CPF.' })
-      .refine(validarCpf, 'Informe um CPF válido.'),
-    cargo: z
-      .string({ required_error: 'Informe o cargo.' })
-      .trim()
-      .min(1, 'Informe o cargo.')
-      .max(100, 'O cargo pode ter no máximo 100 caracteres.'),
-    centro_custo: z.string().trim().max(50, 'Use no máximo 50 caracteres.').nullable(),
-    admitido_em: z
-      .string({ required_error: 'Informe a data de admissão.' })
-      .regex(DATA_ISO, 'Informe a data de admissão.')
-      // Comparação de texto "AAAA-MM-DD" funciona porque o formato ordena igual à data.
-      .refine((d) => d <= hojeIso(), 'A admissão não pode ser no futuro.'),
-    desligado_em: z.string().regex(DATA_ISO, 'Data inválida.').nullable(),
-    ativo: z.boolean(),
-  })
-  .refine((f) => f.desligado_em === null || f.desligado_em >= f.admitido_em, {
-    message: 'O desligamento não pode ser antes da admissão.',
-    path: ['desligado_em'],
-  })
-
-export type DadosFuncionario = z.infer<typeof schemaFuncionario>
+export type DadosItem = z.infer<typeof schemaItem>

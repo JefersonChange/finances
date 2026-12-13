@@ -1,14 +1,13 @@
 <!--
-  O QUE É: lista de custos ou retornos de um funcionário (rateio em que ele participa).
+  O QUE É: lista de custos ou retornos de um item.
   POR QUE EXISTE: [Spec 02/04 seção 8] substitui o menu global de Lançamentos; cada direção é
     uma tela com filtro fixo de tipo e link para o formulário no mesmo contexto.
-  QUEM USA: rotas /funcionarios/:funcionarioId/custos e /funcionarios/:funcionarioId/retornos.
-  VEJA TAMBÉM: LancamentoFormView.vue, utils/rotasFuncionarioLancamento.ts.
+  QUEM USA: rotas /itens/:itemId/custos e /itens/:itemId/retornos.
+  VEJA TAMBÉM: LancamentoFormView.vue, utils/rotasItemLancamento.ts.
 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTable.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BasePaginacao from '@/components/base/BasePaginacao.vue'
@@ -21,7 +20,7 @@ import { useApi } from '@/composables/useApi'
 import { useFilters } from '@/composables/useFilters'
 import { usePagination } from '@/composables/usePagination'
 import { extrairErros422, mensagemDoErro } from '@/services/api/erros'
-import { buscarFuncionario } from '@/services/api/funcionarios'
+import { buscarItem } from '@/services/api/itens'
 import {
   ajustarLancamento,
   aprovarLancamento,
@@ -50,10 +49,10 @@ import {
   rotuloLista,
   rotuloNovo,
   rotuloTipo,
-} from '@/utils/rotasFuncionarioLancamento'
+} from '@/utils/rotasItemLancamento'
 import { formatarData, formatarMoeda } from '@/utils/formatar'
 
-const props = defineProps<{ funcionarioId: string }>()
+const props = defineProps<{ itemId: string }>()
 const rota = useRoute()
 const direcao = computed(() => {
   const d = rota.meta.direcao
@@ -61,7 +60,7 @@ const direcao = computed(() => {
   return 'CUSTO' as Direcao
 })
 
-const idFuncionario = computed(() => Number(props.funcionarioId))
+const idItem = computed(() => Number(props.itemId))
 
 const auth = useAuthStore()
 const tiposStore = useTiposStore()
@@ -70,7 +69,7 @@ const notificacoes = useNotificacoesStore()
 const operaLancamentos = computed(() => auth.temPapel('admin', 'revisor'))
 const ehAdmin = computed(() => auth.temPapel('admin'))
 
-const nomeFuncionario = ref('')
+const nomeItem = ref('')
 const carregandoCabecalho = ref(true)
 
 const { dados, carregando, erro, executar } = useApi(
@@ -98,7 +97,7 @@ const { filtros, pagina, limpar } = useFilters(
   (atuais, paginaAtual) => {
     ultimosFiltros = {
       ...atuais,
-      funcionario_id: idFuncionario.value,
+      item_id: idItem.value,
       direcao: direcao.value,
       page: paginaAtual,
     }
@@ -111,10 +110,10 @@ const recarregar = () => executar(ultimosFiltros)
 onMounted(async () => {
   void tiposStore.carregar().catch(() => undefined)
   try {
-    const f = await buscarFuncionario(idFuncionario.value)
-    nomeFuncionario.value = f.nome
+    const item = await buscarItem(idItem.value)
+    nomeItem.value = item.nome
   } catch {
-    nomeFuncionario.value = `Funcionário #${props.funcionarioId}`
+    nomeItem.value = `Item #${props.itemId}`
   } finally {
     carregandoCabecalho.value = false
   }
@@ -263,26 +262,26 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
 <template>
   <section class="flex flex-col gap-4">
     <nav class="text-sm text-slate-600">
-      <RouterLink :to="{ name: 'funcionarios' }" class="text-blue-700 underline">Funcionários</RouterLink>
+      <RouterLink :to="{ name: 'itens' }" class="text-blue-700 underline">Itens</RouterLink>
       <span aria-hidden="true"> › </span>
       <RouterLink
-        :to="{ name: 'funcionario-detalhe', params: { id: funcionarioId } }"
+        :to="{ name: 'item-detalhe', params: { id: itemId } }"
         class="text-blue-700 underline"
       >
         <template v-if="carregandoCabecalho">
           <BaseSkeleton largura="8rem" altura="1rem" />
         </template>
-        <template v-else>{{ nomeFuncionario }}</template>
+        <template v-else>{{ nomeItem }}</template>
       </RouterLink>
     </nav>
 
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-semibold text-slate-900">
-          {{ rotuloLista(direcao) }} · {{ nomeFuncionario }}
+          {{ rotuloLista(direcao) }} · {{ nomeItem }}
         </h1>
         <RouterLink
-          :to="rotaLista(idFuncionario, direcao === 'CUSTO' ? 'RETORNO' : 'CUSTO')"
+          :to="rotaLista(idItem, direcao === 'CUSTO' ? 'RETORNO' : 'CUSTO')"
           class="text-sm text-blue-700 underline"
         >
           Ver {{ direcao === 'CUSTO' ? 'retornos' : 'custos' }}
@@ -290,7 +289,7 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
       </div>
       <RouterLink
         v-if="operaLancamentos"
-        :to="rotaNovo(idFuncionario, direcao)"
+        :to="rotaNovo(idItem, direcao)"
         class="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       >
         {{ rotuloNovo(direcao) }}
@@ -319,22 +318,16 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
     <BaseDataTable
       :colunas="colunas"
       :linhas="dados?.data ?? []"
-      :legenda="`Lançamentos de ${rotuloLista(direcao).toLowerCase()} do funcionário`"
+      :legenda="`Lançamentos de ${rotuloLista(direcao).toLowerCase()} do item`"
       :carregando="carregando && !dados"
       :erro="erro"
       :mensagem-vazio="
         temFiltro
           ? 'Nenhum lançamento para esses filtros.'
-          : `Nenhum ${direcao === 'CUSTO' ? 'custo' : 'retorno'} cadastrado para este funcionário.`
+          : `Nenhum ${direcao === 'CUSTO' ? 'custo' : 'retorno'} cadastrado para este item.`
       "
       @tentar-de-novo="recarregar"
     >
-      <template #cell-descricao="{ linha }">
-        <span>{{ linha.descricao }}</span>
-        <span v-if="linha.rateios.length === 0" class="ml-2">
-          <BaseBadge cor="cinza">sem rateio</BaseBadge>
-        </span>
-      </template>
       <template #cell-status="{ linha }">
         <StatusLancamentoBadge :status="linha.status" />
       </template>
@@ -342,7 +335,7 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
         <div class="flex flex-wrap justify-end gap-3 text-sm" :aria-busy="emAcao === linha.id">
           <template v-if="linha.status === 'RASCUNHO'">
             <RouterLink
-              :to="rotaEditar(idFuncionario, direcao, linha.id)"
+              :to="rotaEditar(idItem, direcao, linha.id)"
               class="text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
               :aria-label="`Editar ${linha.descricao}`"
             >

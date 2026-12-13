@@ -55,7 +55,7 @@ import { corpoDoErro, extrairErros422, mensagemDoErro, statusHttp } from '@/serv
 import { useNotificacoesStore } from '@/stores/notificacoes'
 import { STATUS_EM_PROCESSAMENTO, type BBox, type Documento } from '@/types/documento'
 import { ROTULO_DIRECAO, type Direcao } from '@/types/lancamento'
-import { rotaEditarDeLancamento } from '@/utils/rotasFuncionarioLancamento'
+import { rotaEditarDeLancamento } from '@/utils/rotasItemLancamento'
 import { centavosParaDecimal } from '@/utils/dinheiro'
 import { formatarCentavos, formatarDataHora } from '@/utils/formatar'
 
@@ -136,7 +136,7 @@ const tipoLancamento = computed(() => documento.value?.lancamento?.tipo ?? null)
 const rotaLancamento = computed(() => {
   const l = documento.value?.lancamento
   if (!l?.tipo?.direcao) return null
-  return rotaEditarDeLancamento(l.id, l.tipo.direcao as Direcao, l.funcionario_id)
+  return rotaEditarDeLancamento(l.id, l.tipo.direcao as Direcao, l.item_id)
 })
 
 // ---- Carga, marca de revisão e polling ----

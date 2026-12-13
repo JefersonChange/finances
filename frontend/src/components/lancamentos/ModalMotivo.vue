@@ -2,7 +2,7 @@
   O QUE É: modal que pede o motivo para rejeitar ou desaprovar um lançamento.
   POR QUE EXISTE: [Spec 04 RN-05/RN-17] rejeitar e desaprovar exigem motivo (3 a 500 caracteres);
     o motivo fica registrado no lançamento e na auditoria.
-  QUEM USA: FuncionarioLancamentosView.
+  QUEM USA: ItemLancamentosView.
   CONCEITOS: [Vue] defineModel('aberto'), defineEmits tipado com o motivo validado.
 -->
 <script setup lang="ts">

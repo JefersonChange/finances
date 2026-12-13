@@ -1,49 +1,46 @@
 /**
- * O QUE É: chamadas HTTP de funcionários (Spec 02).
+ * O QUE É: chamadas HTTP de itens (Spec 02).
  * POR QUE EXISTE: [Spec 13 RN-03] uma função tipada por operação; só services/api fala HTTP.
- * QUEM USA: views/funcionarios, RateioEditor (lista de funcionários ativos), filtros.
- * VEJA TAMBÉM: backend/app/Http/Controllers/Api/V1/FuncionarioController.php.
+ * QUEM USA: views/itens, relatórios (filtro e seletor de item).
+ * VEJA TAMBÉM: backend/app/Http/Controllers/Api/V1/ItemController.php.
  */
 import type { Paginado, RespostaResource } from '@/types/api'
-import type { FiltrosFuncionarios, Funcionario, ItemLinhaDoTempo } from '@/types/funcionario'
-import type { DadosFuncionario } from '@/schemas/funcionario'
+import type { EntradaLinhaDoTempo, FiltrosItens, Item } from '@/types/item'
+import type { DadosItem } from '@/schemas/item'
 import { cliente } from './cliente'
 
-export async function listarFuncionarios(
-  filtros: FiltrosFuncionarios & { per_page?: number } = {},
-): Promise<Paginado<Funcionario>> {
-  const { data } = await cliente.get<Paginado<Funcionario>>('/funcionarios', { params: filtros })
+export async function listarItens(
+  filtros: FiltrosItens & { per_page?: number } = {},
+): Promise<Paginado<Item>> {
+  const { data } = await cliente.get<Paginado<Item>>('/itens', { params: filtros })
   return data
 }
 
-export async function buscarFuncionario(id: number): Promise<Funcionario> {
-  const { data } = await cliente.get<RespostaResource<Funcionario>>(`/funcionarios/${id}`)
+export async function buscarItem(id: number): Promise<Item> {
+  const { data } = await cliente.get<RespostaResource<Item>>(`/itens/${id}`)
   return data.data
 }
 
-export async function criarFuncionario(dados: DadosFuncionario): Promise<Funcionario> {
-  const { data } = await cliente.post<RespostaResource<Funcionario>>('/funcionarios', dados)
+export async function criarItem(dados: DadosItem): Promise<Item> {
+  const { data } = await cliente.post<RespostaResource<Item>>('/itens', dados)
   return data.data
 }
 
-export async function atualizarFuncionario(
-  id: number,
-  dados: DadosFuncionario,
-): Promise<Funcionario> {
-  const { data } = await cliente.put<RespostaResource<Funcionario>>(`/funcionarios/${id}`, dados)
+export async function atualizarItem(id: number, dados: DadosItem): Promise<Item> {
+  const { data } = await cliente.put<RespostaResource<Item>>(`/itens/${id}`, dados)
   return data.data
 }
 
-export async function excluirFuncionario(id: number): Promise<void> {
-  await cliente.delete(`/funcionarios/${id}`)
+export async function excluirItem(id: number): Promise<void> {
+  await cliente.delete(`/itens/${id}`)
 }
 
 export async function buscarLinhaDoTempo(
   id: number,
   periodo: { de?: string; ate?: string } = {},
-): Promise<ItemLinhaDoTempo[]> {
-  const { data } = await cliente.get<RespostaResource<ItemLinhaDoTempo[]>>(
-    `/funcionarios/${id}/linha-do-tempo`,
+): Promise<EntradaLinhaDoTempo[]> {
+  const { data } = await cliente.get<RespostaResource<EntradaLinhaDoTempo[]>>(
+    `/itens/${id}/linha-do-tempo`,
     { params: periodo },
   )
   return data.data

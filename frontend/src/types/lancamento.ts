@@ -1,5 +1,5 @@
 /**
- * O QUE É: tipos de tipo de lançamento, lançamento e rateio, espelhando os Resources (Specs 03, 04).
+ * O QUE É: tipos de tipo de lançamento e lançamento, espelhando os Resources (Specs 03, 04).
  * POR QUE EXISTE: [Invariante I5] dinheiro vem da API como TEXTO decimal ("1234.56"); o tipo
  *   `string` lembra que ele nunca deve virar float.
  * VEJA TAMBÉM: backend/app/Http/Resources/LancamentoResource.php, TipoLancamentoResource.php.
@@ -18,16 +18,12 @@ export interface TipoLancamento {
   ativo: boolean
 }
 
-export interface LinhaRateioApi {
-  funcionario_id: number
-  funcionario_nome: string | null
-  percentual: string
-  /** Calculado pela view partes_rateio do banco (Spec 04 RN-11). */
-  valor_parte: string | null
-}
-
 export interface Lancamento {
   id: number
+  /** [Invariante I3] Todo lançamento pertence a exatamente um item (ADR 12). */
+  item_id: number
+  /** Só vem quando a API carregou a relação (id e nome). */
+  item?: { id: number; nome: string }
   tipo: TipoLancamento
   direcao: Direcao | null
   descricao: string
@@ -50,13 +46,12 @@ export interface Lancamento {
   desaprovado_por: number | null
   desaprovado_em: string | null
   motivo_desaprovacao: string | null
-  rateios: LinhaRateioApi[]
   created_at: string | null
   updated_at: string | null
 }
 
 export interface FiltrosLancamentos {
-  funcionario_id?: number
+  item_id?: number
   tipo_id?: number
   direcao?: Direcao
   status?: StatusLancamento

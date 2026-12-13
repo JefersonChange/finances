@@ -1,6 +1,6 @@
 <!--
-  O QUE É: tela de Relatórios: filtros (período, funcionário, base de data), tabelas por
-    funcionário/mês, por tipo e ranking, exportação CSV, selo dos meses fechados e "Fechar mês".
+  O QUE É: tela de Relatórios: filtros (período, item, base de data), tabelas por
+    item/mês, por tipo e ranking, exportação CSV, selo dos meses fechados e "Fechar mês".
   POR QUE EXISTE: [Spec 10 seção 8]. Todos os papéis veem; só admin fecha mês.
   QUEM USA: rota /relatorios.
   CONCEITOS:
@@ -21,7 +21,7 @@ import SeloFechado from '@/components/relatorios/SeloFechado.vue'
 import { useApi } from '@/composables/useApi'
 import { useFilters } from '@/composables/useFilters'
 import { mensagemDoErro } from '@/services/api/erros'
-import { listarFuncionarios } from '@/services/api/funcionarios'
+import { listarItens } from '@/services/api/itens'
 import {
   baixarCsv,
   buscarRanking,
@@ -70,19 +70,19 @@ const { filtros } = useFilters(
   {
     de: somarMeses(mesAtual(), -2),
     ate: mesAtual(),
-    funcionario_id: undefined,
+    item_id: undefined,
     base: 'competencia',
-  } as { de: string; ate: string; funcionario_id: number | undefined; base: BaseData },
+  } as { de: string; ate: string; item_id: number | undefined; base: BaseData },
   (atuais) => {
     if (/^\d{4}-\d{2}$/.test(atuais.de) && /^\d{4}-\d{2}$/.test(atuais.ate)) carregar({ ...atuais })
   },
-  { numeros: ['funcionario_id'] },
+  { numeros: ['item_id'] },
 )
 
-const filtroFuncionario = computed({
-  get: () => filtros.funcionario_id ?? null,
+const filtroItem = computed({
+  get: () => filtros.item_id ?? null,
   set: (v: number | null) => {
-    filtros.funcionario_id = v ?? undefined
+    filtros.item_id = v ?? undefined
   },
 })
 const filtroBase = computed({
@@ -92,15 +92,15 @@ const filtroBase = computed({
   },
 })
 
-const opcoesFuncionario = ref<OpcaoSelect<number>[]>([])
+const opcoesItem = ref<OpcaoSelect<number>[]>([])
 const periodos = ref<PeriodoFechado[]>([])
 async function carregarPeriodos(): Promise<void> {
   periodos.value = await listarPeriodosFechados().catch(() => [])
 }
 onMounted(async () => {
   void carregarPeriodos()
-  const lista = await listarFuncionarios({ per_page: 100 }).catch(() => null)
-  opcoesFuncionario.value = (lista?.data ?? []).map((f) => ({ valor: f.id, rotulo: f.nome }))
+  const lista = await listarItens({ per_page: 100 }).catch(() => null)
+  opcoesItem.value = (lista?.data ?? []).map((f) => ({ valor: f.id, rotulo: f.nome }))
 })
 
 const opcoesBase: OpcaoSelect<BaseData>[] = [
@@ -114,7 +114,7 @@ const hashDoMes = (mes: string) =>
 
 const colunasResumo: ColunaTabela<LinhaResumo>[] = [
   { chave: 'mes', titulo: 'Mês', formatar: (l) => formatarCompetencia(l.mes) },
-  { chave: 'funcionario', titulo: 'Funcionário' },
+  { chave: 'item', titulo: 'Item' },
   {
     chave: 'investimento',
     titulo: 'Investimento',
@@ -148,7 +148,7 @@ const colunasTotais: ColunaTabela<LinhaTotalTipo>[] = [
 ]
 const colunasRanking: ColunaTabela<LinhaRanking>[] = [
   { chave: 'posicao', titulo: '#' },
-  { chave: 'funcionario', titulo: 'Funcionário' },
+  { chave: 'item', titulo: 'Item' },
   {
     chave: 'investimento',
     titulo: 'Investimento',
@@ -209,10 +209,10 @@ function aoFechar(periodo: PeriodoFechado): void {
       <BaseInput v-model="filtros.de" label="De (mês)" tipo="month" />
       <BaseInput v-model="filtros.ate" label="Até (mês)" tipo="month" />
       <BaseSelect
-        v-model="filtroFuncionario"
-        label="Funcionário"
+        v-model="filtroItem"
+        label="Item"
         vazio="Todos"
-        :opcoes="opcoesFuncionario"
+        :opcoes="opcoesItem"
       />
       <BaseSelect v-model="filtroBase" label="Base de data" :opcoes="opcoesBase" />
     </form>
@@ -230,7 +230,7 @@ function aoFechar(periodo: PeriodoFechado): void {
 
     <section aria-labelledby="titulo-resumo" class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
-        <h2 id="titulo-resumo" class="font-semibold text-slate-900">Por funcionário e mês</h2>
+        <h2 id="titulo-resumo" class="font-semibold text-slate-900">Por item e mês</h2>
         <BaseButton
           variante="secundario"
           :carregando="baixando === 'resumo'"
@@ -240,9 +240,9 @@ function aoFechar(periodo: PeriodoFechado): void {
       </div>
       <BaseDataTable
         :colunas="colunasResumo"
-        :chave-linha="(l) => `${l.mes}-${l.funcionario_id}`"
+        :chave-linha="(l) => `${l.mes}-${l.item_id}`"
         :linhas="resumo.dados.value?.data ?? []"
-        legenda="Investimento, retorno, saldo e ROI por funcionário e mês"
+        legenda="Investimento, retorno, saldo e ROI por item e mês"
         :carregando="resumo.carregando.value && !resumo.dados.value"
         :erro="resumo.erro.value"
         mensagem-vazio="Nenhum lançamento aprovado no período."
@@ -289,9 +289,9 @@ function aoFechar(periodo: PeriodoFechado): void {
         </div>
         <BaseDataTable
           :colunas="colunasRanking"
-          :chave-linha="(l) => l.funcionario_id"
+          :chave-linha="(l) => l.item_id"
           :linhas="ranking.dados.value?.data ?? []"
-          legenda="Funcionários ordenados por ROI no período"
+          legenda="Itens ordenados por ROI no período"
           :carregando="ranking.carregando.value && !ranking.dados.value"
           :erro="ranking.erro.value"
           mensagem-vazio="Nenhum lançamento aprovado no período."

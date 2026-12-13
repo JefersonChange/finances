@@ -3,17 +3,17 @@
     (carregando, vazio, erro).
   POR QUE EXISTE: [Spec 13 RN-11] todas as listas (funcionários, tipos, lançamentos) têm o mesmo
     comportamento e acessibilidade; cada tela só diz quais colunas e como desenhar as especiais.
-  QUEM USA: FuncionariosView, TiposView, LancamentosView.
+  QUEM USA: ItensView, TiposView, ItemLancamentosView, relatórios.
   CONCEITOS:
-    - [Vue] Componente genérico (generic="T"): `BaseDataTable<Funcionario>` sabe que cada linha é
-      um Funcionario; dentro do slot, `linha.nome` é checado pelo TypeScript.
+    - [Vue] Componente genérico (generic="T"): `BaseDataTable<Item>` sabe que cada linha é
+      um Item; dentro do slot, `linha.nome` é checado pelo TypeScript.
     - [Vue] Scoped slots: `<template #cell-ativo="{ linha }">` desenha a célula "ativo" do jeito da
       tela. A tabela passa a linha para o slot (é o "scoped": o slot recebe dados do filho).
     - [Vue] TransitionGroup: linhas que entram e saem são animadas (ex.: depois de excluir).
     - [Vue] v-memo: a linha só é redesenhada se ela mesma (o objeto) mudar. Em listas grandes, isso
       evita refazer centenas de linhas quando só o estado "carregando" ou outra linha mudou.
     - Chave de cada linha (`:key`): o `id` da linha. Linhas de relatório não têm `id` (são somas por
-      funcionário e mês); nelas a tela passa `chaveLinha`, ex.: `(l) => \`${l.mes}-${l.funcionario_id}\``.
+      item e mês); nelas a tela passa `chaveLinha`, ex.: `(l) => \`${l.mes}-${l.item_id}\``.
   REGRA: componente base não importa store nem service (Spec 13 RN-02).
 -->
 <script setup lang="ts" generic="T extends object">

@@ -13,7 +13,7 @@ export interface FiltrosRelatorio {
   de?: string // AAAA-MM
   ate?: string // AAAA-MM
   base?: BaseData
-  funcionario_id?: number
+  item_id?: number
   direcao?: Direcao
 }
 
@@ -37,8 +37,8 @@ export interface RespostaRelatorio<T> {
 }
 
 export interface LinhaResumo {
-  funcionario_id: number
-  funcionario: string
+  item_id: number
+  item: string
   mes: string
   investimento: string
   retorno: string
@@ -56,8 +56,8 @@ export interface PontoEvolucao {
 
 export interface LinhaRanking {
   posicao: number
-  funcionario_id: number
-  funcionario: string
+  item_id: number
+  item: string
   investimento: string
   retorno: string
   saldo: string
@@ -112,7 +112,7 @@ export interface PendenciasFechamento {
     valor: string
     data_competencia: string
     direcao: Direcao
-    funcionario_id: number | null
+    item_id: number | null
   }[]
   documentos: { id: number; nome_original: string; status: string; data_emissao: string }[]
 }

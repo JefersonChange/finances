@@ -18,11 +18,11 @@ import { corpoDoErro, extrairErros422, mensagemDoErro } from '@/services/api/err
 import { buscarPendencias, fecharPeriodo } from '@/services/api/relatorios'
 import type { PendenciasFechamento, PeriodoFechado } from '@/types/relatorio'
 import type { Direcao } from '@/types/lancamento'
-import { rotaEditarDeLancamento } from '@/utils/rotasFuncionarioLancamento'
+import { rotaEditarDeLancamento } from '@/utils/rotasItemLancamento'
 import { formatarCompetencia, formatarData, formatarMoeda } from '@/utils/formatar'
 
 function rotaRascunhoPendente(r: PendenciasFechamento['rascunhos'][number]) {
-  return rotaEditarDeLancamento(r.id, r.direcao as Direcao, r.funcionario_id)
+  return rotaEditarDeLancamento(r.id, r.direcao as Direcao, r.item_id)
 }
 
 const props = defineProps<{ competencia: string }>()

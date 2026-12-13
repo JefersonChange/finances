@@ -2,7 +2,7 @@
   O QUE É: lista de opções (<select> nativo) com label, erro e grupos opcionais.
   POR QUE EXISTE: [Spec 13 RN-11/RN-12] <select> nativo já é acessível por teclado e leitor de
     tela; o componente só garante o label ligado, o erro anunciado e o visual padrão.
-  QUEM USA: filtros das listas, formulário de lançamento (tipo agrupado por direção), RateioEditor.
+  QUEM USA: filtros das listas, formulário de lançamento (tipo agrupado por direção).
   CONCEITOS:
     - [Vue] Componente genérico (generic="V"): o valor pode ser number, string ou null, e o
       TypeScript confere que as opções têm o mesmo tipo do v-model.

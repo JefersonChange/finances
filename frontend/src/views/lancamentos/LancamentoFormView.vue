@@ -1,17 +1,19 @@
 <!--
-  O QUE É: formulário de criar e editar lançamento (rascunho), com o RateioEditor.
-  POR QUE EXISTE: [Spec 04 seção 8] lançar um custo ou retorno do funcionário e dividir entre pessoas.
+  O QUE É: formulário de criar e editar lançamento (rascunho) de um item.
+  POR QUE EXISTE: [Spec 04 seção 8] lançar um custo ou retorno do item da rota.
+    - [Invariante I3] O item vem da rota (somente leitura) e vai como `item_id`; ele não muda
+      depois de criado (Spec 04 RN-07). O valor conta inteiro para o item (ADR 12).
     - [Invariante I5] valor em centavos inteiros (MoneyInput) → texto decimal na API (paraApi).
     - [Invariante I1] "Salvar e aprovar" = DUAS chamadas (criar + aprovar) disparadas pelo clique
       de uma pessoa; o backend grava quem aprovou.
     - Idempotência: um clique duplo em "Salvar" não cria dois lançamentos (idempotency_key).
     - O cadastro começa pelo tipo (custo ou retorno). Depois o comprovante; a extração preenche
       valor, data e descrição. O arquivo fica ao lado para conferência.
-  QUEM USA: rotas /funcionarios/:funcionarioId/custos|retornos/novo e …/editar (admin e revisor).
+  QUEM USA: rotas /itens/:itemId/custos|retornos/novo e …/editar (admin e revisor).
   CONCEITOS:
-    - [Vue] useForm com campo lista (rateios) e erros aninhados ("rateios[1].percentual").
-    - [Vue] useUnsavedChanges, v-autofocus, useTemplateRef (ver FuncionarioFormView).
-  VEJA TAMBÉM: schemas/lancamento.ts, components/lancamentos/RateioEditor.vue.
+    - [Vue] useForm (VeeValidate) com o schema Zod; erros 422 do backend mapeados nos campos.
+    - [Vue] useUnsavedChanges, v-autofocus, useTemplateRef (ver ItemFormView).
+  VEJA TAMBÉM: schemas/lancamento.ts, utils/rotasItemLancamento.ts.
 -->
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, useTemplateRef } from 'vue'
@@ -29,13 +31,12 @@ import {
   type ContextoRevisao,
 } from '@/components/documentos/contextoRevisao'
 import AnexosLancamento from '@/components/lancamentos/AnexosLancamento.vue'
-import RateioEditor, { type LinhaRateioForm } from '@/components/lancamentos/RateioEditor.vue'
 import StatusLancamentoBadge from '@/components/lancamentos/StatusLancamentoBadge.vue'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { paraApi, schemaLancamento, type DadosLancamentoForm } from '@/schemas/lancamento'
 import { buscarDocumento } from '@/services/api/documentos'
 import { aplicarErros422, extrairErros422, mensagemDoErro, statusHttp } from '@/services/api/erros'
-import { buscarFuncionario, listarFuncionarios } from '@/services/api/funcionarios'
+import { buscarItem } from '@/services/api/itens'
 import {
   aprovarLancamento,
   atualizarLancamento,
@@ -53,17 +54,17 @@ import {
   rotuloEditar,
   rotuloNovo,
   rotuloTipo,
-} from '@/utils/rotasFuncionarioLancamento'
+} from '@/utils/rotasItemLancamento'
 import { hojeIso } from '@/utils/formatar'
 
-const props = defineProps<{ funcionarioId: string; direcao: Direcao; id?: string }>()
+const props = defineProps<{ itemId: string; direcao: Direcao; id?: string }>()
 const router = useRouter()
 const tiposStore = useTiposStore()
 const notificacoes = useNotificacoesStore()
 
 const idNumerico = computed(() => (props.id ? Number(props.id) : null))
-const idFuncionario = computed(() => Number(props.funcionarioId))
-const rotas = computed(() => ({ lista: rotaLista(idFuncionario.value, props.direcao) }))
+const idItem = computed(() => Number(props.itemId))
+const rotas = computed(() => ({ lista: rotaLista(idItem.value, props.direcao) }))
 const original = ref<Lancamento | null>(null)
 const somenteLeitura = computed(
   () => original.value !== null && original.value.status !== 'RASCUNHO',
@@ -76,12 +77,13 @@ const { defineField, errors, handleSubmit, isSubmitting, setErrors, resetForm, s
   useForm({
   validationSchema: toTypedSchema(schemaLancamento),
   initialValues: {
+    // [Invariante I3] O item é o da rota; o formulário não oferece troca.
+    item_id: Number(props.itemId),
     descricao: '',
     // [Spec 04 RN-19] Sugestão: hoje (São Paulo). A emissão do comprovante substitui (ADR 11).
     data_competencia: hojeIso(),
     data_pagamento: null,
     observacao: null,
-    rateios: [],
   },
 })
 const [tipoId] = defineField('tipo_id')
@@ -90,7 +92,6 @@ const [valor] = defineField('valor')
 const [dataCompetencia] = defineField('data_competencia')
 const [dataPagamento] = defineField('data_pagamento')
 const [observacao] = defineField('observacao')
-const [rateios] = defineField('rateios')
 
 const dataPagamentoTexto = computed({
   get: () => dataPagamento.value ?? '',
@@ -100,17 +101,11 @@ const observacaoTexto = computed({
   get: () => observacao.value ?? '',
   set: (v: string) => (observacao.value = v === '' ? null : v),
 })
-// O RateioEditor aceita linha sem funcionário escolhido (null); o Zod acusa ao salvar.
-const linhasRateio = computed({
-  get: () => (rateios.value ?? []) as LinhaRateioForm[],
-  set: (v: LinhaRateioForm[]) => (rateios.value = v as DadosLancamentoForm['rateios']),
-})
 const valorCentavos = computed({
   get: () => (valor.value ?? null) as Centavos | null,
   set: (v: Centavos | null) => (valor.value = v ?? undefined),
 })
 
-const funcionarios = ref<{ id: number; nome: string }[]>([])
 const carregando = ref(true)
 const erroCarga = ref('')
 
@@ -120,7 +115,7 @@ const opcoesTipo = computed<OpcaoSelect<number>[]>(() =>
     .map((t) => ({ valor: t.id, rotulo: t.nome })),
 )
 
-const nomeFuncionario = ref('')
+const nomeItem = ref('')
 
 const anexos = useTemplateRef<{ idsAnexados: () => number[] }>('anexos')
 const sugestaoDe = ref<number | null>(null)
@@ -170,53 +165,34 @@ const { liberar } = useUnsavedChanges(computed(() => meta.value.dirty))
 
 onMounted(async () => {
   try {
-    const [, lista, cadastro] = await Promise.all([
-      tiposStore.carregar(),
-      listarFuncionarios({ ativo: '1', per_page: 100 }),
-      buscarFuncionario(idFuncionario.value),
-    ])
-    nomeFuncionario.value = cadastro.nome
-    funcionarios.value = lista.data.map((f) => ({ id: f.id, nome: f.nome }))
-    if (!funcionarios.value.some((f) => f.id === idFuncionario.value)) {
-      funcionarios.value.push({ id: cadastro.id, nome: cadastro.nome })
+    const [, item] = await Promise.all([tiposStore.carregar(), buscarItem(idItem.value)])
+    nomeItem.value = item.nome
+    if (idNumerico.value === null && !item.ativo) {
+      // [Spec 04 RN-08] O backend recusaria (422); avisar antes poupa o preenchimento.
+      erroCarga.value = 'Este item está inativo e não aceita lançamentos novos.'
+      return
     }
 
     if (idNumerico.value !== null) {
       const l = await buscarLancamento(idNumerico.value)
-      if (l.tipo.direcao !== props.direcao) {
-        erroCarga.value = 'Este lançamento não pertence a esta tela (custo ou retorno).'
+      if (l.tipo.direcao !== props.direcao || l.item_id !== idItem.value) {
+        erroCarga.value = 'Este lançamento não pertence a esta tela (item, custo ou retorno).'
         return
       }
       original.value = l
-      // Quem já está no rateio continua na lista, mesmo se tiver sido desativado depois.
-      for (const r of l.rateios) {
-        if (!funcionarios.value.some((f) => f.id === r.funcionario_id)) {
-          funcionarios.value.push({
-            id: r.funcionario_id,
-            nome: r.funcionario_nome ?? `#${r.funcionario_id}`,
-          })
-        }
-      }
       resetForm({
         values: {
+          item_id: l.item_id,
           tipo_id: l.tipo.id,
           descricao: l.descricao,
           valor: decimalParaCentavos(l.valor),
           data_competencia: l.data_competencia,
           data_pagamento: l.data_pagamento,
           observacao: l.observacao,
-          rateios: l.rateios.map((r) => ({
-            funcionario_id: r.funcionario_id,
-            percentual: r.percentual,
-          })),
         },
       })
       const primeiroAnexo = l.documentos?.[0]
       if (primeiroAnexo) void mostrarDocumento(primeiroAnexo.id)
-    } else if ((rateios.value ?? []).length === 0) {
-      void setFieldValue('rateios', [
-        { funcionario_id: idFuncionario.value, percentual: '100.00' },
-      ])
     }
   } catch {
     erroCarga.value = 'Não foi possível carregar o formulário.'
@@ -274,9 +250,7 @@ const salvarRascunho = handleSubmit(async (dados) => {
     liberar()
     notificacoes.sucesso('Rascunho salvo.')
     if (idNumerico.value === null) {
-      await router.replace(
-        rotaEditar(idFuncionario.value, props.direcao, salvo.id),
-      )
+      await router.replace(rotaEditar(idItem.value, props.direcao, salvo.id))
     }
   } catch (erro) {
     tratarErro(erro)
@@ -297,15 +271,13 @@ const salvarEAprovar = handleSubmit(async (dados) => {
     notificacoes.sucesso('Lançamento salvo e aprovado.')
     await router.push(rotas.value.lista)
   } catch (erro) {
-    // O rascunho foi salvo; só a aprovação falhou (ex.: rateio não soma 100). Fica na edição.
+    // O rascunho foi salvo; só a aprovação falhou (ex.: mês fechou no meio). Fica na edição.
     const campos = extrairErros422(erro)
     notificacoes.erro(
       `Rascunho salvo, mas não aprovado: ${campos ? Object.values(campos).join(' ') : mensagemDoErro(erro, 'erro ao aprovar.')}`,
     )
     if (idNumerico.value === null) {
-      await router.replace(
-        rotaEditar(idFuncionario.value, props.direcao, salvo.id),
-      )
+      await router.replace(rotaEditar(idItem.value, props.direcao, salvo.id))
     }
   }
 })
@@ -318,7 +290,9 @@ const salvarEAprovar = handleSubmit(async (dados) => {
         <h1 class="text-2xl font-semibold text-slate-900">
           {{ idNumerico === null ? rotuloNovo(direcao) : rotuloEditar(direcao) }}
         </h1>
-        <p class="text-sm text-slate-600">{{ nomeFuncionario }}</p>
+        <p class="text-sm text-slate-600">
+          <span class="sr-only">Item: </span>{{ nomeItem }}
+        </p>
       </div>
       <StatusLancamentoBadge v-if="original" :status="original.status" />
     </header>
@@ -379,13 +353,6 @@ const salvarEAprovar = handleSubmit(async (dados) => {
         label="Observação"
         :maximo="5000"
         :erro="errors.observacao"
-      />
-
-      <RateioEditor
-        v-model="linhasRateio"
-        :funcionarios="funcionarios"
-        :valor="valorCentavos"
-        :erros="errors"
       />
 
       <div class="flex flex-wrap justify-end gap-2">

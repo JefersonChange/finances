@@ -24,9 +24,9 @@ describe('verificarAcesso', () => {
   it('manda para o login com ?redirect quando não há sessão', async () => {
     useAuthStore().limpar()
 
-    expect(await verificarAcesso(destino('inicio', {}, '/funcionarios?ativo=1'))).toEqual({
+    expect(await verificarAcesso(destino('inicio', {}, '/itens?ativo=1'))).toEqual({
       name: 'login',
-      query: { redirect: '/funcionarios?ativo=1' },
+      query: { redirect: '/itens?ativo=1' },
     })
   })
 

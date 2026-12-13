@@ -117,9 +117,9 @@ const colunas = computed<ColunaTabela<Documento>[]>(() => [
       <h1 class="text-2xl font-semibold text-slate-900">Documentos</h1>
       <RouterLink
         v-if="opera"
-        :to="{ name: 'funcionarios' }"
+        :to="{ name: 'itens' }"
         class="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-        >Novo lançamento (no funcionário)</RouterLink
+        >Novo lançamento (no item)</RouterLink
       >
     </div>
 

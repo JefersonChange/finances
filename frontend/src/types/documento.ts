@@ -106,7 +106,8 @@ export interface Documento {
     valor: string
     status: string
     tipo: { id: number; nome: string; direcao: 'CUSTO' | 'RETORNO' } | null
-    funcionario_id: number | null
+    /** [Invariante I3] O item do lançamento dono do anexo. */
+    item_id: number
   } | null
   enviado_por: { id: number; nome: string }
   created_at: string | null
