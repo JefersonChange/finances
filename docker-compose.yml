@@ -92,6 +92,9 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     command: npm run dev -- --host 0.0.0.0
     environment:
+      # HOME gravável para o cache do npm: com um UID que não existe na imagem (ex.: 1001 no
+      # GitHub Actions), o HOME seria "/" e o `npm ci` falharia ao criar /.npm.
+      HOME: /tmp
       VITE_API_PROXY: http://backend:8000
     volumes:
       - ./frontend:/app
