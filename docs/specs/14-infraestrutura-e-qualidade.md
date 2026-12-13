@@ -27,7 +27,7 @@ Desenvolvedor local e o CI.
 
 **Qualidade**
 - **RN-06:** Backend: Laravel Pint (preset `laravel`); Larastan no **nível máximo** que passar sem `ignoreErrors` genérico (meta: `max`; cada exceção com comentário do porquê); Pest com cobertura das Actions ≥ 90% (driver PCOV no container de teste).
-- **RN-07:** Frontend: ESLint (Vue + TS recomendados + regras das Specs 13 RN-02/RN-09), Prettier, `vue-tsc --noEmit` sem erros, Vitest.
+- **RN-07:** Frontend: ESLint (Vue + TS recomendados + regras das Specs 13 RN-02/RN-09), Prettier, `vue-tsc --build` sem erros (o `--noEmit` não confere nada com o tsconfig de referências), Vitest.
 - **RN-08:** `php artisan invariantes:verificar`: uma consulta por invariante verificável no banco (I1, I3, I4, I5 via catálogo de colunas, I6 via duplicidades, I7 via hash dos snapshots); imprime cada uma com OK/FALHOU e quantas linhas; exit ≠ 0 se alguma falhar. I2, I8, I9, I10 são garantidas por testes (o comando lista isso na saída para não parecer esquecido).
 - **RN-09:** CI (GitHub Actions) em todo push e PR: job backend (Postgres e Redis como services; Pint, Larastan, Pest, `invariantes:verificar`), job frontend (lint, `vue-tsc`, Vitest), job E2E (Playwright, ao fim de cada fase e quando a tela de revisão mudar; no CI, em PR para `main`). O E2E roda na imagem oficial do Playwright (serviço `e2e` do compose, perfil `e2e`), só com Chromium, para não exigir bibliotecas do navegador na máquina de quem desenvolve. Ollama **não** roda no CI; testes usam `Http::fake()`.
 - **RN-10:** Regra estática contra `float` em dinheiro: teste de arquitetura do Pest (`arch()`) proíbe `float` em `app/Actions`, `app/Reports`, `app/Data` e Models com dinheiro.

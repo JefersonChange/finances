@@ -182,7 +182,7 @@ php artisan invariantes:verificar
 
 ```bash
 npm run lint
-npx vue-tsc --noEmit
+npx vue-tsc --build   # não use --noEmit: o tsconfig raiz tem "files": [] e não confere nada
 npm run test
 ```
 
