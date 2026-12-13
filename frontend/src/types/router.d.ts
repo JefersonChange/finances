@@ -17,5 +17,7 @@ declare module 'vue-router' {
     papeis?: Papel[]
     /** Texto da aba do navegador. */
     titulo?: string
+    /** Custos (CUSTO) ou retornos (RETORNO) no contexto do funcionário (Spec 04 seção 8). */
+    direcao?: import('./lancamento').Direcao
   }
 }

@@ -29,7 +29,7 @@ flowchart LR
 | `main.ts` | Cria o app, liga Pinia, router, diretivas globais e os callbacks de erro da API | |
 | `router/` | Rotas (lazy), guard de login/papel, título da aba | `index.ts` |
 | `layouts/` | Moldura das páginas: menu por papel, `ErrorBoundary`, `KeepAlive`, `ToastHost` | `AuthLayout`, `AppLayout` |
-| `views/` | Uma página por rota, agrupadas por assunto | `funcionarios/`, `tipos/`, `lancamentos/`, `documentos/` (envio, fila, revisão) |
+| `views/` | Uma página por rota, agrupadas por assunto | `funcionarios/` (detalhe, custos, retornos), `tipos/`, `lancamentos/LancamentoFormView`, `documentos/` |
 | `components/base/` | Componentes reutilizáveis sem estado global ([ADR 10](../adr/0010-componentes-base-proprios.md)) | `MoneyInput`, `BaseDataTable<T>`, `BaseModal` |
 | `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/RateioEditor`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField` |
 | `composables/` | Lógica reutilizável com estado, um estado por chamada | `useApi`, `useFilters`, `usePagination`, `useUnsavedChanges`, `useExtractionStatus` (polling), `useDocumentViewer`, `useKeyboardShortcuts`, `useRevisaoForm` |
@@ -69,14 +69,14 @@ Mudou um FormRequest? Rode `docker compose exec backend php artisan schemas:expo
 - **Playwright** (`make e2e`): roda num container com a imagem oficial do Playwright (sem instalar bibliotecas do Chromium na máquina) contra a API de desenvolvimento. `e2e/dominio.spec.ts` faz o CRUD da F2 (tipo → funcionários → lançamento com rateio → aprovar).
 
 ## Revisão de documento (F3)
-**Alvo (ADR 11):** conferir o anexo de um lançamento já cadastrado; tipo só leitura; não cria lançamento. O código da F3 ainda gera lançamentos ao aprovar o documento.
+**ADR 11:** no cadastro o comprovante entra primeiro e a extração preenche o formulário de lançamento; o humano escolhe o tipo e salva. Conferir o anexo não cria nem aprova lançamento.
 
 A tela, em `views/documentos/RevisaoView.vue`, é dividida em peças pequenas:
 
-- **`useRevisaoForm`**: guarda o estado do formulário e as regras dos três modos (nota inteira, por item, agrupado). Também valida com `schemaAprovacao` e monta o corpo da API. É testado sem navegador.
+- **`useRevisaoForm`**: cabeçalho fiscal e itens só para conferir o total. Valida com `schemaAprovacao` e monta o corpo da API. É testado sem navegador.
 - **`DocumentViewer`**: desenha as imagens das páginas, geradas pelo backend, num `canvas`. Por cima fica um `svg` com os `bbox` dos campos. É carregado com `defineAsyncComponent` dentro de `<Suspense>`. Não usa pdf.js ([ADR 4](../adr/0004-extracao-em-cascata.md)).
 - **`ContextoRevisao`** (`provide`/`inject` com `InjectionKey`): liga o campo em foco ao retângulo destacado, e o clique num retângulo ao campo correspondente.
 - **`useExtractionStatus`**: consulta o status a cada 3 s enquanto o documento processa. Pausa quando a aba fica oculta e espera mais tempo depois de um erro.
-- **Erros da validação local e do 422 da API**: usam o **mesmo caminho** (`lancamentos.0.valor`, `ignorados.1.motivo`) e aparecem no mesmo lugar da tela.
+- **Erros da validação local e do 422 da API**: usam o **mesmo caminho** (`campos.valor_total`) e aparecem no mesmo lugar da tela.
 - **409 (outra pessoa alterou o documento)**: o que foi digitado fica numa cópia. Depois de recarregar, "Restaurar o que eu digitei" devolve tudo ao formulário.
 

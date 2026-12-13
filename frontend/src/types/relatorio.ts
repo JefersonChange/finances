@@ -3,7 +3,7 @@
  * POR QUE EXISTE: [Spec 10 seção 7, Spec 09 seção 7] espelham o JSON do backend.
  *   [Invariante I5] dinheiro e ROI chegam como TEXTO decimal ("1234.56", "0.2500"), nunca number.
  *   [ADR 5] a tela só formata: nenhum total é somado aqui.
- * QUEM USA: services/api/relatorios.ts, services/api/recorrencias.ts, views de relatórios e recorrências.
+ * QUEM USA: services/api/relatorios.ts, views de relatórios.
  */
 import type { Direcao } from './lancamento'
 
@@ -106,20 +106,15 @@ export interface PeriodoFechado {
 }
 
 export interface PendenciasFechamento {
-  rascunhos: { id: number; descricao: string; valor: string; data_competencia: string }[]
+  rascunhos: {
+    id: number
+    descricao: string
+    valor: string
+    data_competencia: string
+    direcao: Direcao
+    funcionario_id: number | null
+  }[]
   documentos: { id: number; nome_original: string; status: string; data_emissao: string }[]
-}
-
-export interface Recorrencia {
-  id: number
-  funcionario: { id: number; nome: string; ativo: boolean }
-  tipo: { id: number; nome: string; direcao: Direcao }
-  descricao: string
-  valor: string
-  dia_do_mes: number
-  inicio: string
-  fim: string | null
-  ativo: boolean
 }
 
 export interface ResultadoLote {

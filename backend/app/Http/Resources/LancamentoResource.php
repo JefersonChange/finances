@@ -43,7 +43,14 @@ final class LancamentoResource extends JsonResource
             'status' => $this->status->value,
             // [Spec 10 RN-16] A tela decide entre "Desaprovar" (mês aberto) e "Ajustar" (fechado).
             'mes_fechado' => $this->mesFechado($request),
-            'documento_id' => $this->documento_id,
+            'documentos' => $this->whenLoaded('documentos', fn (): array => $this->documentos->map(
+                fn ($d): array => [
+                    'id' => $d->id,
+                    'nome_original' => $d->nome_original,
+                    'status' => $d->status->value,
+                    'erro' => $d->erro,
+                ],
+            )->all()),
             'ajusta_lancamento_id' => $this->ajusta_lancamento_id,
             'criado_por' => $this->criado_por,
             'aprovado_por' => $this->aprovado_por,

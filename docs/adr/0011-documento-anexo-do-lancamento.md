@@ -1,4 +1,4 @@
-# ADR 11: Documento é anexo do lançamento; o tipo só o humano escolhe
+# ADR 11: Tipo primeiro; extração preenche o formulário; tipo só o humano escolhe
 
 | Campo | Valor |
 |---|---|
@@ -8,36 +8,36 @@
 
 ## Contexto
 
-O PROMPT (seções 1, 6.6 e 8.4) descrevia um fluxo **documento → lançamento**: o usuário envia comprovantes soltos, a extração preenche um formulário, e `AprovarDocumento` **cria** um ou mais lançamentos (`origem = DOCUMENTO`), cada um com tipo e rateio escolhidos na revisão. Uma nota podia virar vários lançamentos (um por item ou agrupados por tipo).
+O PROMPT descrevia documento → extração → `AprovarDocumento` **criando** lançamentos (`origem = DOCUMENTO`), com tipo escolhido na revisão. Uma nota podia virar vários lançamentos.
 
-Isso mistura duas coisas que o usuário trata como separadas:
+O usuário classifica custo vs. retorno **no cadastro**, antes do arquivo. O modelo **não** escolhe tipo (Spec 03, Spec 07).
 
-1. **O que o comprovante é** (valor, data, emitente, itens) — dado fiscal, extraído.
-2. **Como o valor entra na conta do funcionário** (tipo de gasto ou de retorno) — decisão do usuário no cadastro do lançamento.
+O fluxo de trabalho real do cadastro é:
 
-O sistema já proíbe o modelo de sugerir categoria (Spec 03 RN, Spec 07 "fora da v1"). Mesmo assim a revisão pedia `tipo_id` por item e fazia o documento "nascer" o lançamento. Na prática, tipo e documento ficavam desconectados do jeito que a pessoa trabalha: ela já sabe se é gasto ou retorno quando vai lançar, e anexa o comprovante naquele lançamento.
+1. Escolher o **tipo de custo** ou **tipo de retorno** daquele funcionário.
+2. Anexar o comprovante. Extração (XML, texto do PDF ou modelo local) preenche valor, data e descrição. O arquivo fica **ao lado**.
+3. O humano confere, ajusta o rateio e **salva**.
+
+O lançamento só nasce no clique de salvar (rascunho). Conferir o anexo não aprova o lançamento (I1).
 
 ## Decisão
 
-1. **O lançamento é a entrada.** Quem cadastra escolhe o tipo (`CUSTO` ou `RETORNO`) no formulário de lançamento. Sem tipo não há lançamento.
-2. **O documento é anexo.** Um lançamento pode ter vários comprovantes. Cada documento aponta para um `lancamento_id`. Não existe envio avulso de arquivo sem lançamento.
-3. **A extração nunca vê tipo.** O schema e o prompt pedem só dados fiscais (`valor_total`, `data_emissao`, emitente, chave, itens…). Não há campo `tipo`, `direcao` nem categoria. O modelo não classifica gasto vs. retorno.
-4. **Aprovar documento não cria nem aprova lançamento.** `AprovarDocumento` só confere o comprovante (marca o documento `APROVADO` e registra extraído vs. conferido para a taxa de correção). O lançamento continua rascunho até `AprovarLancamento` (I1). Rejeitar o documento não apaga o lançamento.
-5. **A revisão lado a lado** mostra o anexo à esquerda e os campos extraídos à direita, com o tipo do lançamento **somente leitura**. Some o "modo de lançamento" (um / por item / agrupado por tipo). Itens extraídos servem para conferir a nota, não viram lançamentos.
-6. **`origem = DOCUMENTO` sai da v1.** Lançamento criado na tela tem `origem = FORM`, mesmo com anexos. Restam `FORM`, `MCP`, `RECORRENTE`, `AJUSTE`.
-
-O código da F3/F4 ainda segue o fluxo antigo. Esta decisão vale a partir do próximo pedido de implementação; até lá as specs descrevem o alvo, não o código.
+1. **No cadastro, o tipo é o primeiro passo.** Sem tipo o anexo fica bloqueado. Depois do arquivo, a extração sugere os campos e o comprovante fica visível ao lado. Sem arquivo ainda dá para lançar à mão, desde que o tipo esteja escolhido.
+2. **A extração preenche o formulário de lançamento**, nunca o tipo nem a direção. Campos sugeridos: valor, data de competência (a partir da emissão), descrição (emitente/número). Antes de qualquer anexo, a competência já vem com a **data de hoje**; a emissão extraída substitui essa sugestão (Spec 04 RN-19). O humano altera o que quiser e só então salva.
+3. **Tipo só o humano escolhe** no mesmo formulário (`CUSTO` ou `RETORNO`). O schema e o prompt da extração não têm `tipo`, `direcao` nem categoria.
+4. **O lançamento nasce no salvar.** Até lá `documentos.lancamento_id` pode ser NULL. No `CriarRascunhoLancamento` os ids enviados são ligados ao rascunho. `origem` continua `FORM` (não existe `DOCUMENTO`).
+5. **`AprovarDocumento` não cria nem aprova lançamento.** Só confere o comprovante (taxa de correção). Rejeitar o anexo não apaga o lançamento.
+6. **Um lançamento, N comprovantes.** Depois de salvo, ainda dá para anexar mais em `POST /lancamentos/{id}/documentos`. O primeiro envio no cadastro é `POST /documentos`.
 
 ## Alternativas
 
-- **Manter documento como origem do lançamento** (PROMPT original). Descartada: o usuário já classifica o lançamento ao cadastrar e não quer que o modelo (nem a tela de revisão) escolha tipo.
-- **Envio avulso + depois associar a um lançamento.** Descartada na v1: aumenta estados órfãos (documento sem tipo e sem lançamento). Upload só a partir do lançamento já criado (rascunho).
-- **Um documento gerar vários lançamentos por item.** Descartada: cada lançamento tem um tipo; fatiar a nota é outro cadastro, não uma decisão da extração.
+- **Comprovante antes do tipo.** Descartada: o cadastro começa pelo tipo de custo ou de retorno daquele funcionário.
+- **`AprovarDocumento` cria o lançamento** (PROMPT original). Descartada: mistura conferência fiscal com fato contábil e pedia tipo na revisão.
+- **Modelo sugere custo vs. retorno.** Proibido na v1.
 
 ## Consequências
 
-- I1 continua: só humano aprova lançamento; conferir o anexo não conta.
-- Relatórios não mudam: continuam lendo só lançamentos `APROVADO`.
-- Duplicata (I6) continua no arquivo (`sha256` / chave). Se o mesmo arquivo for anexado de novo, 409 com o documento existente (e o lançamento dele).
-- A tela de envio avulso deixa de ser o caminho principal; a zona de anexos fica no formulário de lançamento; a fila permanece para acompanhar a extração.
-- Implementação (quando pedida): migration `documentos.lancamento_id`, upload autenticado com esse id, Actions de revisão sem `CriarRascunhoLancamento`, testes e E2E do fluxo XML → relatório precisam partir de um lançamento já cadastrado.
+- I1: só humano aprova lançamento; extração e conferência do anexo não contam.
+- Relatórios leem só lançamentos `APROVADO`.
+- I6 (duplicata) continua no arquivo.
+- Documento órfão (extraído e nunca salvo) pode existir; a fila mostra. Não vira número de relatório.

@@ -55,7 +55,7 @@ Nada novo em colunas. Estrutura de `documentos.extracao`:
   "revisao": { "salvo_por": 3, "salvo_em": "...", "dados": {...} },
   "final":   { "aprovado_por": 3, "campos": { "valor_total": { "extraido": "123.45", "final": "123.40", "fonte": "MODELO" } } } }
 ```
-`documentos.lancamento_id` liga cada anexo ao lançamento (Spec 05 RN-14).
+`documentos.lancamento_id` liga o comprovante ao lançamento depois do save (Spec 05 RN-14). Pode ser null na fila se o humano ainda não salvou o rascunho.
 
 ## 7. Contratos
 - **API** (`/api/v1/documentos/{id}/revisao`):
@@ -110,4 +110,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q08.1 e Q08.2 decididas (RN-08) | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F3). Visualizador desenha as imagens das páginas geradas pelo backend em vez de usar pdf.js (ADR 4). A marca de revisão virou três Actions (`IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`) | Fim da F3 |
-| 2026-12-13 | Conferência do anexo: sem criar lançamento, sem tipo na revisão (ADR 11). Código F3 ainda gera lançamentos ao aprovar o documento | Pedido do usuário |
+| 2026-12-13 | Conferência do anexo: sem criar lançamento, sem tipo na revisão (ADR 11) | Pedido do usuário |

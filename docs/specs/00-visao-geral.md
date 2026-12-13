@@ -26,11 +26,11 @@ Dar a qualquer pessoa (principalmente um desenvolvedor iniciante) o mapa do sist
 ## 4. Regras de negócio
 Esta spec não cria regras próprias. Ela registra as regras que atravessam o sistema inteiro:
 
-- **RN-01:** Toda entrada (formulário, documento, MCP, recorrência) vira primeiro um **rascunho** (`RASCUNHO`). Só um humano transforma rascunho em fato (`APROVADO`). Ver [ADR 1](../adr/0001-proposta-vs-fato.md).
+- **RN-01:** Toda entrada (formulário, MCP) vira primeiro um **rascunho** (`RASCUNHO`). Só um humano transforma rascunho em fato (`APROVADO`). Ver [ADR 1](../adr/0001-proposta-vs-fato.md).
 - **RN-02:** Todo número mostrado em tela, relatório ou resposta MCP sai de uma consulta SQL sobre lançamentos aprovados. Nunca de texto gerado por modelo. Ver [ADR 5](../adr/0005-numeros-via-sql.md).
 - **RN-03:** O modelo de IA roda localmente, em CPU, e só é usado para extrair **dados fiscais** de documentos anexos (valor, data, emitente, itens). Nunca tipo nem direção (Spec 07, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 - **RN-04:** O sistema não sugere categorias. Os tipos de lançamento são definidos e escolhidos pelo usuário no cadastro do lançamento (Spec 03). O comprovante não classifica o lançamento.
-- **RN-05:** Documento é **anexo** de um lançamento já cadastrado (um lançamento, N documentos). Não existe envio avulso. Conferir o anexo não cria nem aprova lançamento (Specs 04, 05, 08).
+- **RN-05:** No cadastro de custo ou retorno o humano escolhe o **tipo primeiro**. Depois anexa o comprovante; a extração sugere valor, data e descrição e o arquivo fica ao lado. O modelo nunca escolhe tipo. Conferir o anexo não cria nem aprova lançamento (Specs 04, 05, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 
 ## 5. Invariantes envolvidas
 Todas. A tabela abaixo é a referência oficial; cada spec diz quais toca.
@@ -80,10 +80,9 @@ Mapa de telas (detalhe em cada spec):
 | Dashboard | 10 |
 | Funcionários | 02 |
 | Tipos de lançamento | 03 |
-| Lançamentos | 04 |
-| Documentos: anexos no lançamento e fila de extração | 05 |
+| Custos e retornos (por funcionário) | 02, 04 |
+| Documentos: comprovante no cadastro e fila de extração | 05 |
 | Revisão lado a lado (conferir anexo) | 08 |
-| Recorrências | 09 |
 | Relatórios e fechamento | 10 |
 | Configurações MCP | 12 |
 | Auditoria | 01 |
@@ -110,4 +109,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q00.1 e Q00.2 respondidas; cliente MCP definido (Claude.ai) | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: repositório, README, glossário e ADRs 1, 5 e 8 criados | Implementação da F0 |
-| 2026-12-13 | RN-03 a RN-05: documento anexo; tipo só no lançamento (ADR 11) | Pedido do usuário |
+| 2026-12-13 | RN-03 a RN-05: comprovante primeiro; extração preenche o formulário; tipo só o humano (ADR 11) | Pedido do usuário |

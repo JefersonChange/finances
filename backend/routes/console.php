@@ -10,11 +10,7 @@ declare(strict_types=1);
  *   - [Laravel] `withoutOverlapping()`: se a execução anterior ainda estiver rodando, a próxima
  *     não começa (usa um lock no cache/Redis).
  *   - O fuso vem de config('app.timezone') = America/Sao_Paulo: "06:00" é 6h de Brasília.
- * VEJA TAMBÉM: docker-compose.yml (serviço scheduler), docs/specs/09-recorrencias.md.
+ * VEJA TAMBÉM: docker-compose.yml (serviço scheduler).
  */
 
-use Illuminate\Support\Facades\Schedule;
-
-// [Spec 09 RN-03] Gera os rascunhos mensais das recorrências. Idempotente (RN-05): rodar duas
-// vezes no mesmo dia não duplica nada.
-Schedule::command('recorrencias:gerar')->dailyAt('06:00')->withoutOverlapping();
+// Nenhum comando agendado: recorrências saíram do produto.

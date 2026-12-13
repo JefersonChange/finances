@@ -9,6 +9,7 @@ use App\Data\DadosLancamento;
 use App\Enums\OrigemLancamento;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
+use App\Models\Documento;
 use App\Models\Lancamento;
 use App\Models\Rateio;
 use App\Models\TipoLancamento;
@@ -22,8 +23,10 @@ use InvalidArgumentException;
 
 /**
  * O QUE É: cria um lançamento SEMPRE como RASCUNHO (proposta).
- * POR QUE EXISTE: [ADR 1] é a porta única de entrada de lançamentos. Formulário (F1/F2), documento
- *   (F3), MCP (F6), recorrência (F5) e ajuste chamam esta mesma Action, mudando só a `origem`.
+ * POR QUE EXISTE: [ADR 1] é a porta única de entrada de lançamentos. Formulário (F1/F2), MCP (F6),
+ *   recorrência (F5) e ajuste chamam esta mesma Action, mudando só a `origem`.
+ *   [ADR 11] Extração NÃO chama esta Action: o comprovante entra primeiro, preenche o formulário,
+ *   e só o salvar (com `documento_ids`) cria o rascunho.
  *   Nenhum caminho cria um lançamento já aprovado.
  * QUEM USA: LancamentoController::store, CriarAjusteLancamento (e, nas próximas fases, Jobs e tools MCP).
  * REGRAS: Spec 04 RN-01, RN-02, RN-10, RN-12, RN-13, RN-15; Spec 03 RN-05.
@@ -45,12 +48,14 @@ final class CriarRascunhoLancamento
     /**
      * @param  User|null  $criador  null só quando quem cria é o sistema (recorrência, F5)
      * @param  int|null  $ajustaLancamentoId  obrigatório quando origem = AJUSTE (e só nesse caso)
+     * @param  list<int>  $documentoIds  comprovantes enviados no cadastro (ainda sem lançamento)
      */
     public function executar(
         DadosLancamento $dados,
         OrigemLancamento $origem,
         ?User $criador,
         ?int $ajustaLancamentoId = null,
+        array $documentoIds = [],
     ): Lancamento {
         if ($dados->idempotencyKey !== null) {
             $existente = $this->buscarIdempotente($dados);
@@ -69,17 +74,15 @@ final class CriarRascunhoLancamento
         $rateios = $this->validarRateio->executar($dados->rateios);
 
         try {
-            return DB::transaction(function () use ($dados, $origem, $criador, $ajustaLancamentoId, $rateios): Lancamento {
+            return DB::transaction(function () use ($dados, $origem, $criador, $ajustaLancamentoId, $rateios, $documentoIds): Lancamento {
                 $lancamento = new Lancamento([
                     'tipo_id' => $dados->tipoId,
-                    'documento_id' => $dados->documentoId,
                     'descricao' => trim($dados->descricao),
                     'valor' => $dados->valor,
                     'data_competencia' => $dados->dataCompetencia,
                     'data_pagamento' => $dados->dataPagamento,
                     'observacao' => $dados->observacao,
                     'idempotency_key' => $dados->idempotencyKey,
-                    'recorrencia_id' => $dados->recorrenciaId,
                 ]);
                 // Campos fora do #[Fillable], atribuídos de propósito só aqui (ADR 1, RN-02).
                 $lancamento->origem = $origem;
@@ -89,6 +92,9 @@ final class CriarRascunhoLancamento
                 $lancamento->save();
 
                 $lancamento->rateios()->createMany($rateios);
+                if ($criador !== null) {
+                    $this->vincularDocumentos($lancamento, $criador, $documentoIds);
+                }
 
                 $this->auditoria->executar('lancamento.criado', $lancamento, $criador, [
                     'depois' => $lancamento->dadosAuditaveis(),
@@ -106,6 +112,28 @@ final class CriarRascunhoLancamento
             }
 
             throw $e;
+        }
+    }
+
+    /**
+     * @param  list<int>  $documentoIds
+     */
+    private function vincularDocumentos(Lancamento $lancamento, User $criador, array $documentoIds): void
+    {
+        if ($documentoIds === []) {
+            return;
+        }
+
+        $atualizados = Documento::query()
+            ->whereIn('id', $documentoIds)
+            ->whereNull('lancamento_id')
+            ->where('enviado_por', $criador->id)
+            ->update(['lancamento_id' => $lancamento->id]);
+
+        if ($atualizados !== count($documentoIds)) {
+            throw ValidationException::withMessages([
+                'documento_ids' => 'Um ou mais comprovantes não puderam ser ligados a este lançamento.',
+            ]);
         }
     }
 
@@ -182,7 +210,6 @@ final class CriarRascunhoLancamento
             'data_competencia' => $dados->dataCompetencia->toDateString(),
             'data_pagamento' => $dados->dataPagamento?->toDateString(),
             'observacao' => $dados->observacao,
-            'documento_id' => $dados->documentoId,
             'rateios' => $rateios,
         ];
     }
@@ -202,7 +229,6 @@ final class CriarRascunhoLancamento
             'data_competencia' => $lancamento->data_competencia->toDateString(),
             'data_pagamento' => $lancamento->data_pagamento?->toDateString(),
             'observacao' => $lancamento->observacao,
-            'documento_id' => $lancamento->documento_id,
             'rateios' => $rateios,
         ];
     }

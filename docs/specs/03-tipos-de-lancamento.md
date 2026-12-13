@@ -8,7 +8,7 @@
 | ADRs relacionados | ADR 11 (documento anexo; extração sem tipo) |
 
 ## 1. Objetivo
-Deixar o usuário definir **as próprias categorias** de gasto (CUSTO) e de retorno (RETORNO) e escolhê-las **no cadastro do lançamento**. O sistema e o modelo de extração nunca sugerem nem inferem tipo.
+Deixar o usuário definir **as próprias categorias** de custo (CUSTO) e de retorno (RETORNO) e escolhê-las **no cadastro do lançamento**. O sistema e o modelo de extração nunca sugerem nem inferem tipo.
 
 ## 2. Escopo
 - **Dentro:** CRUD de tipos, separação por direção, ativação/desativação.
@@ -43,9 +43,9 @@ Nenhuma diretamente. Base para I10 (ROI depende da direção correta).
 - **Eventos/Jobs:** nenhum.
 
 ## 8. Interface
-- `TiposView` com duas abas, **Gasto** (CUSTO) e **Retorno** (RETORNO); a aba fica na URL (`?direcao=CUSTO`).
+- `TiposView` com duas abas, **Custo** (CUSTO) e **Retorno** (RETORNO); a aba fica na URL (`?direcao=CUSTO`).
 - Cada aba: `BaseDataTable` + botão Novo (admin). Modal com nome, descrição, ativo; a direção vem da aba.
-- Estados: vazio ("Nenhum tipo de gasto cadastrado. Crie o primeiro."), carregando, erro, sem permissão (somente leitura).
+- Estados: vazio ("Nenhum tipo de custo cadastrado. Crie o primeiro."), carregando, erro, sem permissão (somente leitura).
 - `useTiposStore` (Pinia) guarda a lista em cache; é invalidada após criar/editar.
 
 ## 9. Casos de borda e modos de falha

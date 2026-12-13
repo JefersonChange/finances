@@ -3,7 +3,7 @@
     correto e o sistema cria um rascunho AJUSTE com a diferença no mês corrente.
   POR QUE EXISTE: [Spec 04 RN-14] [Invariante I7] mês fechado não muda; a correção é um lançamento
     novo, que também passa pela aprovação humana (I1). [ADR 7]
-  QUEM USA: LancamentosView (botão "Ajustar" nas linhas aprovadas de mês fechado).
+  QUEM USA: FuncionarioLancamentosView (botão "Ajustar" nas linhas aprovadas de mês fechado).
   CONCEITOS:
     - [Vue] computed: a diferença (final − original) é recalculada a cada tecla, em CENTAVOS
       inteiros (I5). É só uma prévia: quem calcula de verdade é o backend.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Revisao\AprovarDocumento;
+use App\Actions\Revisao\CopiarCamposParaLancamento;
 use App\Actions\Revisao\IniciarRevisao;
 use App\Actions\Revisao\LiberarRevisao;
 use App\Actions\Revisao\RejeitarDocumento;
@@ -12,6 +13,7 @@ use App\Actions\Revisao\RenovarRevisao;
 use App\Actions\Revisao\SalvarRevisao;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Documentos\AprovarDocumentoRequest;
+use App\Http\Requests\Documentos\CopiarParaLancamentoRequest;
 use App\Http\Requests\Documentos\RejeitarDocumentoRequest;
 use App\Http\Requests\Documentos\SalvarRevisaoRequest;
 use App\Http\Resources\DocumentoResource;
@@ -36,7 +38,7 @@ final class RevisaoDocumentoController extends Controller
         $resultado = $iniciar->executar($documento, $this->usuario($request), $request->boolean('assumir'));
 
         return response()->json([
-            'documento' => (new DocumentoResource($resultado['documento']->load(['remetente', 'revisor', 'paginasGeradas'])))->comDetalhe()->resolve($request),
+            'documento' => (new DocumentoResource($resultado['documento']->load(['remetente', 'revisor', 'paginasGeradas', 'lancamento.tipo'])))->comDetalhe()->resolve($request),
             'outro_revisor' => $resultado['outro_revisor'],
         ]);
     }
@@ -69,7 +71,7 @@ final class RevisaoDocumentoController extends Controller
         return response()->json(['version' => $documento->version]);
     }
 
-    /** POST /documentos/{id}/revisao/aprovar → 200 {documento, lancamentos} · 409 · 422. */
+    /** POST /documentos/{id}/revisao/aprovar → 200 {documento} · 409 · 422. Não cria lançamento. */
     public function aprovar(AprovarDocumentoRequest $request, Documento $documento, AprovarDocumento $aprovar): JsonResponse
     {
         $resultado = $aprovar->executar(
@@ -77,14 +79,28 @@ final class RevisaoDocumentoController extends Controller
             $this->usuario($request),
             $request->integer('version'),
             $request->campos(),
-            $request->lancamentos(),
-            $request->ignorados(),
         );
 
         return response()->json([
-            'documento' => (new DocumentoResource($resultado['documento']->load('remetente')))->resolve($request),
-            'lancamentos' => $resultado['lancamentos'],
+            'documento' => (new DocumentoResource($resultado['documento']->load(['remetente', 'lancamento.tipo'])))->resolve($request),
         ]);
+    }
+
+    /** POST /documentos/{id}/revisao/copiar-para-lancamento → 204 · 409 · 422. */
+    public function copiarParaLancamento(
+        CopiarParaLancamentoRequest $request,
+        Documento $documento,
+        CopiarCamposParaLancamento $copiar,
+    ): Response {
+        $copiar->executar(
+            $documento,
+            $this->usuario($request),
+            $request->integer('version'),
+            $request->quais(),
+            $request->valores(),
+        );
+
+        return response()->noContent();
     }
 
     /** POST /documentos/{id}/revisao/rejeitar {version, motivo} → 200 · 409 · 422. */

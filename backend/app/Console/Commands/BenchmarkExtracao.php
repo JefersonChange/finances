@@ -10,6 +10,7 @@ use App\Extracao\ErroExtracao;
 use App\Extracao\Extratores\LocalVisionExtractor;
 use App\Extracao\OrquestradorExtracao;
 use App\Models\Documento;
+use App\Models\Lancamento;
 use App\Models\User;
 use App\Support\Decimal;
 use App\Support\ValidacoesFiscais;
@@ -147,6 +148,8 @@ final class BenchmarkExtracao extends Command
         try {
             $caminho = 'benchmark/'.Str::uuid().'.'.pathinfo($item['arquivo'], PATHINFO_EXTENSION);
             Storage::disk('local')->put($caminho, (string) file_get_contents("{$pasta}/{$item['arquivo']}"));
+            $usuario = $this->usuarioTemporario();
+            $lancamento = Lancamento::factory()->create(['criado_por' => $usuario->id]);
             $documento = Documento::query()->create([
                 'uuid' => (string) Str::uuid(),
                 'formato' => FormatoDocumento::from($item['formato']),
@@ -155,7 +158,8 @@ final class BenchmarkExtracao extends Command
                 'storage_path' => $caminho,
                 'mime' => 'application/octet-stream',
                 'tamanho_bytes' => Storage::disk('local')->size($caminho),
-                'enviado_por' => $this->usuarioTemporario()->id,
+                'enviado_por' => $usuario->id,
+                'lancamento_id' => $lancamento->id,
             ]);
             $normalizar->gerarPaginas($documento);
             $resultado = $orquestrador->executar($documento)['resultado'];

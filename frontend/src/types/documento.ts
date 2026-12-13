@@ -99,6 +99,15 @@ export interface Documento {
   erro: ErroDocumento | null
   motivo_rejeicao: string | null
   revisando_por: { id: number; nome: string | null; desde: string } | null
+  lancamento_id?: number
+  lancamento?: {
+    id: number
+    descricao: string
+    valor: string
+    status: string
+    tipo: { id: number; nome: string; direcao: 'CUSTO' | 'RETORNO' } | null
+    funcionario_id: number | null
+  } | null
   enviado_por: { id: number; nome: string }
   created_at: string | null
   updated_at: string | null
@@ -106,7 +115,6 @@ export interface Documento {
   arquivo_url?: string
   paginas_imagens?: PaginaImagem[]
   extracao?: Extracao | null
-  lancamentos?: number[]
 }
 
 export interface StatusLeve {

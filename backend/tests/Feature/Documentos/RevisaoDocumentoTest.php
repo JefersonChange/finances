@@ -3,9 +3,8 @@
 declare(strict_types=1);
 
 /**
- * PROVA: Spec 08: aprovar a revisão cria e aprova os lançamentos numa transação só, com a pessoa
- *   autenticada [I1]; lock otimista [RN-04]; soma ≤ total e itens ignorados com motivo [RN-08];
- *   erro de rateio em um lançamento desfaz tudo [RN-10]; marca de revisão [RN-01 a RN-03].
+ * PROVA: Spec 08 / ADR 11: conferir o anexo NÃO cria nem aprova lançamento [I1]; lock otimista
+ *   [RN-04]; tipo só leitura no lançamento dono; copiar valor só em rascunho e mês aberto.
  */
 
 use App\Enums\OrigemLancamento;
@@ -14,10 +13,9 @@ use App\Enums\StatusDocumento;
 use App\Enums\StatusLancamento;
 use App\Models\Auditoria;
 use App\Models\Documento;
-use App\Models\Funcionario;
 use App\Models\Lancamento;
-use App\Models\TipoLancamento;
 use App\Models\User;
+use App\Support\Dinheiro;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -27,129 +25,93 @@ beforeEach(function (): void {
     Storage::fake('local');
     $this->revisor = User::factory()->create(['papel' => PapelUsuario::Revisor]);
     entrarComo($this->revisor);
-    $this->documento = documentoDe(enviar(arquivoXml(xmlNfeFicticia()))->assertCreated());
-    $this->tipo = TipoLancamento::factory()->custo()->create();
-    $this->ana = Funcionario::factory()->create();
-    $this->bia = Funcionario::factory()->create();
+    $this->lancamento = Lancamento::factory()->create([
+        'valor' => Dinheiro::de('80.00'),
+        'data_competencia' => '2026-11-01',
+        'origem' => OrigemLancamento::Form,
+    ]);
+    $this->documento = documentoDe(enviar(arquivoXml(xmlNfeFicticia()), $this->lancamento)->assertCreated());
 });
 
-/** Corpo de um lançamento da revisão. */
-function lancamentoRevisao(int $tipoId, string $valor, array $rateios, array $itens = []): array
-{
-    return [
-        'tipo_id' => $tipoId,
-        'descricao' => 'Material de escritório',
-        'valor' => $valor,
-        'data_competencia' => '2026-11-10',
-        'rateios' => $rateios,
-        'itens_indices' => $itens,
-    ];
-}
-
-function aprovarRevisao(Documento $documento, array $lancamentos, array $extra = []): TestResponse
+function conferirAnexo(Documento $documento, array $extra = []): TestResponse
 {
     return test()->postJson("/api/v1/documentos/{$documento->id}/revisao/aprovar", [
         'version' => $documento->refresh()->version,
         'campos' => ['valor_total' => '95.00', 'emitente_cnpj' => '31287465000107'],
-        'lancamentos' => $lancamentos,
         ...$extra,
     ]);
 }
 
-it('modo "nota inteira": cria 1 lançamento APROVADO pela pessoa autenticada, ligado ao documento', function (): void {
-    $resposta = aprovarRevisao($this->documento, [
-        lancamentoRevisao($this->tipo->id, '95.00', [
-            ['funcionario_id' => $this->ana->id, 'percentual' => '50.00'],
-            ['funcionario_id' => $this->bia->id, 'percentual' => '50.00'],
-        ]),
-    ])->assertOk();
+it('conferir o anexo marca o documento APROVADO e não cria nem aprova o lançamento', function (): void {
+    conferirAnexo($this->documento)->assertOk()->assertJsonMissingPath('lancamentos');
 
-    $lancamento = Lancamento::query()->findOrFail($resposta->json('lancamentos.0'));
-    expect($lancamento->status)->toBe(StatusLancamento::Aprovado)
-        ->and($lancamento->aprovado_por)->toBe($this->revisor->id)
-        ->and($lancamento->origem)->toBe(OrigemLancamento::Documento)
-        ->and($lancamento->documento_id)->toBe($this->documento->id)
-        ->and($this->documento->refresh()->status)->toBe(StatusDocumento::Aprovado)
+    expect($this->documento->refresh()->status)->toBe(StatusDocumento::Aprovado)
+        ->and($this->lancamento->refresh()->status)->toBe(StatusLancamento::Rascunho)
+        ->and($this->lancamento->origem)->toBe(OrigemLancamento::Form)
+        ->and($this->lancamento->tipo_id)->toBe($this->lancamento->tipo_id)
+        ->and(Lancamento::query()->count())->toBe(1)
         ->and($this->documento->extracao['final']['campos']['valor_total'])->toEqual([
             'extraido' => '95.00', 'final' => '95.00', 'fonte' => 'XML',
         ]);
 });
 
-it('modo "por item": um lançamento por item, todos cobertos', function (): void {
-    $rateio = [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']];
-
-    aprovarRevisao($this->documento, [
-        lancamentoRevisao($this->tipo->id, '57.00', $rateio, [0]),
-        lancamentoRevisao($this->tipo->id, '38.00', $rateio, [1]),
-    ])->assertOk();
-
-    expect(Lancamento::query()->where('documento_id', $this->documento->id)->count())->toBe(2);
+it('extração não traz tipo nem direção [ADR 11]', function (): void {
+    expect($this->documento->extracao['campos'] ?? [])->not->toHaveKey('tipo')
+        ->and($this->documento->extracao['campos'] ?? [])->not->toHaveKey('tipo_id')
+        ->and($this->documento->extracao['campos'] ?? [])->not->toHaveKey('direcao');
 });
 
-it('RN-08: item fora de todos os lançamentos exige marcar como ignorado (com motivo)', function (): void {
-    $rateio = [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']];
-
-    aprovarRevisao($this->documento, [lancamentoRevisao($this->tipo->id, '57.00', $rateio, [0])])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('ignorados');
-
-    aprovarRevisao($this->documento, [lancamentoRevisao($this->tipo->id, '57.00', $rateio, [0])], [
-        'ignorados' => [['indice' => 1, 'motivo' => 'x']],
-    ])->assertUnprocessable()->assertJsonValidationErrors('ignorados.0.motivo');
-
-    aprovarRevisao($this->documento, [lancamentoRevisao($this->tipo->id, '57.00', $rateio, [0])], [
-        'ignorados' => [['indice' => 1, 'motivo' => 'Uso pessoal, não entra no investimento']],
-    ])->assertOk();
-});
-
-it('RN-08: a soma dos lançamentos não passa do total da nota', function (): void {
-    aprovarRevisao($this->documento, [
-        lancamentoRevisao($this->tipo->id, '95.01', [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']]),
-    ])->assertUnprocessable()->assertJsonValidationErrors('lancamentos');
-
-    expect(Lancamento::query()->count())->toBe(0);
-});
-
-it('RN-10 / I3: rateio inválido no 2º lançamento desfaz o 1º e o documento continua em revisão', function (): void {
-    aprovarRevisao($this->documento, [
-        lancamentoRevisao($this->tipo->id, '50.00', [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']]),
-        lancamentoRevisao($this->tipo->id, '45.00', [['funcionario_id' => $this->bia->id, 'percentual' => '90.00']]),
-    ])->assertUnprocessable()->assertJsonValidationErrors('lancamentos.1.rateios');
-
-    expect(Lancamento::query()->count())->toBe(0)
-        ->and($this->documento->refresh()->status)->toBe(StatusDocumento::AguardandoRevisao);
-});
-
-it('RN-04: version desatualizada → 409 e nada é gravado', function (): void {
+it('RN-04: version desatualizada → 409 e o documento continua em revisão', function (): void {
     test()->putJson("/api/v1/documentos/{$this->documento->id}/revisao", [
         'version' => $this->documento->version,
         'dados' => ['observacao' => 'rascunho da outra aba'],
     ])->assertOk();
 
     test()->postJson("/api/v1/documentos/{$this->documento->id}/revisao/aprovar", [
-        'version' => $this->documento->version, // a version antiga, antes do rascunho
+        'version' => $this->documento->version,
         'campos' => ['valor_total' => '95.00'],
-        'lancamentos' => [lancamentoRevisao($this->tipo->id, '95.00', [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']])],
     ])->assertConflict()->assertJsonPath('version_atual', $this->documento->version + 1);
-
-    expect(Lancamento::query()->count())->toBe(0);
-});
-
-it('I7: competência em mês fechado → 409 e o documento continua em revisão', function (): void {
-    fecharMes('2026-11-01');
-
-    aprovarRevisao($this->documento, [
-        lancamentoRevisao($this->tipo->id, '95.00', [['funcionario_id' => $this->ana->id, 'percentual' => '100.00']]),
-    ])->assertConflict();
 
     expect($this->documento->refresh()->status)->toBe(StatusDocumento::AguardandoRevisao);
 });
 
-it('rejeitar exige motivo; só admin reabre', function (): void {
+it('I7: conferir o anexo em mês fechado NÃO é recusado; copiar valor para o rascunho é 409', function (): void {
+    fecharMes('2026-11-01');
+
+    conferirAnexo($this->documento)->assertOk();
+    expect($this->documento->refresh()->status)->toBe(StatusDocumento::Aprovado);
+
+    test()->postJson("/api/v1/documentos/{$this->documento->id}/revisao/copiar-para-lancamento", [
+        'version' => $this->documento->version,
+        'campos' => ['valor_total'],
+        'valores' => ['valor_total' => '95.00'],
+    ])->assertConflict();
+
+    expect($this->lancamento->refresh()->valor->getAmount()->__toString())->toBe('80.00');
+});
+
+it('copia valor conferido para o rascunho sem mudar o tipo', function (): void {
+    $tipo = $this->lancamento->tipo_id;
+
+    test()->postJson("/api/v1/documentos/{$this->documento->id}/revisao/copiar-para-lancamento", [
+        'version' => $this->documento->version,
+        'campos' => ['valor_total', 'data_emissao'],
+        'valores' => ['valor_total' => '95.00', 'data_emissao' => '2026-11-10'],
+    ])->assertNoContent();
+
+    expect($this->lancamento->refresh()->tipo_id)->toBe($tipo)
+        ->and($this->lancamento->valor->getAmount()->__toString())->toBe('95.00')
+        ->and($this->lancamento->data_competencia->toDateString())->toBe('2026-11-10')
+        ->and($this->lancamento->status)->toBe(StatusLancamento::Rascunho);
+});
+
+it('rejeitar o anexo exige motivo e não apaga o lançamento; só admin reabre', function (): void {
     test()->postJson("/api/v1/documentos/{$this->documento->id}/revisao/rejeitar", ['motivo' => 'x'])
         ->assertUnprocessable();
     test()->postJson("/api/v1/documentos/{$this->documento->id}/revisao/rejeitar", ['motivo' => 'Nota de outra empresa'])
         ->assertOk()->assertJsonPath('data.status', 'REJEITADO');
+
+    expect($this->lancamento->refresh()->exists)->toBeTrue();
 
     test()->postJson("/api/v1/documentos/{$this->documento->id}/reabrir", ['motivo' => 'Rejeitada por engano'])
         ->assertForbidden();
@@ -178,4 +140,12 @@ it('consulta não revisa', function (): void {
     entrarComo(PapelUsuario::Consulta)
         ->postJson("/api/v1/documentos/{$this->documento->id}/revisao/iniciar")
         ->assertForbidden();
+});
+
+it('cadastro envia comprovante antes do lançamento', function (): void {
+    $xml = xmlNfeFicticia(fn (string $xml): string => str_replace('00004521', '00009999', $xml));
+    $resposta = test()->post('/api/v1/documentos', ['arquivo' => arquivoXml($xml)])
+        ->assertCreated();
+    $documento = documentoDe($resposta);
+    expect($documento->lancamento_id)->toBeNull();
 });

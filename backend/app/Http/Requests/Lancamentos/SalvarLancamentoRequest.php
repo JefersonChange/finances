@@ -26,7 +26,7 @@ use LogicException;
  *   - [Decisão] O PATCH recebe o lançamento COMPLETO (mesmas regras do POST). O formulário da SPA
  *     sempre envia todos os campos, e uma regra só é mais simples de ensinar e testar.
  *   - Regras de NEGÓCIO (tipo ativo, soma 100, mês fechado) ficam nas Actions, não aqui: elas
- *     valem também para quem cria lançamentos por outras portas (documento, MCP).
+ *     valem também para quem cria lançamentos por outras portas (MCP, recorrência).
  * VEJA TAMBÉM: app/Actions/Lancamentos/CriarRascunhoLancamento.php.
  */
 final class SalvarLancamentoRequest extends FormRequest
@@ -56,6 +56,8 @@ final class SalvarLancamentoRequest extends FormRequest
             'rateios.*.funcionario_id' => ['required', 'integer'],
             'rateios.*.percentual' => ['required', 'string', 'regex:'.Percentual::REGEX],
             'idempotency_key' => ['nullable', 'string', 'max:100'],
+            'documento_ids' => ['sometimes', 'array', 'list'],
+            'documento_ids.*' => ['integer', 'exists:documentos,id'],
         ];
     }
 
@@ -68,6 +70,19 @@ final class SalvarLancamentoRequest extends FormRequest
             'rateios.*.percentual.string' => 'Envie o percentual como texto, por exemplo "50.00".',
             'rateios.*.percentual.regex' => 'Use um percentual com até 2 casas decimais, por exemplo "33.33".',
         ];
+    }
+
+    /** @return list<int> */
+    public function documentoIds(): array
+    {
+        $ids = [];
+        foreach ((array) $this->input('documento_ids', []) as $id) {
+            if (is_numeric($id)) {
+                $ids[] = (int) $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     public function paraDados(): DadosLancamento

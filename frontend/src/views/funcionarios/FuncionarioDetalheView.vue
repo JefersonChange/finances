@@ -1,5 +1,5 @@
 <!--
-  O QUE É: detalhe do funcionário: dados cadastrais e linha do tempo dos lançamentos aprovados
+  O QUE É: detalhe do funcionário: dados cadastrais, atalhos para Custos/Retornos e linha do tempo
     em que ele aparece no rateio (com a parte dele em R$).
   POR QUE EXISTE: [Spec 02 seção 8] ver "quanto se investiu e quanto voltou" de uma pessoa.
     [Invariante I8] Os valores vêm da API (view partes_rateio), nunca de conta feita aqui.
@@ -105,13 +105,27 @@ const colunas: ColunaTabela<ItemLinhaDoTempo & { id: number }>[] = [
           </dd>
         </dl>
       </div>
-      <RouterLink
-        v-if="auth.temPapel('admin')"
-        :to="{ name: 'funcionario-editar', params: { id: props.id } }"
-        class="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
-      >
-        Editar
-      </RouterLink>
+      <div class="flex flex-wrap gap-2">
+        <RouterLink
+          :to="{ name: 'funcionario-custos', params: { funcionarioId: props.id } }"
+          class="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          Custos
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'funcionario-retornos', params: { funcionarioId: props.id } }"
+          class="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          Retornos
+        </RouterLink>
+        <RouterLink
+          v-if="auth.temPapel('admin')"
+          :to="{ name: 'funcionario-editar', params: { id: props.id } }"
+          class="rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          Editar
+        </RouterLink>
+      </div>
     </header>
 
     <PainelEvolucao
