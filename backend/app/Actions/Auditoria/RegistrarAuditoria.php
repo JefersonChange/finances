@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Auditoria;
 
 use App\Models\User;
+use App\Privacidade\PiiMasker;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -16,12 +17,14 @@ use Illuminate\Database\Eloquent\Model;
  * CONCEITOS:
  *   - Chaves sensíveis (cpf, senha...) são removidas aqui, em qualquer nível do array, mesmo que
  *     alguém as passe por engano ([Spec 02 RN-08]).
- *   - [Decisão] O mascaramento de CPF/CNPJ dentro de TEXTO livre (PiiMasker, Spec 11 / RN-11)
- *     chega na F6. Até lá, nenhuma Action manda texto livre de documento para a auditoria.
+ *   - [Spec 11 RN-06(d)] Todo texto que entra em `properties` passa pelo PiiMasker: um CPF ou
+ *     CNPJ válido digitado numa descrição ou observação fica gravado como "[CPF]"/"[CNPJ]".
  * VEJA TAMBÉM: app/Models/Auditoria.php, config/activitylog.php.
  */
 final class RegistrarAuditoria
 {
+    public function __construct(private readonly PiiMasker $masker) {}
+
     /** Nunca entram na auditoria, em nenhum nível. */
     private const CHAVES_PROIBIDAS = ['cpf', 'cpf_hash', 'password', 'senha', 'remember_token'];
 
@@ -60,7 +63,11 @@ final class RegistrarAuditoria
                 continue;
             }
 
-            $limpo[$chave] = is_array($valor) ? $this->limpar($valor) : $valor;
+            $limpo[$chave] = match (true) {
+                is_array($valor) => $this->limpar($valor),
+                is_string($valor) => $this->masker->mask($valor),
+                default => $valor,
+            };
         }
 
         return $limpo;

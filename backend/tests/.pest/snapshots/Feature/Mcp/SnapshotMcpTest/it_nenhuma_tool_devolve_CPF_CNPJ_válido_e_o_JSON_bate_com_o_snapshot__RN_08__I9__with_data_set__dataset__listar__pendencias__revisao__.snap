@@ -1,0 +1,19 @@
+{
+    "documentos": [
+        {
+            "id": "#id",
+            "status": "AGUARDANDO_REVISAO",
+            "enviado_em": "2026-12-10T10:00:00-03:00"
+        }
+    ],
+    "total_documentos": 1,
+    "rascunhos": [
+        {
+            "id": "#id",
+            "descricao": "Rascunho do CNPJ [CNPJ]",
+            "valor": "35.90",
+            "origem": "FORM"
+        }
+    ],
+    "total_rascunhos": 1
+}

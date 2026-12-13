@@ -9,7 +9,7 @@ namespace App\Support;
  *   gerar um CPF fictício.
  * POR QUE EXISTE: o CPF continua aparecendo em documentos (notas fiscais). Validar e mascarar do
  *   mesmo jeito em todo lugar evita que um CPF escape inteiro de um log ou do MCP (I9).
- * QUEM USA: testes e geradores de dados fictícios; (F6) o masker (Spec 11), que só mascara CPF com
+ * QUEM USA: testes e geradores de dados fictícios; o SensitiveDataMasker (Spec 11), que só mascara CPF com
  *   DV válido. Desde o ADR 12 o sistema não guarda CPF de ninguém.
  * CONCEITOS:
  *   - DV (dígito verificador): os 2 últimos dígitos são calculados a partir dos 9 primeiros.

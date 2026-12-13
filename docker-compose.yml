@@ -76,7 +76,8 @@ services:
     <<: *backend
     command: php artisan serve --host=0.0.0.0 --port=8000
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      # [Spec 12 RN-03a] Só 127.0.0.1: a API (e o /mcp) não fica acessível nem pela rede local.
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
 
   # Workers da fila. O Horizon cria um supervisor por fila; a fila `extracao` tem 1 processo (config/horizon.php).
   horizon:

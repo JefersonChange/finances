@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DocumentoController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\LancamentoController;
+use App\Http\Controllers\Api\V1\McpController;
 use App\Http\Controllers\Api\V1\PeriodoFechadoController;
 use App\Http\Controllers\Api\V1\RelatorioController;
 use App\Http\Controllers\Api\V1\RevisaoDocumentoController;
@@ -92,5 +93,9 @@ Route::prefix('v1')->group(function (): void {
 
         Route::apiResource('usuarios', UsuarioController::class)->only(['index', 'store', 'update']);
         Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
+
+        // [Spec 12, seção 7] Tela de Configurações MCP. Não há rota de token: ele é gerado na máquina.
+        Route::get('mcp/status', [McpController::class, 'status'])->name('mcp.status');
+        Route::get('mcp/lacunas', [McpController::class, 'lacunas'])->name('mcp.lacunas');
     });
 });

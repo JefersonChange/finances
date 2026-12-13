@@ -1,0 +1,12 @@
+{
+    "itens": [
+        {
+            "id": "#id",
+            "nome": "Cartão do CNPJ [CNPJ]",
+            "ativo": true
+        }
+    ],
+    "pagina": 1,
+    "ultima_pagina": 1,
+    "total": 1
+}

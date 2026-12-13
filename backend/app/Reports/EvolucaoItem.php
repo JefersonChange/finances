@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  *   do período, inclusive os sem movimento (valores zero, ROI null).
  * POR QUE EXISTE: [Spec 10 RN-08] o gráfico de evolução do Dashboard e do detalhe do item. Um
  *   gráfico sem os meses vazios mentiria sobre o ritmo (pularia de março para junho).
- * QUEM USA: RelatorioController::evolucao, (F6) tool MCP de evolução.
+ * QUEM USA: RelatorioController::evolucao.
  * CONCEITOS:
  *   - `generate_series(de, ate, '1 month')` cria uma linha por mês; o LEFT JOIN com as somas deixa
  *     os meses sem lançamento com NULL, que o COALESCE vira 0.00.

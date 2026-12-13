@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * O QUE É: itens ordenados pelo ROI do período inteiro (do maior para o menor).
  * POR QUE EXISTE: [Spec 10 RN-09] ranking do Dashboard (top 10) e da tela de Relatórios.
- * QUEM USA: RelatorioController::ranking, IndicadoresDashboard, SnapshotPeriodo, (F6) MCP.
+ * QUEM USA: RelatorioController::ranking, IndicadoresDashboard, SnapshotPeriodo, tools MCP `ranking_roi` e
+ *   `resumo_item` (esta filtrada por um item: dá os totais do item no período).
  * CONCEITOS:
  *   - ROI null (sem investimento) vai para o FIM (`NULLS LAST`): "sem investimento" não é o
  *     melhor nem o pior retorno, é outra coisa.

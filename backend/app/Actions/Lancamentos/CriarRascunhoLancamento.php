@@ -26,7 +26,8 @@ use Illuminate\Validation\ValidationException;
  *   [ADR 11] Extração NÃO chama esta Action: o comprovante entra primeiro, preenche o formulário,
  *   e só o salvar (com `documento_ids`) cria o rascunho.
  *   Nenhum caminho cria um lançamento já aprovado.
- * QUEM USA: LancamentoController::store, CriarAjusteLancamento (e, nas próximas fases, Jobs e tools MCP).
+ * QUEM USA: LancamentoController::store, CriarAjusteLancamento, CriarRascunhoViaMcp (tool MCP
+ *   `criar_rascunho_lancamento`).
  * REGRAS: Spec 04 RN-01, RN-02, RN-07, RN-08, RN-12, RN-13, RN-15; Spec 03 RN-05.
  * CONCEITOS:
  *   - Idempotência (RN-13): o cliente manda uma `idempotency_key`; se ela já existe com o MESMO

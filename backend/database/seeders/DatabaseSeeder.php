@@ -30,7 +30,7 @@ use Illuminate\Database\Seeder;
  *   - [Laravel] Seeder: classe que popula o banco. Roda quantas vezes quiser (é idempotente aqui).
  *   - [Invariante I1] O seeder NUNCA aprova: todo lançamento criado aqui é RASCUNHO, para você
  *     aprovar pela tela (ou pela API) como uma pessoa faria.
- *   - [CLAUDE.md] Nomes com sobrenome "Exemplo" e CPFs gerados com DV válido: nada real.
+ *   - [CLAUDE.md] Nomes, itens e valores fictícios: nada real.
  * VEJA TAMBÉM: Makefile (alvo setup), docs/specs/03-tipos-de-lancamento.md (RN-07: tipos só no dev).
  */
 final class DatabaseSeeder extends Seeder
@@ -54,6 +54,9 @@ final class DatabaseSeeder extends Seeder
             ['Admin Dev', 'admin@finances.local', PapelUsuario::Admin],
             ['Revisor Dev', 'revisor@finances.local', PapelUsuario::Revisor],
             ['Consulta Dev', 'consulta@finances.local', PapelUsuario::Consulta],
+            // [Spec 12 RN-03c] Usuário em nome de quem o MCP age (MCP_USUARIO_EMAIL no .env.example).
+            // Revisor: cria rascunhos, mas o MCP não tem tool de aprovar (Invariante I2).
+            ['Assistente MCP', 'mcp@finances.local', PapelUsuario::Revisor],
         ];
 
         foreach ($usuarios as [$nome, $email, $papel]) {

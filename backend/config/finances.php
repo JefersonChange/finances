@@ -34,4 +34,21 @@ return [
         // [Spec 05 RN-06] Lado maior das imagens geradas para o visualizador e o modelo.
         'lado_maximo_px' => 2000,
     ],
+
+    /*
+     * [Spec 12 RN-03, RN-03c] Servidor MCP local (Q12.4).
+     * - usuario_email: o MCP age em nome deste usuário (Policies, autoria, auditoria).
+     *   Vazio = MCP desligado.
+     * - token_hash: SHA-256 (hex) do token. O token em texto NUNCA fica em arquivo; quem gera é
+     *   `php artisan mcp:gerar-token` (make mcp-token), que grava só este hash no .env.
+     * - chamadas_por_minuto: RN-11 (há um token só).
+     */
+    'mcp' => [
+        'usuario_email' => env('MCP_USUARIO_EMAIL', ''),
+        'token_hash' => env('MCP_TOKEN_HASH', ''),
+        'chamadas_por_minuto' => 60,
+    ],
+
+    /* Endereço da SPA, para montar links (ex.: `link_revisao` do rascunho criado pelo MCP). */
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
 ];

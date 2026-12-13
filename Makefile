@@ -13,7 +13,7 @@ NODE_RUN := $(COMPOSE) run --rm --no-deps frontend
 .DEFAULT_GOAL := ajuda
 # Pasta padrão do `make benchmark` (relativa ao backend, dentro do container).
 PASTA ?= tests/fixtures/benchmark
-.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check invariantes e2e shell modelo benchmark
+.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check invariantes e2e shell modelo benchmark mcp-token mcp-stdio
 
 ajuda: ## Lista os alvos disponíveis
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-15s %s\n", $$1, $$2}'
@@ -58,6 +58,12 @@ migrate: ## Roda as migrations pendentes
 
 seed: ## Cria os usuários e dados FICTÍCIOS de desenvolvimento
 	$(ARTISAN) db:seed
+
+mcp-token: ## Gera (ou troca) o token do MCP local: mostra UMA vez e grava só o hash no .env (Spec 12)
+	$(ARTISAN) mcp:gerar-token
+
+mcp-stdio: ## Servidor MCP por stdio, para clientes que não falam HTTP (Spec 12, Q12.2)
+	$(ARTISAN) mcp:start finances
 
 shell: ## Abre um terminal no container do backend
 	$(COMPOSE) exec backend bash

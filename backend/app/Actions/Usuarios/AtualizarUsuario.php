@@ -20,7 +20,9 @@ use Illuminate\Validation\ValidationException;
  *     As linhas dos admins são travadas (`lockForUpdate`) para dois admins não se rebaixarem ao
  *     mesmo tempo, cada um achando que o outro continuaria admin.
  *   - [RN-06] Desativar revoga o acesso na hora: o middleware GarantirUsuarioAtivo devolve 401 na
- *     próxima requisição dessa pessoa, e os tokens de API dela (MCP, F6) são apagados aqui.
+ *     próxima requisição dessa pessoa, e os tokens de API dela (Sanctum) são apagados aqui. Se ela
+ *     for o usuário do MCP (MCP_USUARIO_EMAIL), o MCP também passa a recusar tudo na hora
+ *     (Spec 12 RN-03c, app/Mcp/UsuarioMcp.php).
  *   - [RN-12] Sem "esqueci a senha" na v1: o admin define uma senha nova, e isso é auditado
  *     (o fato, nunca a senha).
  */

@@ -12,7 +12,7 @@ use InvalidArgumentException;
  *   (competência ou pagamento) e, opcionalmente, um item.
  * POR QUE EXISTE: Spec 10 RN-02 e seção 7. Os 4 relatórios e o snapshot recebem o MESMO objeto,
  *   então "o mesmo período" significa a mesma coisa em toda a tela, no CSV e no MCP (I8).
- * QUEM USA: classes de app/Reports, RelatorioController, FecharPeriodo, (F6) tools MCP.
+ * QUEM USA: classes de app/Reports, RelatorioController, FecharPeriodo, tools MCP `resumo_item` e `ranking_roi`.
  * CONCEITOS:
  *   - O período é sempre de meses inteiros: `de` = dia 1 do mês inicial, `ate` = último dia do
  *     mês final. "2026-03" a "2026-03" é março inteiro.
