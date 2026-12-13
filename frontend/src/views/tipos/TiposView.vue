@@ -1,5 +1,5 @@
 <!--
-  O QUE É: tela de tipos de lançamento, com abas Gasto (CUSTO) e Retorno (RETORNO).
+  O QUE É: tela de tipos de lançamento, com abas Custo (CUSTO) e Retorno (RETORNO).
   POR QUE EXISTE: [Spec 03 seção 8] cadastro dos tipos usados nos lançamentos. A aba fica na URL
     (?direcao=CUSTO). Criar/editar abre um modal; a direção vem da aba.
   QUEM USA: rota /tipos. Admin edita; os outros papéis só leem.
@@ -37,7 +37,7 @@ const notificacoes = useNotificacoesStore()
 const podeEditar = computed(() => auth.temPapel('admin'))
 
 const abas: { chave: Direcao; rotulo: string }[] = [
-  { chave: 'CUSTO', rotulo: 'Gasto' },
+  { chave: 'CUSTO', rotulo: 'Custo' },
   { chave: 'RETORNO', rotulo: 'Retorno' },
 ]
 
@@ -129,7 +129,7 @@ async function excluir(tipo: TipoLancamento): Promise<void> {
 
 const mensagemVazio = computed(() =>
   abaAtiva.value === 'CUSTO'
-    ? 'Nenhum tipo de gasto cadastrado. Crie o primeiro.'
+    ? 'Nenhum tipo de custo cadastrado. Crie o primeiro.'
     : 'Nenhum tipo de retorno cadastrado. Crie o primeiro.',
 )
 </script>

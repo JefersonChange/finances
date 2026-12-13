@@ -1,0 +1,6 @@
+[
+    {"arquivo": "nfe-1.xml", "formato": "NFE_XML", "valor_total": "95.00", "emitente_cnpj": "31287465000107", "data_emissao": "2026-11-10"},
+    {"arquivo": "danfe-1.pdf", "formato": "PDF", "valor_total": "95.00", "emitente_cnpj": "31287465000107", "data_emissao": "2026-11-10"},
+    {"arquivo": "cupom-1.png", "formato": "IMAGEM", "valor_total": "25.00", "emitente_cnpj": "74219806000101", "data_emissao": "2026-12-05"},
+    {"arquivo": "cupom-2.png", "formato": "IMAGEM", "valor_total": "19.50", "emitente_cnpj": "31287465000107", "data_emissao": "2026-12-01"}
+]

@@ -128,6 +128,6 @@ final class DatabaseSeeder extends Seeder
             ), OrigemLancamento::Form, $admin);
         }
 
-        $this->command?->info('Tipos, funcionários e lançamentos fictícios criados (todos os lançamentos como RASCUNHO).');
+        $this->command?->info('Tipos, funcionários e lançamentos (todos RASCUNHO) fictícios criados.');
     }
 }

@@ -35,8 +35,8 @@ const router = createRouter({
         {
           path: '',
           name: 'inicio',
-          component: () => import('@/views/InicioView.vue'),
-          meta: { titulo: 'Início' },
+          component: () => import('@/views/relatorios/DashboardView.vue'),
+          meta: { titulo: 'Dashboard' },
         },
         {
           path: 'funcionarios',
@@ -51,12 +51,60 @@ const router = createRouter({
           meta: { titulo: 'Novo funcionário', papeis: ['admin'] },
         },
         {
-          path: 'funcionarios/:id(\\d+)',
-          name: 'funcionario-detalhe',
-          component: () => import('@/views/funcionarios/FuncionarioDetalheView.vue'),
-          // props: true → o parâmetro :id chega como prop da view (mais fácil de testar).
+          path: 'funcionarios/:funcionarioId(\\d+)/custos',
+          name: 'funcionario-custos',
+          component: () => import('@/views/funcionarios/FuncionarioLancamentosView.vue'),
           props: true,
-          meta: { titulo: 'Funcionário' },
+          meta: { titulo: 'Custos do funcionário', direcao: 'CUSTO' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/custos/novo',
+          name: 'funcionario-custo-novo',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          props: (r) => ({
+            funcionarioId: r.params.funcionarioId,
+            direcao: 'CUSTO' as const,
+          }),
+          meta: { titulo: 'Novo custo', papeis: ['admin', 'revisor'], direcao: 'CUSTO' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/custos/:id(\\d+)/editar',
+          name: 'funcionario-custo-editar',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          props: (r) => ({
+            funcionarioId: r.params.funcionarioId,
+            direcao: 'CUSTO' as const,
+            id: r.params.id,
+          }),
+          meta: { titulo: 'Editar custo', papeis: ['admin', 'revisor'], direcao: 'CUSTO' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/retornos',
+          name: 'funcionario-retornos',
+          component: () => import('@/views/funcionarios/FuncionarioLancamentosView.vue'),
+          props: true,
+          meta: { titulo: 'Retornos do funcionário', direcao: 'RETORNO' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/retornos/novo',
+          name: 'funcionario-retorno-novo',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          props: (r) => ({
+            funcionarioId: r.params.funcionarioId,
+            direcao: 'RETORNO' as const,
+          }),
+          meta: { titulo: 'Novo retorno', papeis: ['admin', 'revisor'], direcao: 'RETORNO' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/retornos/:id(\\d+)/editar',
+          name: 'funcionario-retorno-editar',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          props: (r) => ({
+            funcionarioId: r.params.funcionarioId,
+            direcao: 'RETORNO' as const,
+            id: r.params.id,
+          }),
+          meta: { titulo: 'Editar retorno', papeis: ['admin', 'revisor'], direcao: 'RETORNO' },
         },
         {
           path: 'funcionarios/:id(\\d+)/editar',
@@ -66,6 +114,14 @@ const router = createRouter({
           meta: { titulo: 'Editar funcionário', papeis: ['admin'] },
         },
         {
+          path: 'funcionarios/:id(\\d+)',
+          name: 'funcionario-detalhe',
+          component: () => import('@/views/funcionarios/FuncionarioDetalheView.vue'),
+          // props: true → o parâmetro :id chega como prop da view (mais fácil de testar).
+          props: true,
+          meta: { titulo: 'Funcionário' },
+        },
+        {
           path: 'tipos',
           name: 'tipos',
           component: () => import('@/views/tipos/TiposView.vue'),
@@ -73,22 +129,11 @@ const router = createRouter({
         },
         {
           path: 'lancamentos',
-          name: 'lancamentos',
-          component: () => import('@/views/lancamentos/LancamentosView.vue'),
-          meta: { titulo: 'Lançamentos' },
+          redirect: { name: 'funcionarios' },
         },
         {
-          path: 'lancamentos/novo',
-          name: 'lancamento-novo',
-          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
-          meta: { titulo: 'Novo lançamento', papeis: ['admin', 'revisor'] },
-        },
-        {
-          path: 'lancamentos/:id(\\d+)/editar',
-          name: 'lancamento-editar',
-          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
-          props: true,
-          meta: { titulo: 'Editar lançamento', papeis: ['admin', 'revisor'] },
+          path: 'lancamentos/:caminho(.*)*',
+          redirect: { name: 'funcionarios' },
         },
         {
           path: 'documentos',
@@ -100,7 +145,7 @@ const router = createRouter({
           path: 'documentos/enviar',
           name: 'documentos-enviar',
           component: () => import('@/views/documentos/DocumentosEnvioView.vue'),
-          meta: { titulo: 'Enviar documentos', papeis: ['admin', 'revisor'] },
+          meta: { titulo: 'Anexar comprovantes', papeis: ['admin', 'revisor'] },
         },
         {
           path: 'documentos/:id(\\d+)/revisao',
@@ -108,6 +153,22 @@ const router = createRouter({
           component: () => import('@/views/documentos/RevisaoView.vue'),
           props: true,
           meta: { titulo: 'Revisão do documento', papeis: ['admin', 'revisor'] },
+        },
+        {
+          path: 'relatorios',
+          name: 'relatorios',
+          component: () => import('@/views/relatorios/RelatoriosView.vue'),
+          meta: { titulo: 'Relatórios' },
+        },
+        {
+          path: 'recorrencias',
+          redirect: { name: 'funcionarios' },
+        },
+        {
+          path: 'funcionarios/:funcionarioId(\\d+)/gastos/:caminho(.*)*',
+          redirect: (para) => ({
+            path: `/funcionarios/${String(para.params.funcionarioId)}/custos`,
+          }),
         },
         {
           path: 'sem-permissao',

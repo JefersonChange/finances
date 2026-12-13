@@ -9,8 +9,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * O QUE É: os dados de um lançamento que entram numa Action (criar ou editar rascunho).
- * POR QUE EXISTE: o mesmo formato serve para todas as portas de entrada (formulário, documento,
- *   MCP, recorrência, ajuste). Cada porta monta um DadosLancamento e chama a MESMA Action.
+ * POR QUE EXISTE: o mesmo formato serve para todas as portas de entrada (formulário, MCP,
+ *   ajuste). Cada porta monta um DadosLancamento e chama a MESMA Action. [ADR 11]
+ *   documento não cria lançamento.
  * QUEM USA: LancamentoRequest::paraDados(), CriarRascunhoLancamento, AtualizarRascunhoLancamento,
  *   CriarAjusteLancamento.
  * CONCEITOS:
@@ -31,6 +32,5 @@ final readonly class DadosLancamento
         public ?string $observacao = null,
         public array $rateios = [],
         public ?string $idempotencyKey = null,
-        public ?int $documentoId = null,
     ) {}
 }

@@ -14,6 +14,7 @@ declare(strict_types=1);
 use App\Enums\PapelUsuario;
 use App\Models\PeriodoFechado;
 use App\Models\User;
+use App\Reports\SnapshotPeriodo;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,7 +65,8 @@ function fecharMes(string $competencia): PeriodoFechado
         'competencia' => CarbonImmutable::parse($competencia)->startOfMonth()->toDateString(),
         'fechado_por' => User::factory()->admin()->create()->id,
         'fechado_em' => now(),
-        'snapshot' => ['observacao' => 'snapshot de teste'],
-        'snapshot_hash' => str_repeat('0', 64),
+        // Snapshot de verdade (Spec 10 RN-13): assim o invariantes:verificar continua OK nos testes.
+        'snapshot' => $snapshot = app(SnapshotPeriodo::class)->calcular(CarbonImmutable::parse($competencia)),
+        'snapshot_hash' => SnapshotPeriodo::hash($snapshot),
     ]);
 }

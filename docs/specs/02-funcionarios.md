@@ -63,9 +63,9 @@ Cadastrar as pessoas cujo custo e retorno o sistema acompanha, protegendo o CPF 
 - **Eventos/Jobs:** nenhum.
 
 ## 8. Interface
-- **Lista** (`FuncionariosView`, dentro de `KeepAlive`): filtros sincronizados com a URL (`useFilters`), `BaseDataTable<Funcionario>` com slot para a coluna "Ativo". Estados: vazio sem filtro ("Nenhum funcionário cadastrado" + botão Novo para admin), vazio com filtro ("Nenhum resultado"), carregando (skeleton), erro (mensagem + tentar de novo).
+- **Lista** (`FuncionariosView`, dentro de `KeepAlive`): filtros sincronizados com a URL (`useFilters`), `BaseDataTable<Funcionario>` com slot para a coluna "Ativo" e, para admin e revisor, os botões **Adicionar custo** e **Adicionar retorno** em cada linha. Estados: vazio sem filtro ("Nenhum funcionário cadastrado" + botão Novo para admin), vazio com filtro ("Nenhum resultado"), carregando (skeleton), erro (mensagem + tentar de novo).
 - **Formulário** (modal ou página): `BaseInput`, máscara de CPF, validação Zod espelhando o FormRequest; erros 422 mapeados nos campos. `useUnsavedChanges` ao sair.
-- **Detalhe**: cabeçalho, linha do tempo de lançamentos (aprovados), gráfico de evolução (componente assíncrono com `Suspense`).
+- **Detalhe**: cabeçalho com atalhos **Custos** e **Retornos** (listas do funcionário, Spec 04), linha do tempo de lançamentos aprovados, gráfico de evolução (`Suspense`).
 - Sem permissão: botões de edição ocultos; acesso direto à rota de edição → página 403.
 
 ## 9. Casos de borda e modos de falha

@@ -6,6 +6,9 @@ namespace App\Http\Resources;
 
 use App\Models\Documento;
 use App\Models\DocumentoPagina;
+use App\Models\Lancamento;
+use App\Models\TipoLancamento;
+use App\Support\Dinheiro;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\URL;
@@ -51,6 +54,34 @@ final class DocumentoResource extends JsonResource
             'revisando_por' => $this->revisando_por !== null && $this->revisando_desde?->greaterThan(now()->subMinutes(15))
                 ? ['id' => $this->revisando_por, 'nome' => $this->revisor?->name, 'desde' => $this->revisando_desde->toIso8601String()]
                 : null,
+            'lancamento_id' => $this->lancamento_id,
+            'lancamento' => $this->when(
+                $this->relationLoaded('lancamento') && $this->lancamento instanceof Lancamento,
+                function (): array {
+                    $lancamento = $this->lancamento;
+                    assert($lancamento instanceof Lancamento);
+                    $tipo = $lancamento->relationLoaded('tipo') ? $lancamento->tipo : null;
+
+                    return [
+                        'id' => $lancamento->id,
+                        'descricao' => $lancamento->descricao,
+                        'valor' => Dinheiro::paraString($lancamento->valor),
+                        'status' => $lancamento->status->value,
+                        'tipo' => $tipo instanceof TipoLancamento
+                            ? [
+                                'id' => $tipo->id,
+                                'nome' => $tipo->nome,
+                                'direcao' => $tipo->direcao->value,
+                            ]
+                            : null,
+                        'funcionario_id' => ($rateio = $lancamento->relationLoaded('rateios')
+                            ? $lancamento->rateios->first()
+                            : null) !== null
+                            ? $rateio->funcionario_id
+                            : null,
+                    ];
+                },
+            ),
             'enviado_por' => ['id' => $this->enviado_por, 'nome' => $this->remetente->name],
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
@@ -63,7 +94,6 @@ final class DocumentoResource extends JsonResource
                     'url' => $this->urlArquivo($p->numero),
                 ])->values()->all(),
                 'extracao' => $this->extracao,
-                'lancamentos' => $this->lancamentos()->pluck('id')->all(),
             ]),
         ];
     }

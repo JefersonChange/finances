@@ -20,6 +20,21 @@ export function sufixo(): string {
   return Date.now().toString(36).slice(-5)
 }
 
+/** Lista de custos do funcionário (Spec 04). */
+export async function abrirListaCustos(page: Page, nomeFuncionario: string): Promise<void> {
+  await page.getByRole('link', { name: 'Funcionários' }).click()
+  const detalhe = page.getByRole('link', { name: nomeFuncionario, exact: true })
+  await expect(detalhe).toBeVisible({ timeout: 15_000 })
+  const href = await detalhe.getAttribute('href')
+  if (!href?.match(/\/funcionarios\/\d+$/)) {
+    throw new Error(`Link do funcionário inesperado: ${href ?? '(null)'}`)
+  }
+  await page.goto(`${href}/custos`)
+  await expect(page.getByRole('heading', { name: new RegExp(`Custos · ${nomeFuncionario}`) })).toBeVisible({
+    timeout: 15_000,
+  })
+}
+
 /** CPF fictício aleatório com dígitos verificadores válidos (nunca um CPF real conhecido). */
 export function cpfFicticio(): string {
   const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10))

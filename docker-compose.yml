@@ -83,7 +83,7 @@ services:
     <<: *backend
     command: php artisan horizon
 
-  # Agendador: roda `schedule:work`, que dispara os comandos agendados (ex.: recorrencias:gerar, F5).
+  # Agendador: roda `schedule:work`. Hoje não há comando agendado (recorrências saíram do produto).
   scheduler:
     <<: *backend
     command: php artisan schedule:work

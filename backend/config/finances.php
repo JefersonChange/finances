@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Extracao\Extratores\LocalVisionExtractor;
 use App\Extracao\Extratores\NfeXmlExtractor;
 use App\Extracao\Extratores\PdfTextLayerExtractor;
 
@@ -27,6 +28,8 @@ return [
     'extratores' => [
         NfeXmlExtractor::class,
         PdfTextLayerExtractor::class,
+        // F4: o mais caro por último (modelo de visão local em CPU). OLLAMA_MODEL vazio = desligado.
+        LocalVisionExtractor::class,
     ],
 
     /* [Spec 05 RN-02] Limites de upload. */

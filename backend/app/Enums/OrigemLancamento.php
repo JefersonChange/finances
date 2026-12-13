@@ -13,14 +13,10 @@ namespace App\Enums;
  */
 enum OrigemLancamento: string
 {
-    /** Digitado no formulário da SPA. */
+    /** Digitado no formulário da SPA (com ou sem anexo). [ADR 11] */
     case Form = 'FORM';
-    /** Proposto pela extração de um documento (F3). */
-    case Documento = 'DOCUMENTO';
     /** Criado por um cliente MCP (F6). */
     case Mcp = 'MCP';
-    /** Gerado por uma recorrência mensal (F5). */
-    case Recorrente = 'RECORRENTE';
     /** Correção de um lançamento de mês fechado (Spec 04 RN-14). */
     case Ajuste = 'AJUSTE';
 

@@ -1,6 +1,6 @@
 <!--
   O QUE É: abas acessíveis (padrão WAI-ARIA "tabs"): setas esquerda/direita trocam de aba.
-  POR QUE EXISTE: tela de Tipos (abas Gasto | Retorno, Spec 03 seção 8) e, na F3, a revisão em
+  POR QUE EXISTE: tela de Tipos (abas Custo | Retorno, Spec 03 seção 8) e, na F3, a revisão em
     telas estreitas (Documento | Formulário).
   CONCEITOS:
     - [Vue] Componente genérico: a chave da aba pode ser um tipo literal ('CUSTO' | 'RETORNO').

@@ -6,7 +6,7 @@
   QUEM USA: rotas internas (src/router/index.ts).
   CONCEITOS:
     - [Vue] <RouterView v-slot>: recebe o componente da página para envolvê-lo em KeepAlive.
-    - [Vue] KeepAlive: as listas (Funcionários, Lançamentos, Documentos) ficam guardadas em memória ao abrir um
+    - [Vue] KeepAlive: as listas (Funcionários, Custos/Retornos do funcionário, Documentos) ficam guardadas em memória ao abrir um
       detalhe; ao voltar, filtros, página e rolagem continuam iguais. `include` usa o nome do
       componente (o nome do arquivo .vue).
     - [Vue] ErrorBoundary (onErrorCaptured): erro numa página não derruba menu e cabeçalho.
@@ -38,14 +38,9 @@ interface ItemMenu {
 
 /** Itens do menu. Cada fase acrescenta os seus (Documentos na F3, Relatórios na F5...). */
 const itensMenu: ItemMenu[] = [
-  { rotulo: 'Início', destino: { name: 'inicio' } },
+  { rotulo: 'Dashboard', destino: { name: 'inicio' } },
+  { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
-  {
-    rotulo: 'Enviar documentos',
-    destino: { name: 'documentos-enviar' },
-    papeis: ['admin', 'revisor'],
-  },
-  { rotulo: 'Lançamentos', destino: { name: 'lancamentos' } },
   { rotulo: 'Funcionários', destino: { name: 'funcionarios' } },
   { rotulo: 'Tipos de lançamento', destino: { name: 'tipos' } },
 ]
@@ -53,12 +48,17 @@ const itensMenu: ItemMenu[] = [
 const menuVisivel = computed(() => itensMenu.filter((i) => !i.papeis || auth.temPapel(...i.papeis)))
 
 /** Listas guardadas pelo KeepAlive (nome do componente = nome do arquivo). */
-const listasEmCache = ['FuncionariosView', 'LancamentosView', 'DocumentosFilaView']
-const rotasDeLista = new Set(['funcionarios', 'lancamentos', 'documentos'])
+const listasEmCache = ['FuncionariosView', 'FuncionarioLancamentosView', 'DocumentosFilaView']
+const rotasDeLista = new Set([
+  'funcionarios',
+  'funcionario-custos',
+  'funcionario-retornos',
+  'documentos',
+])
 
 /**
  * Chave da página: listas usam o nome da rota (mudar filtro na URL não recria a lista); as outras
- * usam o caminho completo (ir de /lancamentos/1/editar para /lancamentos/2/editar recria o form).
+ * usam o caminho completo (ir de um custo/retorno para outro no mesmo funcionário recria o form).
  */
 function chaveDaPagina(rota: RouteLocationNormalizedLoaded): string {
   return rotasDeLista.has(String(rota.name)) ? String(rota.name) : rota.path

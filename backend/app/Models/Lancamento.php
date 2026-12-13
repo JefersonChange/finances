@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $tipo_id
- * @property int|null $documento_id
+ * @property-read Collection<int, Documento> $documentos
  * @property string $descricao
  * @property Money $valor
  * @property CarbonImmutable $data_competencia
@@ -50,7 +50,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $motivo_rejeicao
  * @property int|null $ajusta_lancamento_id
  * @property string|null $idempotency_key
- * @property int|null $recorrencia_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read TipoLancamento $tipo
@@ -60,8 +59,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read User|null $aprovador
  */
 #[Fillable([
-    'tipo_id', 'documento_id', 'descricao', 'valor', 'data_competencia', 'data_pagamento',
-    'observacao', 'idempotency_key', 'recorrencia_id',
+    'tipo_id', 'descricao', 'valor', 'data_competencia', 'data_pagamento',
+    'observacao', 'idempotency_key',
 ])]
 class Lancamento extends Model
 {
@@ -85,6 +84,12 @@ class Lancamento extends Model
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /** @return HasMany<Documento, $this> */
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(Documento::class);
     }
 
     /** @return BelongsTo<TipoLancamento, $this> */

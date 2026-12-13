@@ -8,7 +8,7 @@
 | ADRs relacionados | ADR 4 (cascata), ADR 9 (sem MarkItDown) |
 
 ## 1. Objetivo
-Tirar dados confiáveis dos documentos **sem modelo de IA** sempre que possível: ler o XML da NF-e e a camada de texto de PDFs. Os dados vêm **só do próprio documento**: nada é consultado fora (sem QR Code, sem portal da SEFAZ). Esses dados chegam ao revisor com confiança alta e com a fonte identificada.
+Tirar dados fiscais confiáveis dos documentos **sem modelo de IA** sempre que possível: ler o XML da NF-e e a camada de texto de PDFs. Os dados vêm **só do próprio documento**: nada é consultado fora (sem QR Code, sem portal da SEFAZ). **Não extrai tipo de lançamento nem direção** ([ADR 11](../adr/0011-documento-anexo-do-lancamento.md)). Esses dados chegam à conferência do anexo com confiança alta e com a fonte identificada.
 
 ## 2. Escopo
 - **Dentro:** interface `DocumentExtractor`, orquestrador da cascata, `NfeXmlExtractor`, `PdfTextLayerExtractor`, DTOs `ExtractionResult`/`CampoExtraido`, validações cruzadas (DV da chave, DV de CNPJ numérico e alfanumérico, soma dos itens, data não futura), Job `ExtrairDocumento`.
@@ -22,7 +22,7 @@ Só o sistema (Job na fila `extracao`). Nenhum humano chama extratores diretamen
 - **RN-01:** `DocumentExtractor { supports(Documento): bool; extract(Documento): ExtractionResult }`.
 - **RN-02:** `ExtractionResult` tem `campos` (mapa nome → `CampoExtraido`), `itens[]` (cada item com `descricao`, `quantidade`, `valor_unitario`, `valor_total`, cada um como `CampoExtraido`), `texto` (texto bruto, vai para `documentos.texto_extraido`), `estrategias` (quais rodaram, em ordem, com duração em ms e se tiveram sucesso) e `avisos[]`.
 - **RN-03:** `CampoExtraido = { valor: string|null, confianca: decimal 0–1 (2 casas), fonte: XML|PDF_TEXTO|MODELO, bbox: {pagina, x, y, w, h} | null }`, com `bbox` normalizado de 0 a 1 em relação à página.
-- **RN-04:** Campos de cabeçalho: `emitente_cnpj`, `emitente_nome`, `data_emissao`, `valor_total`, `valor_desconto`, `valor_frete`, `chave_acesso`, `numero`, `serie`, `modelo` (55 NF-e, 65 NFC-e, `NFSE`, `OUTRO`).
+- **RN-04:** Campos de cabeçalho: `emitente_cnpj`, `emitente_nome`, `data_emissao`, `valor_total`, `valor_desconto`, `valor_frete`, `chave_acesso`, `numero`, `serie`, `modelo` (55 NF-e, 65 NFC-e, `NFSE`, `OUTRO`). **Não existem** `tipo`, `tipo_id` nem `direcao` no `ExtractionResult`.
 
 **Cascata: a primeira que tiver sucesso vence**
 - **RN-05:** Ordem: `NfeXmlExtractor` → `PdfTextLayerExtractor` → `LocalVisionExtractor` (Spec 07). [Decisão] Vai do mais barato e mais confiável para o mais caro e menos confiável ([ADR 4](../adr/0004-extracao-em-cascata.md)).
@@ -68,7 +68,7 @@ Nada novo além de `documentos.extracao` (JSON do `ExtractionResult`) e `documen
   ```
 
 ## 8. Interface
-Não tem tela própria. O resultado aparece na revisão (Spec 08).
+Não tem tela própria. O resultado aparece na conferência do anexo (Spec 08).
 
 ## 9. Casos de borda e modos de falha
 - XML de NF-e de homologação (`tpAmb = 2`) → aviso `NFE_HOMOLOGACAO`; não bloqueia.
@@ -102,3 +102,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Removido `NfceQrCodeExtractor` e a fonte `QR`; cascata "primeira vence" com sucesso = `valor_total` preenchido; chave impressa lida do texto | Respostas do usuário (Q06.1, Q06.2) |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F3). Esclarecido RN-07/RN-11: se nenhuma estratégia suporta o arquivo, XML → FALHA `FORMATO_NAO_SUPORTADO`; foto/PDF → revisão com `EXTRACAO_INCOMPLETA` (antes da F4 nenhuma estratégia lê fotos). `bbox` calculado com BigDecimal (sem float, I5). `CalculadoraConfianca` (Spec 07) antecipada | Fim da F3 |
+| 2026-12-13 | RN-04: extração sem tipo/direção (ADR 11) | Pedido do usuário |

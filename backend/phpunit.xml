@@ -35,6 +35,8 @@
         <env name="CPF_HASH_KEY" value="chave-ficticia-somente-para-testes-0000000000000000"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Modelo local desligado nos testes: quem testa o LocalVisionExtractor liga e usa Http::fake(). -->
+        <env name="OLLAMA_MODEL" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

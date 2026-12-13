@@ -52,15 +52,21 @@ export type DadosLancamentoForm = z.infer<typeof schemaLancamento>
 export type DadosLancamentoApi = Omit<DadosLancamentoForm, 'valor'> & {
   valor: string
   idempotency_key?: string
+  documento_ids?: number[]
 }
 
-export function paraApi(dados: DadosLancamentoForm, idempotencyKey?: string): DadosLancamentoApi {
+export function paraApi(
+  dados: DadosLancamentoForm,
+  idempotencyKey?: string,
+  documentoIds?: number[],
+): DadosLancamentoApi {
   return {
     ...dados,
     valor: centavosParaDecimal(dados.valor as Centavos),
     observacao: dados.observacao === '' ? null : dados.observacao,
     data_pagamento: dados.data_pagamento === '' ? null : dados.data_pagamento,
     ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+    ...(documentoIds && documentoIds.length > 0 ? { documento_ids: documentoIds } : {}),
   }
 }
 

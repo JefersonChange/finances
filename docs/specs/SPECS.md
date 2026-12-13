@@ -18,9 +18,9 @@
 | 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Implementada | F1, F2 | 01, 02, 03 |
 | 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
 | 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
-| 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
+| 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Implementada | F4 | 05, 06 |
 | 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
-| 09 | [Recorrências](09-recorrencias.md) | Aprovada | F5 | 02, 03, 04, 10 |
+| 09 | [Recorrências](09-recorrencias.md) | Removida | — | — |
 | 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5 | 02, 03, 04 |
 | 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
 | 12 | [Servidor MCP](12-servidor-mcp.md) | Aprovada | F6 | 01, 02, 03, 04, 10, 11 |
@@ -55,6 +55,7 @@
 | 8 | `0008-spa-sanctum-cookie.md` | F0 |
 | 9 | `0009-sem-markitdown.md` | F6 |
 | 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
+| 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 (docs); código na branch de implementação |
 
 ---
 
@@ -70,6 +71,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 6. ~~OAuth no MCP~~ → **MCP só local** (Spec 12, Q12.4, 2026-12-13): token fixo com o hash no `.env`, cliente local na mesma máquina, sem `laravel/passport` e sem exposição pública. O PROMPT pedia tokens por usuário numa tela de Configurações; isso foi trocado por um token só, gerado por comando.
 7. **MCP hospedado como observação da F7** (Spec 12 seção 13): o roteiro para subir o MCP num servidor (HTTPS, OAuth, Claude.ai) entra na fase final.
 8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
+9. **Tipo primeiro; extração preenche o formulário** (Specs 00, 03, 04, 05, 07, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)): no cadastro o humano escolhe o tipo de custo ou de retorno, anexa o documento, a extração preenche os campos e o arquivo fica ao lado. O modelo não classifica tipo. `AprovarDocumento` não cria lançamento. Recorrências saíram do produto (Spec 09).
 
 ## Perguntas em aberto
 
@@ -110,10 +112,16 @@ Nenhuma.
 | Q13.1 / Q13.2 | Zod à mão + teste de comparação; sem tema escuro |
 | Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
 | Q15.1 | Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias |
+| Q16.1 | Comprovante primeiro no cadastro; extração preenche o formulário; tipo só o humano (ADR 11) |
 
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | Gastos e retornos por funcionário; dropdown de tipo separado por direção | Pedido do usuário |
+| 2026-12-13 | ADR 11: comprovante primeiro; extração preenche o formulário; `lancamento_id` null até o save | Pedido do usuário |
+| 2026-12-13 | ADR 11 implementado: anexo no lançamento; conferir documento não cria nem aprova lançamento | Pedido do usuário |
+| 2026-12-13 | Mudança 9 / Q16.1: documento anexo do lançamento; tipo só o humano escolhe; ADR 11 | Pedido do usuário (docs; sem código) |
+| 2026-12-13 | F4 entregue: spec 07 → Implementada; ADR 2 escrito; `glm-ocr` confirmado com benchmark | Fim da F4 |
 | 2026-12-13 | F3 entregue: specs 05, 06 e 08 → Implementada; ADR 4 escrito; mudança 8 (visualizador sem pdf.js) | Fim da F3 |
 | 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |
 | 2026-12-13 | Q12.4 decidida (MCP só local, token no `.env`); nenhuma pergunta em aberto; Spec 12 → Aprovada (todas as specs aprovadas) | Resposta e aprovação do usuário |

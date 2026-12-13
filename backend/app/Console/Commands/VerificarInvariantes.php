@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\PeriodoFechado;
+use App\Reports\SnapshotPeriodo;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  * QUEM USA: desenvolvedor, CI (.github/workflows/ci.yml), `make check`.
  * CONCEITOS:
  *   - Cada consulta devolve as linhas QUEBRADAS. Zero linhas = OK.
+ *   - I7 (F5) não é uma consulta só: recalcula o snapshot de cada mês fechado
+ *     (app/Reports/SnapshotPeriodo) e compara o SHA-256 com o gravado no fechamento.
  *   - Invariantes que não dá para ver no banco (I2, I8, I9, I10) são garantidas por testes; o
  *     comando as lista mesmo assim, para ninguém achar que foram esquecidas.
  *   - [Laravel] #[Signature]/#[Description]: nome e ajuda do comando como atributos PHP.
@@ -45,6 +49,17 @@ final class VerificarInvariantes extends Command
                 (string) $quantidade,
             ];
         }
+
+        // [Invariante I7] [Spec 10 RN-14] Recalcula o snapshot de cada mês fechado e compara o
+        // hash. Fica fora de consultas() porque o snapshot é montado em PHP (JSON canônico).
+        $meses = $this->mesesComHashDiferente();
+        $falhou = $falhou || $meses !== [];
+        $linhas[] = [
+            'I7',
+            'Mês fechado não mudou: o hash do snapshot recalculado bate com o gravado',
+            $meses === [] ? '<fg=green>OK</>' : '<fg=red>FALHOU</> ('.implode(', ', $meses).')',
+            (string) count($meses),
+        ];
 
         foreach ($this->aindaNaoVerificaveis() as $codigo => $motivo) {
             $linhas[] = [$codigo, $motivo, '<fg=gray>—</>', '—'];
@@ -105,7 +120,36 @@ final class VerificarInvariantes extends Command
                       AND data_type <> 'numeric'
                 SQL,
             ],
+            'I6' => [
+                'Nenhum arquivo (sha256) nem nota (chave de acesso) aprovado duas vezes',
+                <<<'SQL'
+                    SELECT sha256 AS chave FROM documentos GROUP BY sha256 HAVING count(*) > 1
+                    UNION ALL
+                    SELECT chave_acesso FROM documentos
+                    WHERE chave_acesso IS NOT NULL AND status = 'APROVADO'
+                    GROUP BY chave_acesso HAVING count(*) > 1
+                SQL,
+            ],
         ];
+    }
+
+    /**
+     * Meses fechados (AAAA-MM) cujo snapshot recalculado tem hash diferente do gravado.
+     *
+     * @return list<string>
+     */
+    private function mesesComHashDiferente(): array
+    {
+        $snapshot = app(SnapshotPeriodo::class);
+        $diferentes = [];
+
+        foreach (PeriodoFechado::query()->orderBy('competencia')->get() as $periodo) {
+            if (SnapshotPeriodo::hash($snapshot->calcular($periodo->competencia)) !== $periodo->snapshot_hash) {
+                $diferentes[] = $periodo->competencia->format('Y-m');
+            }
+        }
+
+        return $diferentes;
     }
 
     /** @return array<string, string> */
@@ -113,8 +157,6 @@ final class VerificarInvariantes extends Command
     {
         return [
             'I2' => 'Nenhuma tool MCP aprova: garantida por testes (F6)',
-            'I6' => 'Documento duplicado não entra duas vezes: consulta entra na F3 (tabela documentos)',
-            'I7' => 'Mês fechado não muda: consulta do hash dos snapshots entra na F5',
             'I8' => 'Números do MCP vêm de SQL: garantida por testes (F6)',
             'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por testes (F6)',
             'I10' => 'ROI com investimento zero é null: garantida por teste (tests/Feature/Reports/RoiTest.php)',

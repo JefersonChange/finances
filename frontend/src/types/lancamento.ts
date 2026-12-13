@@ -8,7 +8,7 @@
 /** Valores idênticos aos Enums do backend (app/Enums). */
 export type Direcao = 'CUSTO' | 'RETORNO'
 export type StatusLancamento = 'RASCUNHO' | 'APROVADO' | 'REJEITADO'
-export type OrigemLancamento = 'FORM' | 'DOCUMENTO' | 'MCP' | 'RECORRENTE' | 'AJUSTE'
+export type OrigemLancamento = 'FORM' | 'MCP' | 'AJUSTE'
 
 export interface TipoLancamento {
   id: number
@@ -37,7 +37,9 @@ export interface Lancamento {
   observacao: string | null
   origem: OrigemLancamento
   status: StatusLancamento
-  documento_id: number | null
+  /** [Spec 10 RN-16] mês aberto → Desaprovar; mês fechado → Ajustar. */
+  mes_fechado: boolean
+  documentos?: { id: number; nome_original: string; status: string; erro: unknown }[]
   ajusta_lancamento_id: number | null
   criado_por: number | null
   aprovado_por: number | null
@@ -65,7 +67,7 @@ export interface FiltrosLancamentos {
   page?: number
 }
 
-export const ROTULO_DIRECAO: Record<Direcao, string> = { CUSTO: 'Gasto', RETORNO: 'Retorno' }
+export const ROTULO_DIRECAO: Record<Direcao, string> = { CUSTO: 'Custo', RETORNO: 'Retorno' }
 export const ROTULO_STATUS: Record<StatusLancamento, string> = {
   RASCUNHO: 'Rascunho',
   APROVADO: 'Aprovado',
@@ -73,8 +75,6 @@ export const ROTULO_STATUS: Record<StatusLancamento, string> = {
 }
 export const ROTULO_ORIGEM: Record<OrigemLancamento, string> = {
   FORM: 'Formulário',
-  DOCUMENTO: 'Documento',
   MCP: 'MCP',
-  RECORRENTE: 'Recorrente',
   AJUSTE: 'Ajuste',
 }
