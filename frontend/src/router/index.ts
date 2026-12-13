@@ -39,6 +39,58 @@ const router = createRouter({
           meta: { titulo: 'Início' },
         },
         {
+          path: 'funcionarios',
+          name: 'funcionarios',
+          component: () => import('@/views/funcionarios/FuncionariosView.vue'),
+          meta: { titulo: 'Funcionários' },
+        },
+        {
+          path: 'funcionarios/novo',
+          name: 'funcionario-novo',
+          component: () => import('@/views/funcionarios/FuncionarioFormView.vue'),
+          meta: { titulo: 'Novo funcionário', papeis: ['admin'] },
+        },
+        {
+          path: 'funcionarios/:id(\\d+)',
+          name: 'funcionario-detalhe',
+          component: () => import('@/views/funcionarios/FuncionarioDetalheView.vue'),
+          // props: true → o parâmetro :id chega como prop da view (mais fácil de testar).
+          props: true,
+          meta: { titulo: 'Funcionário' },
+        },
+        {
+          path: 'funcionarios/:id(\\d+)/editar',
+          name: 'funcionario-editar',
+          component: () => import('@/views/funcionarios/FuncionarioFormView.vue'),
+          props: true,
+          meta: { titulo: 'Editar funcionário', papeis: ['admin'] },
+        },
+        {
+          path: 'tipos',
+          name: 'tipos',
+          component: () => import('@/views/tipos/TiposView.vue'),
+          meta: { titulo: 'Tipos de lançamento' },
+        },
+        {
+          path: 'lancamentos',
+          name: 'lancamentos',
+          component: () => import('@/views/lancamentos/LancamentosView.vue'),
+          meta: { titulo: 'Lançamentos' },
+        },
+        {
+          path: 'lancamentos/novo',
+          name: 'lancamento-novo',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          meta: { titulo: 'Novo lançamento', papeis: ['admin', 'revisor'] },
+        },
+        {
+          path: 'lancamentos/:id(\\d+)/editar',
+          name: 'lancamento-editar',
+          component: () => import('@/views/lancamentos/LancamentoFormView.vue'),
+          props: true,
+          meta: { titulo: 'Editar lançamento', papeis: ['admin', 'revisor'] },
+        },
+        {
           path: 'sem-permissao',
           name: 'sem-permissao',
           component: () => import('@/views/SemPermissaoView.vue'),

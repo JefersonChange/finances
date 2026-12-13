@@ -16,6 +16,7 @@ import skipFormatting from 'eslint-config-prettier/flat'
 
 const mensagemAxios = 'Use as funções de src/services/api (Spec 13 RN-03).'
 const mensagemBase = 'Componente base não importa store, service nem HTTP (Spec 13 RN-02).'
+const mensagemFloat = 'Dinheiro nunca é float: use centavos inteiros e utils/dinheiro.ts (I5, Spec 13 RN-09).'
 
 export default defineConfigWithVueTs(
   {
@@ -65,6 +66,26 @@ export default defineConfigWithVueTs(
           ],
           patterns: [{ group: ['@/stores/*', '@/services/**'], message: mensagemBase }],
         },
+      ],
+    },
+  },
+
+  // [Invariante I5] [Spec 13 RN-09] Nos arquivos de dinheiro e percentual, nada de float:
+  // parseFloat("0.1") + parseFloat("0.2") = 0.30000000000000004. Use utils/dinheiro.ts.
+  {
+    name: 'app/dinheiro-sem-float',
+    files: [
+      'src/utils/dinheiro.ts',
+      'src/utils/percentual.ts',
+      'src/components/base/MoneyInput.vue',
+      'src/components/lancamentos/RateioEditor.vue',
+    ],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'parseFloat', message: mensagemFloat }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Number', property: 'parseFloat', message: mensagemFloat },
+        { property: 'toFixed', message: mensagemFloat },
       ],
     },
   },

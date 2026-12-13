@@ -36,6 +36,17 @@ export function registrarAoPerderSessao(callback: () => void): void {
   aoPerderSessao = callback
 }
 
+/**
+ * [Spec 13 RN-06] Erros que toda tela trata igual: 403 (sem permissão), 5xx e rede fora.
+ * Quem mostra a mensagem (o store de notificações) registra o callback no main.ts.
+ */
+export type ErroGlobal = 'sem-permissao' | 'servidor' | 'rede'
+let aoErroGlobal: ((tipo: ErroGlobal) => void) | null = null
+
+export function registrarAoErroGlobal(callback: (tipo: ErroGlobal) => void): void {
+  aoErroGlobal = callback
+}
+
 /** Marca na própria requisição que ela já foi repetida, para nunca entrar em laço. */
 interface ConfigComRepeticao extends InternalAxiosRequestConfig {
   _repetidaAposCsrf?: boolean
@@ -44,6 +55,10 @@ interface ConfigComRepeticao extends InternalAxiosRequestConfig {
 cliente.interceptors.response.use(
   (resposta) => resposta,
   async (erro: unknown) => {
+    if (erro instanceof AxiosError && !erro.response && erro.code !== AxiosError.ERR_CANCELED) {
+      // Sem resposta: servidor fora do ar ou rede caiu.
+      aoErroGlobal?.('rede')
+    }
     if (!(erro instanceof AxiosError) || !erro.response || !erro.config) {
       return Promise.reject(erro)
     }
@@ -63,7 +78,13 @@ cliente.interceptors.response.use(
       aoPerderSessao?.()
     }
 
-    // 403, 409, 422 e o resto voltam para quem chamou: cada tela decide a mensagem.
+    if (status === 403) {
+      aoErroGlobal?.('sem-permissao')
+    } else if (status >= 500) {
+      aoErroGlobal?.('servidor')
+    }
+
+    // Todos os erros voltam para quem chamou: 409 e 422 cada tela trata do seu jeito.
     return Promise.reject(erro)
   },
 )

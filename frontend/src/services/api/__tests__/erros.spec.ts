@@ -3,7 +3,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { erroHttp } from './erroHttp'
-import { caminhoLaravelParaVeeValidate, extrairErros422, statusHttp } from '../erros'
+import {
+  aplicarErros422,
+  caminhoLaravelParaVeeValidate,
+  extrairErros422,
+  statusHttp,
+} from '../erros'
 
 describe('caminhoLaravelParaVeeValidate', () => {
   it.each([
@@ -42,5 +47,18 @@ describe('statusHttp', () => {
   it('lê o status de erros da API e devolve undefined para os outros', () => {
     expect(statusHttp(erroHttp(429, {}))).toBe(429)
     expect(statusHttp(new Error('x'))).toBeUndefined()
+  })
+})
+
+describe('aplicarErros422 (Spec 13 RN-07)', () => {
+  it('aplica os erros nos campos e devolve true; outro erro devolve false', () => {
+    const recebidos: Record<string, string>[] = []
+    const ok = aplicarErros422(
+      (e) => recebidos.push(e),
+      erroHttp(422, { errors: { 'rateios.1.percentual': ['Inválido.'] } }),
+    )
+    expect(ok).toBe(true)
+    expect(recebidos[0]).toEqual({ 'rateios[1].percentual': 'Inválido.' })
+    expect(aplicarErros422(() => undefined, erroHttp(500, {}))).toBe(false)
   })
 })
