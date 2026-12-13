@@ -8,6 +8,8 @@
 import type { Paginado, RespostaResource } from '@/types/api'
 import type { FiltrosLancamentos, Lancamento } from '@/types/lancamento'
 import type { DadosLancamentoApi } from '@/schemas/lancamento'
+import type { DadosAjusteApi } from '@/schemas/ajuste'
+import type { ResultadoLote } from '@/types/relatorio'
 import { cliente } from './cliente'
 
 export async function listarLancamentos(
@@ -57,6 +59,31 @@ export async function desaprovarLancamento(id: number, motivo: string): Promise<
     {
       motivo,
     },
+  )
+  return data.data
+}
+
+/**
+ * [Spec 04 RN-14] Ajuste de lançamento aprovado de MÊS FECHADO: cria um rascunho AJUSTE com a
+ * diferença (valor_final − original) no mês corrente. Mês aberto → 409 ("use Desaprovar").
+ */
+export async function ajustarLancamento(id: number, dados: DadosAjusteApi): Promise<Lancamento> {
+  const { data } = await cliente.post<RespostaResource<Lancamento>>(
+    `/lancamentos/${id}/ajustar`,
+    dados,
+  )
+  return data.data
+}
+
+/**
+ * [Spec 09 RN-08] Aprova vários rascunhos. Cada um passa por AprovarLancamento no backend; a
+ * resposta diz quais aprovaram e quais falharam (com o motivo). [Invariante I1] quem aprova é
+ * o usuário logado que clicou.
+ */
+export async function aprovarLote(ids: number[]): Promise<ResultadoLote> {
+  const { data } = await cliente.post<RespostaResource<ResultadoLote>>(
+    '/lancamentos/aprovar-lote',
+    { ids },
   )
   return data.data
 }

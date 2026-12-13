@@ -38,7 +38,8 @@ interface ItemMenu {
 
 /** Itens do menu. Cada fase acrescenta os seus (Documentos na F3, Relatórios na F5...). */
 const itensMenu: ItemMenu[] = [
-  { rotulo: 'Início', destino: { name: 'inicio' } },
+  { rotulo: 'Dashboard', destino: { name: 'inicio' } },
+  { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
   {
     rotulo: 'Enviar documentos',
@@ -46,6 +47,7 @@ const itensMenu: ItemMenu[] = [
     papeis: ['admin', 'revisor'],
   },
   { rotulo: 'Lançamentos', destino: { name: 'lancamentos' } },
+  { rotulo: 'Recorrências', destino: { name: 'recorrencias' }, papeis: ['admin', 'revisor'] },
   { rotulo: 'Funcionários', destino: { name: 'funcionarios' } },
   { rotulo: 'Tipos de lançamento', destino: { name: 'tipos' } },
 ]

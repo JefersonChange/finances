@@ -19,7 +19,7 @@ import { computed, useId, useTemplateRef } from 'vue'
 const props = withDefaults(
   defineProps<{
     label: string
-    tipo?: 'text' | 'email' | 'password' | 'search' | 'date'
+    tipo?: 'text' | 'email' | 'password' | 'search' | 'date' | 'month' | 'number'
     erro?: string
     autocomplete?: string
     obrigatorio?: boolean

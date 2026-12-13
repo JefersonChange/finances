@@ -12,6 +12,8 @@ import { schemaFuncionario } from '../funcionario'
 import { schemaTipoLancamento } from '../tipoLancamento'
 import { schemaLancamento, schemaLinhaRateio, schemaMotivo } from '../lancamento'
 import { schemaAprovacao, schemaItemIgnorado, schemaLancamentoRevisao } from '../revisao'
+import { schemaAjuste } from '../ajuste'
+import { schemaRecorrencia } from '../recorrencia'
 
 type RegrasBackend = Record<string, string[]>
 
@@ -164,6 +166,23 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
     ).toEqual([])
     expect(
       diferencas('aprovarDocumento.ignorados[]', schemaItemIgnorado, doPrefixo('ignorados.*.')),
+    ).toEqual([])
+  })
+
+  it('ajuste ↔ AjustarLancamentoRequest', () => {
+    expect(
+      diferencas('ajuste', schemaAjuste, regras.ajuste, {
+        valor_final: 'no formulário é Centavos (inteiro, I5); paraApiAjuste() converte para texto',
+        rateios: 'a tela não troca o rateio: o backend copia o do original (Spec 04 RN-14)',
+      }),
+    ).toEqual([])
+  })
+
+  it('recorrencia ↔ SalvarRecorrenciaRequest', () => {
+    expect(
+      diferencas('recorrencia', objetoDe(schemaRecorrencia), regras.recorrencia, {
+        valor: 'no formulário é Centavos (inteiro, I5); paraApiRecorrencia() converte para texto',
+      }),
     ).toEqual([])
   })
 })

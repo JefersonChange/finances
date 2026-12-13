@@ -35,8 +35,8 @@ const router = createRouter({
         {
           path: '',
           name: 'inicio',
-          component: () => import('@/views/InicioView.vue'),
-          meta: { titulo: 'Início' },
+          component: () => import('@/views/relatorios/DashboardView.vue'),
+          meta: { titulo: 'Dashboard' },
         },
         {
           path: 'funcionarios',
@@ -108,6 +108,18 @@ const router = createRouter({
           component: () => import('@/views/documentos/RevisaoView.vue'),
           props: true,
           meta: { titulo: 'Revisão do documento', papeis: ['admin', 'revisor'] },
+        },
+        {
+          path: 'relatorios',
+          name: 'relatorios',
+          component: () => import('@/views/relatorios/RelatoriosView.vue'),
+          meta: { titulo: 'Relatórios' },
+        },
+        {
+          path: 'recorrencias',
+          name: 'recorrencias',
+          component: () => import('@/views/recorrencias/RecorrenciasView.vue'),
+          meta: { titulo: 'Recorrências', papeis: ['admin', 'revisor'] },
         },
         {
           path: 'sem-permissao',

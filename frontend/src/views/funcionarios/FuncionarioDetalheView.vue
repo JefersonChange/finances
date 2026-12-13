@@ -6,7 +6,8 @@
   QUEM USA: rota /funcionarios/:id.
   CONCEITOS:
     - [Vue] useApi duas vezes (cadastro e linha do tempo), cada uma com seus estados.
-    - O gráfico de evolução chega na F5 (componente assíncrono com Suspense, Spec 13).
+    - [Spec 10 RN-08] Painel de evolução dos últimos 12 meses (gráfico carregado sob demanda com
+      Suspense, ou tabela): components/relatorios/PainelEvolucao.vue.
   VEJA TAMBÉM: backend app/Reports/LinhaDoTempoFuncionario.php.
 -->
 <script setup lang="ts">
@@ -14,12 +15,19 @@ import { computed, onMounted } from 'vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTable.vue'
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue'
+import PainelEvolucao from '@/components/relatorios/PainelEvolucao.vue'
 import { useApi } from '@/composables/useApi'
 import { buscarFuncionario, buscarLinhaDoTempo } from '@/services/api/funcionarios'
 import { useAuthStore } from '@/stores/auth'
 import type { ItemLinhaDoTempo } from '@/types/funcionario'
 import { ROTULO_DIRECAO } from '@/types/lancamento'
-import { formatarData, formatarMoeda, formatarPercentual } from '@/utils/formatar'
+import {
+  formatarData,
+  formatarMoeda,
+  formatarPercentual,
+  mesAtual,
+  somarMeses,
+} from '@/utils/formatar'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -105,6 +113,13 @@ const colunas: ColunaTabela<ItemLinhaDoTempo & { id: number }>[] = [
         Editar
       </RouterLink>
     </header>
+
+    <PainelEvolucao
+      :funcionario-id="Number(props.id)"
+      :de="somarMeses(mesAtual(), -11)"
+      :ate="mesAtual()"
+      titulo="Evolução (últimos 12 meses)"
+    />
 
     <div>
       <h2 class="mb-2 text-lg font-semibold text-slate-900">
