@@ -22,8 +22,8 @@
 | 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
 | 09 | [Recorrências](09-recorrencias.md) | Removida | — | — |
 | 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5, FI | 02, 03, 04 |
-| 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
-| 12 | [Servidor MCP](12-servidor-mcp.md) | Aprovada | F6 | 01, 02, 03, 04, 10, 11 |
+| 11 | [Privacidade: masker](11-privacidade-masker.md) | Implementada | F6 | 06 |
+| 12 | [Servidor MCP](12-servidor-mcp.md) | Implementada | F6 | 01, 02, 03, 04, 10, 11 |
 | 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
 | 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
 | 15 | [Preparação para o RAG](15-preparacao-rag.md) | Aprovada | F7 | 04, 05, 10, 12, 14 |
@@ -48,13 +48,13 @@
 |---|---|---|
 | 1 | `0001-proposta-vs-fato.md` | F0 |
 | 2 | `0002-modelo-local-cpu.md` | F4 |
-| 3 | `0003-masker-php-vs-presidio.md` | F6 |
+| 3 | `0003-masker-php-vs-presidio.md` | F6 (escrito) |
 | 4 | `0004-extracao-em-cascata.md` | F3 |
 | 5 | `0005-numeros-via-sql.md` | F0 |
 | 6 | `0006-rag-adiado.md` | F7 |
 | 7 | `0007-fechamento-e-ajustes.md` | F5 |
 | 8 | `0008-spa-sanctum-cookie.md` | F0 |
-| 9 | `0009-sem-markitdown.md` | F6 |
+| 9 | `0009-sem-markitdown.md` | F6 (escrito) |
 | 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
 | 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 |
 | 12 | `0012-controle-financeiro-por-item.md` | 2026-12-13 (docs); código na fase FI (entregue) |

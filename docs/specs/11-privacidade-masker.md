@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F6 (masker completo); F1 já usa a interface nos logs com implementação básica |
 | Depende de | Spec 06 (`ValidacoesFiscais`) |
 | ADRs relacionados | ADR 3 (masker em PHP em vez do Presidio) |
@@ -35,7 +35,7 @@ Não se aplica (componente interno).
 Nenhum.
 
 ## 7. Contratos
-- PHP: `PiiMasker::mask(string): string`. Processor `MascararPiiProcessor` no `config/logging.php` (`tap`).
+- PHP: `App\Privacidade\PiiMasker::mask(string): string`, implementada por `App\Privacidade\SensitiveDataMasker`. Processor `App\Logging\MascararPiiProcessor`, ligado a **todos** os canais em `config/logging.php` (`tap` aplicado em laço, para canais novos já nascerem mascarados).
 
 ## 8. Interface
 Nenhuma.
@@ -69,3 +69,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | RN-07 e Q11.2 revistas: sem funcionários, sem pseudônimos (ADR 12). O masker continua igual: CPF/CNPJ aparecem em comprovantes e textos livres | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
+| 2026-12-13 | Status → Implementada (F6). Exceção no contexto do log vira o texto dela (com stack trace) mascarado, para o log continuar útil. ADR 3 escrito | Fase F6 |

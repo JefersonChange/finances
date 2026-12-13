@@ -69,18 +69,18 @@ Se o estado não permite (já aprovado, mês fechado), a Action lança `Conflito
 | `Casts/` | Conversões coluna ↔ PHP. Ex.: `DinheiroCast` (NUMERIC ↔ `Brick\Money\Money`) | |
 | `Policies/` | Quem pode o quê, por papel ([README](../../backend/app/Policies/README.md)) | Regras de estado (essas são 409 na Action) |
 | `Exceptions/` | `ConflitoException` (409: o estado não permite), `TransicaoInvalidaException`, `VersaoDesatualizadaException` (409 com `version_atual`), `DocumentoDuplicadoException` (409 com `documento_id`) | |
-| `Support/` | Funções puras: `Cpf`, `Dinheiro`, `Percentual`, `Decimal`, `ValidacoesFiscais` (DV de chave e CNPJ alfanumérico) | Acesso a banco |
-| `Rules/` | Regras de validação reutilizáveis. Ex.: `CpfValido` | |
+| `Support/` | Funções puras: `Cpf`, `Dinheiro`, `Decimal`, `Csv`, `ValidacoesFiscais` (DV de chave e CNPJ alfanumérico) | Acesso a banco |
 | `Http/Controllers/Api/V1/` | Recebe, chama Action, devolve Resource | `DB::`, regra de negócio (há teste de arquitetura que barra) |
 | `Http/Requests/` | Validação de entrada (FormRequest), espelhada pelos schemas Zod do front | Regra de negócio |
 | `Http/Resources/` | Formato do JSON de saída, campo a campo | Consultas |
-| `Http/Middleware/` | Filtros de requisição. Ex.: `GarantirUsuarioAtivo` | |
-| `Console/Commands/` | Comandos Artisan. Ex.: `usuarios:criar-admin` | Regra de negócio (chamam Actions) |
+| `Http/Middleware/` | Filtros de requisição. Ex.: `GarantirUsuarioAtivo`, `AutenticarClienteMcp` (token do `/mcp`) | |
+| `Console/Commands/` | Comandos Artisan. Ex.: `usuarios:criar-admin`, `mcp:gerar-token` | Regra de negócio (chamam Actions) |
 | `Reports/` | Consultas SQL de leitura: `Roi`, `LinhaDoTempoItem`; relatórios mensais por item (F5, FI) | Escrita |
 | `Extracao/` | Cascata de extração ([ADR 4](../adr/0004-extracao-em-cascata.md)): `OrquestradorExtracao`, `CalculadoraConfianca`, `Extratores/` (`NfeXmlExtractor`, `PdfTextLayerExtractor`; `LocalVisionExtractor` na F4) ([README](../../backend/app/Extracao/README.md)) | Mudar status do documento, decidir ação a partir do texto extraído |
 | `Jobs/` | `NormalizarDocumento` (fila `default`), `ExtrairDocumento` (fila `extracao`): só chamam Actions | Regra de negócio |
-| `Privacy/` (F6) | `PiiMasker` e `SensitiveDataMasker` | |
-| `Mcp/` (F6) | Servidor e tools MCP | Regra de negócio (chamam Actions) |
+| `Privacidade/` | `PiiMasker` (interface) e `SensitiveDataMasker` (CPF/CNPJ com DV válido → `[CPF]`/`[CNPJ]`, [ADR 3](../adr/0003-masker-php-vs-presidio.md)) | Detectar nomes de pessoas (fora da v1) |
+| `Logging/` | `MascararPiiProcessor` e o tap `AplicarMascaraPii`: todo canal de log passa pelo masker | |
+| `Mcp/` | `Servers/FinancesServer` (instruções + lista de tools), `Tools/` (8 tools, base `FerramentaMcp`: usuário, erros legíveis e masker na saída), `Resources/` (`Mcp*Resource`: só os campos que o modelo precisa), `UsuarioMcp` (em nome de quem o MCP age) | Regra de negócio (chamam Actions e `Reports/`); tool de aprovar, rejeitar, excluir ou fechar mês (I2) |
 
 ## Onde cada invariante é garantida
 Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas). Cada garantia no código tem o marcador `[Invariante In]`. O que já existe na F1:
@@ -95,6 +95,9 @@ Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas)
 | I10 | — | `Roi::expressao()` (`NULLIF`) | `RoiTest` | (teste) |
 | I1 (documentos) | — | `DocumentoStateMachine` (Jobs só pela porta `peloSistema`, que nunca chega a APROVADO/REJEITADO); `AprovarDocumento` aprova com o usuário da requisição | `DocumentoStateMachineTest`, `RevisaoDocumentoTest`, `StatusDocumentoSoPelaMaquinaTest` | — |
 | I6 | `UNIQUE documentos.sha256`, índice único parcial `documentos_chave_acesso_unica` | `EnviarDocumento` (SHA-256 antes de gravar), `ExtrairDadosDocumento` (chave) | `EnvioDocumentoTest` | — |
+| I2 | — | `FinancesServer` só registra leitura + rascunho + lacuna; `CriarRascunhoViaMcp` usa a porta única de rascunhos | `SnapshotMcpTest` (nomes proibidos), `ToolsMcpTest` (status ignorado), `AutenticacaoMcpTest` (`aprovar_lancamento` não existe) | (teste) |
+| I8 | — | Tools de números chamam `Reports/` (`RankingRoi`) | `ToolsMcpTest` (`resumo_item` = soma de `ResumoPorItemMes`) | (teste) |
+| I9 | `mcp_lacunas` recebe texto já mascarado | `FerramentaMcp` (masker no JSON final), `Mcp*Resource` (minimização), `RegistrarLacunaMcp` | `SnapshotMcpTest` (snapshot sem CPF/CNPJ), `SensitiveDataMaskerTest`, `LogEAuditoriaMascaradosTest` | (teste) |
 
 ## Dinheiro
 - Coluna `NUMERIC(14,2)` → `DinheiroCast` → `Brick\Money\Money` → JSON `"123.45"`. Nunca `float`.

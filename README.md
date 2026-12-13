@@ -6,7 +6,7 @@ Sistema de **controle financeiro por item**, para **pessoa física** ou **pessoa
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **FI entregue** (itens no lugar de funcionários, sem rateio, ADR 12), sobre a F5 (relatórios em SQL, dashboard, fechamento de mês com snapshot e ajustes) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F6** (MCP), depois F7. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **F6 entregue** (servidor MCP local com 8 tools e masker de CPF/CNPJ), sobre a FI (itens no lugar de funcionários, ADR 12), a F5 (relatórios em SQL, dashboard, fechamento de mês) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F7** (acabamento, preparação para RAG e roteiro do MCP hospedado). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -33,9 +33,9 @@ Fora do desenvolvimento, crie o primeiro admin com `docker compose exec backend 
 | `postgres` | 5432 | Banco (imagem pgvector: a extensão fica disponível, sem uso na v1) |
 | `redis` | 6379 | Fila, cache e sessões |
 | `ollama` | 11435 | Modelo de IA local, só CPU, para extrair dados de documentos (F4) |
-| `backend` | 8000 | API Laravel (`/api/v1`) |
+| `backend` | 8000 | API Laravel (`/api/v1`) e servidor MCP (`/mcp`). Publicada só em `127.0.0.1` |
 | `horizon` | — | Workers da fila (`default` e `extracao` com 1 processo). Painel em `/horizon` (admin) |
-| `scheduler` | — | Comandos agendados (ex.: recorrências, F5) |
+| `scheduler` | — | Comandos agendados (hoje nenhum; as recorrências saíram do produto) |
 | `frontend` | 5173 | SPA Vue (Vite), com proxy de `/api` para o backend |
 
 Portas e limites de CPU/memória do Ollama ficam no `.env` da raiz. Se uma porta estiver ocupada, troque-a lá.
@@ -49,8 +49,23 @@ make invariantes  # confere as invariantes I1–I10 no banco de desenvolvimento
 make e2e          # testes ponta a ponta (Playwright em container)
 make modelo       # (re)baixa o modelo do Ollama
 make benchmark    # mede acerto e tempo da extração (obrigatório antes de trocar OLLAMA_MODEL)
+make mcp-token    # gera (ou troca) o token do MCP local; mostra UMA vez
 make ajuda        # todos os alvos
 ```
+
+## Conectar um cliente MCP (assistente de IA local)
+
+O MCP deixa um assistente no **seu computador** (ex.: Claude Code, Claude Desktop) consultar os dados e criar **rascunhos** de lançamento. Ele não aprova, não rejeita, não exclui e não fecha mês: só uma pessoa faz isso, na tela ([Spec 12](docs/specs/12-servidor-mcp.md)). CPF e CNPJ saem como `[CPF]` e `[CNPJ]` ([ADR 3](docs/adr/0003-masker-php-vs-presidio.md)).
+
+1. Em `backend/.env`, `MCP_USUARIO_EMAIL` diz em nome de quem o MCP age. O seed cria `mcp@finances.local` (revisor). Vazio = MCP desligado.
+2. Rode `make mcp-token`. O token aparece **uma única vez**, junto com o comando pronto para o cliente:
+   ```bash
+   claude mcp add --transport http finances http://localhost:8000/mcp --header "Authorization: Bearer <token>"
+   ```
+   Só o hash (SHA-256) fica no `.env`. Rodar de novo troca o token: o anterior para de funcionar na hora.
+3. Pergunte, por exemplo: "Qual o ROI de cada item em 2026?". Os números vêm das tools (SQL), nunca de conta do modelo.
+
+A tela **Configurações MCP** mostra se o MCP está ligado e, para o admin, as **lacunas** (perguntas que o modelo não conseguiu responder). Para clientes que só falam `stdio`: `make mcp-stdio`. O `/mcp` só é acessível desta máquina; subir para um servidor é tema da F7 (Spec 12 seção 13).
 
 ## Mapa da documentação
 
