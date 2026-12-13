@@ -12,7 +12,7 @@ Subir o sistema inteiro do zero, numa máquina sem GPU, com um comando, e garant
 
 ## 2. Escopo
 - **Dentro:** `docker-compose.yml`, Dockerfiles, `make setup`, `.env.example`, README de serviços, Pint, Larastan, Pest, ESLint, Prettier, `vue-tsc`, Vitest, Playwright, GitHub Actions, `invariantes:verificar`.
-- **Fora:** implantação em produção (a v1 é só local). A exposição pública da rota `/mcp` para o Claude.ai é decidida antes da F6 (Spec 12, Q12.4).
+- **Fora:** implantação em produção (a v1 é só local). O MCP também é só local (Spec 12, Q12.4); hospedá-lo é observação da F7 (Spec 12 seção 13).
 
 ## 3. Atores e permissões
 Desenvolvedor local e o CI.
@@ -33,7 +33,7 @@ Desenvolvedor local e o CI.
 - **RN-10:** Regra estática contra `float` em dinheiro: teste de arquitetura do Pest (`arch()`) proíbe `float` em `app/Actions`, `app/Reports`, `app/Data` e Models com dinheiro.
 
 **Dependências novas** (exigência do CLAUDE.md: qual, por quê, alternativa descartada)
-- **RN-11:** Backend: `laravel/sanctum` (auth SPA; alternativa: Passport, pesado para SPA), `laravel/horizon` (painel e supervisores por fila; alternativa: `queue:work` puro, sem visão da fila), `laravel/mcp` (decisão do PROMPT), `laravel/passport` (F6: OAuth exigido pelo conector do Claude.ai; alternativa: só Sanctum, que o Claude.ai não aceita), `brick/money` (dinheiro sem float; alternativa: centavos inteiros à mão, mais propenso a erro em divisão de rateio), `spatie/laravel-activitylog` (auditoria; alternativa: tabela própria), `intervention/image` v3 com driver Imagick (normalização; alternativa: Imagick direto, API mais verbosa), `pestphp/pest`, `larastan/larastan`, `laravel/pint` (dev).
+- **RN-11:** Backend: `laravel/sanctum` (auth SPA; alternativa: Passport, pesado para SPA), `laravel/horizon` (painel e supervisores por fila; alternativa: `queue:work` puro, sem visão da fila), `laravel/mcp` (decisão do PROMPT), ~~`laravel/passport`~~ (fora da v1 pela Q12.4: o MCP é local com token fixo; volta se o MCP for hospedado, Spec 12 seção 13), `brick/money` (dinheiro sem float; alternativa: centavos inteiros à mão, mais propenso a erro em divisão de rateio), `spatie/laravel-activitylog` (auditoria; alternativa: tabela própria), `intervention/image` v3 com driver Imagick (normalização; alternativa: Imagick direto, API mais verbosa), `pestphp/pest`, `larastan/larastan`, `laravel/pint` (dev).
 - **RN-12:** Frontend: as da Spec 13 RN-01.
 
 ## 5. Invariantes envolvidas
@@ -82,3 +82,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: implementados compose, Dockerfile, `make setup`, Pint, Larastan (max), Pest, CI. Ajustes: PHP 8.5, porta do Ollama 11435, E2E em container. `invariantes:verificar` fica para a F1 | Implementação da F0 |
 | 2026-12-13 | F1: `invariantes:verificar` implementado (I1, I3, I4, I5; I6 e I7 listadas para F3/F5) e ligado ao `make check` e ao CI; `brick/money` e `spatie/laravel-activitylog` instalados; RN-10 com teste que lê os tokens do PHP (o `arch()` do Pest não enxerga tipos) | Implementação da F1 |
+| 2026-12-13 | Q12.4: sem `laravel/passport` na v1; porta da API publicada só em 127.0.0.1 a partir da F6 (Spec 12 RN-03a) | Resposta do usuário |
