@@ -81,3 +81,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Sem `zbar-tools` (QR removido); `laravel/passport`; git/GitHub privado; Q14.1–Q14.4 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: implementados compose, Dockerfile, `make setup`, Pint, Larastan (max), Pest, CI. Ajustes: PHP 8.5, porta do Ollama 11435, E2E em container. `invariantes:verificar` fica para a F1 | Implementação da F0 |
+| 2026-12-13 | F1: `invariantes:verificar` implementado (I1, I3, I4, I5; I6 e I7 listadas para F3/F5) e ligado ao `make check` e ao CI; `brick/money` e `spatie/laravel-activitylog` instalados; RN-10 com teste que lê os tokens do PHP (o `arch()` do Pest não enxerga tipos) | Implementação da F1 |

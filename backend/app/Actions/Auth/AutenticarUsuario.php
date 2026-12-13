@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
+use App\Actions\Auditoria\RegistrarAuditoria;
 use App\Models\User;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -30,6 +31,8 @@ final class AutenticarUsuario
 
     private const JANELA_SEGUNDOS = 60;
 
+    public function __construct(private readonly RegistrarAuditoria $auditoria) {}
+
     /**
      * Confere as credenciais e abre a sessão. Devolve o usuário autenticado.
      *
@@ -54,6 +57,12 @@ final class AutenticarUsuario
         if (! $this->guard()->attempt($credenciais)) {
             RateLimiter::hit($chave, self::JANELA_SEGUNDOS);
 
+            // [Spec 01 RN-09] Falha de login registrada sem a senha digitada (só o e-mail tentado).
+            $this->auditoria->executar('auth.login_falhou', null, null, [
+                'email' => Str::lower(trim($email)),
+                'ip' => $ip,
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => 'E-mail ou senha incorretos.',
             ]);
@@ -63,6 +72,8 @@ final class AutenticarUsuario
 
         /** @var User $usuario */
         $usuario = $this->guard()->user();
+
+        $this->auditoria->executar('auth.login', $usuario, $usuario, ['ip' => $ip]);
 
         return $usuario;
     }

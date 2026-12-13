@@ -13,7 +13,9 @@ Termos do domínio usados no código, nas specs e nas telas. No código, os nome
 | **Rascunho** | Lançamento proposto (`RASCUNHO`), ainda não conta nos relatórios. Ver [ADR 1](adr/0001-proposta-vs-fato.md). | Vindo de uma nota lida pela extração |
 | **Aprovado** | Lançamento conferido por uma pessoa (`APROVADO`). Só ele entra nos relatórios. | |
 | **Desaprovar** | Admin volta um aprovado para rascunho, só em mês aberto. | Valor digitado errado ontem |
+| **Idempotência** | Mandar o mesmo pedido duas vezes tem o mesmo efeito de mandar uma. Com a mesma `idempotency_key`, o segundo envio devolve o lançamento já criado. | Reenvio depois de uma queda de rede |
 | **Rateio** | Divisão de um lançamento entre funcionários, em percentuais que somam 100. | Curso de R$ 1.000: 70% Ana, 30% Bruno |
+| **Parte do rateio** | O valor em reais que cabe a cada funcionário: valor × percentual, com a sobra de centavos na maior parte. Calculada na view `partes_rateio`. | R$ 10,00 em 3 partes → 3,34 + 3,33 + 3,33 |
 | **Competência** | O mês ao qual o valor pertence, que pode ser diferente do mês em que foi pago. Base padrão dos relatórios. | Salário de março pago em 5 de abril → competência março |
 | **Data de pagamento** | Quando o dinheiro saiu ou entrou de fato. | 5 de abril |
 | **Mês fechado** | Mês congelado pelo admin: nada com competência nele muda. Ver Spec 10. | |

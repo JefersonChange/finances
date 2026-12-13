@@ -4,7 +4,7 @@ Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **Fase F0 (Fundação)**: infraestrutura, login e documentação base. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **Fase F1 (Domínio)**: API de funcionários, tipos, lançamentos com rateio, aprovação, ajustes, usuários e auditoria. As telas chegam na F2. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -14,7 +14,7 @@ Pré-requisitos: **Docker** (com Compose) e **make**. Não precisa de PHP nem No
 make setup     # .env, dependências, banco, usuários de dev e modelo do Ollama (~3 GB na 1ª vez)
 ```
 
-Abra http://localhost:5173 e entre com um dos usuários **fictícios** de desenvolvimento (senha `senha-dev-123`):
+Abra http://localhost:5173 e entre com um dos usuários **fictícios** de desenvolvimento (senha `senha-dev-123`). O seed também cria tipos, funcionários (sobrenome "Exemplo", CPFs gerados) e lançamentos fictícios, todos como **rascunho**:
 
 | E-mail | Papel |
 |---|---|
@@ -42,7 +42,8 @@ Portas e limites de CPU/memória do Ollama ficam no `.env` da raiz. Se uma porta
 
 ```bash
 make up | make down | make logs
-make check        # lint + análise estática + testes (rode antes de dizer "terminei")
+make check        # lint + análise estática + testes + invariantes (rode antes de dizer "terminei")
+make invariantes  # confere as invariantes I1–I10 no banco de desenvolvimento
 make e2e          # testes ponta a ponta (Playwright em container)
 make modelo       # (re)baixa o modelo do Ollama
 make ajuda        # todos os alvos
@@ -68,7 +69,9 @@ Versão da F0; o roteiro completo chega na F7.
 3. Login no backend, nesta ordem: `backend/routes/api.php` → `app/Http/Controllers/Api/V1/AuthController.php` → `app/Http/Requests/Auth/LoginRequest.php` → `app/Actions/Auth/AutenticarUsuario.php` → `tests/Feature/Auth/LoginTest.php`.
 4. [ADR 8](docs/adr/0008-spa-sanctum-cookie.md): sessão por cookie e CSRF.
 5. Login no front: `frontend/src/main.ts` → `router/index.ts` → `views/LoginView.vue` → `stores/auth.ts` → `services/api/cliente.ts`.
-6. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
+6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos-e-rateio.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
+7. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
+8. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
 
 ## Problemas comuns
 

@@ -98,3 +98,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q02.1–Q02.3 decididas; `desligado_em`; primeiro nome no MCP | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F1: API completa (RN-01 a RN-08, RN-10) com testes. RN-09 parcial: desligar desativa; encerrar recorrências entra na F5, junto com a tabela delas. RN-05 confere rateios; recorrências entram na F5. [Decisão] PATCH recebe o funcionário completo | Implementação da F1 |

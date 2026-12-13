@@ -11,6 +11,10 @@ declare(strict_types=1);
  * VEJA TAMBÉM: phpunit.xml (banco finances_testing), docs/specs/14-infraestrutura-e-qualidade.md.
  */
 
+use App\Enums\PapelUsuario;
+use App\Models\PeriodoFechado;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -31,4 +35,36 @@ function cabecalhosDaSpa(): array
         'Referer' => 'http://localhost:5173/',
         'Accept' => 'application/json',
     ];
+}
+
+/**
+ * Faz as próximas requisições do teste como um usuário logado pela SPA.
+ * Aceita um papel (cria um usuário novo com ele) ou um usuário pronto.
+ *
+ * Exemplo: entrarComo(PapelUsuario::Revisor)->postJson('/api/v1/lancamentos', [...]);
+ */
+function entrarComo(PapelUsuario|User $quem): TestCase
+{
+    $usuario = $quem instanceof User ? $quem : User::factory()->create(['papel' => $quem]);
+
+    // O guard do Sanctum guarda o usuário da primeira requisição do teste. Esquecer os guards
+    // permite trocar de usuário no meio de um teste (ex.: revisor tenta, depois admin faz).
+    app('auth')->forgetGuards();
+
+    return test()->actingAs($usuario, 'web')->withHeaders(cabecalhosDaSpa());
+}
+
+/**
+ * Marca um mês como fechado direto no banco. Na F1 ainda não existe a ação de fechar (F5,
+ * Spec 10); os testes das regras que dependem de mês fechado usam este atalho.
+ */
+function fecharMes(string $competencia): PeriodoFechado
+{
+    return PeriodoFechado::create([
+        'competencia' => CarbonImmutable::parse($competencia)->startOfMonth()->toDateString(),
+        'fechado_por' => User::factory()->admin()->create()->id,
+        'fechado_em' => now(),
+        'snapshot' => ['observacao' => 'snapshot de teste'],
+        'snapshot_hash' => str_repeat('0', 64),
+    ]);
 }

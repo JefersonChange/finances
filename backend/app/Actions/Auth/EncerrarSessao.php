@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
+use App\Actions\Auditoria\RegistrarAuditoria;
+use App\Models\User;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,8 +21,17 @@ use Illuminate\Support\Facades\Auth;
  */
 final class EncerrarSessao
 {
+    public function __construct(private readonly RegistrarAuditoria $auditoria) {}
+
     public function executar(Session $sessao): void
     {
+        $usuario = Auth::guard('web')->user();
+
+        if ($usuario instanceof User) {
+            // [Spec 01 RN-09] Registrado ANTES de sair, enquanto ainda sabemos quem é.
+            $this->auditoria->executar('auth.logout', $usuario, $usuario);
+        }
+
         Auth::guard('web')->logout();
         $sessao->invalidate();
         $sessao->regenerateToken();

@@ -34,25 +34,69 @@ flowchart LR
 
 Exemplo real (F0): `POST /api/v1/login` → `AuthController::login` (fino) → `LoginRequest` (validação) → `AutenticarUsuario` (Action: limite de tentativas, usuário ativo) → `UsuarioResource` (JSON).
 
+Exemplo real (F1), aprovar um lançamento:
+
+```mermaid
+sequenceDiagram
+    participant SPA
+    participant C as LancamentoController
+    participant P as LancamentoPolicy
+    participant A as AprovarLancamento
+    participant DB as PostgreSQL
+    SPA->>C: POST /api/v1/lancamentos/42/aprovar
+    C->>P: aprovar? (papel admin/revisor)
+    P-->>C: sim (senão 403)
+    C->>A: executar(lancamento, usuário)
+    A->>DB: SELECT ... FOR UPDATE (trava a linha)
+    A->>A: é RASCUNHO? mês aberto? rateio soma 100?
+    A->>DB: UPDATE status=APROVADO, aprovado_por, aprovado_em
+    Note over DB: CHECK da I1 confere de novo
+    A->>DB: INSERT auditoria (mesma transação)
+    A-->>C: lançamento
+    C-->>SPA: 200 LancamentoResource
+```
+
+Se o estado não permite (já aprovado, mês fechado), a Action lança `ConflitoException` → **409**. Se o dado está errado (sem rateio, soma 90), lança `ValidationException` → **422**.
+
 ## Pastas de `app/`
 
 | Pasta | O que pertence | O que NÃO pertence |
 |---|---|---|
-| `Actions/` | Uma operação de negócio por classe, método `executar()`. Ex.: `AutenticarUsuario`, `CriarUsuario` | Código HTTP (Request, Response) |
-| `Enums/` | Valores fixos do domínio: `PapelUsuario` (e, na F1, `StatusLancamento`...) | Lógica |
-| `Models/` | Relações, casts e scopes do Eloquent | Regra de negócio, validação |
+| `Actions/` | Uma operação de negócio por classe, método `executar()`. Ex.: `AprovarLancamento`, `CriarFuncionario` ([README](../../backend/app/Actions/README.md)) | Código HTTP (Request, Response) |
+| `Data/` | Objetos de entrada tipados das Actions: `DadosLancamento`, `LinhaRateio`... | Lógica |
+| `Enums/` | Valores fixos do domínio: `PapelUsuario`, `StatusLancamento`, `OrigemLancamento`, `DirecaoLancamento` | Lógica |
+| `Models/` | Relações, casts e scopes (filtros) do Eloquent | Regra de negócio, validação |
+| `Casts/` | Conversões coluna ↔ PHP. Ex.: `DinheiroCast` (NUMERIC ↔ `Brick\Money\Money`) | |
+| `Policies/` | Quem pode o quê, por papel ([README](../../backend/app/Policies/README.md)) | Regras de estado (essas são 409 na Action) |
+| `Exceptions/` | `ConflitoException` (409: o estado não permite) | |
+| `Support/` | Funções puras: `Cpf`, `Dinheiro`, `Percentual` | Acesso a banco |
+| `Rules/` | Regras de validação reutilizáveis. Ex.: `CpfValido` | |
 | `Http/Controllers/Api/V1/` | Recebe, chama Action, devolve Resource | `DB::`, regra de negócio (há teste de arquitetura que barra) |
 | `Http/Requests/` | Validação de entrada (FormRequest), espelhada pelos schemas Zod do front | Regra de negócio |
 | `Http/Resources/` | Formato do JSON de saída, campo a campo | Consultas |
 | `Http/Middleware/` | Filtros de requisição. Ex.: `GarantirUsuarioAtivo` | |
 | `Console/Commands/` | Comandos Artisan. Ex.: `usuarios:criar-admin` | Regra de negócio (chamam Actions) |
-| `Reports/` (F5) | Consultas SQL dos relatórios | Escrita |
+| `Reports/` | Consultas SQL de leitura: `Roi`, `LinhaDoTempoFuncionario` (F1); relatórios mensais (F5) | Escrita |
 | `Extraction/` (F3) | Estratégias de extração | |
 | `Privacy/` (F6) | `PiiMasker` e `SensitiveDataMasker` | |
 | `Mcp/` (F6) | Servidor e tools MCP | Regra de negócio (chamam Actions) |
 
 ## Onde cada invariante é garantida
-Ver a tabela da [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas). Cada garantia no código tem o marcador `[Invariante In]`.
+Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas). Cada garantia no código tem o marcador `[Invariante In]`. O que já existe na F1:
+
+| # | Banco | Action | Teste | `invariantes:verificar` |
+|---|---|---|---|---|
+| I1 | `CHECK lancamentos_aprovado_tem_aprovador` | `AprovarLancamento` (exige `User` admin/revisor) | `TransicoesDeStatusTest`, `ConstraintsDoBancoTest` | ✅ |
+| I3 | — (soma entre linhas; Q04.5) | `ValidarRateio`, `AprovarLancamento` | `LancamentoApiTest` | ✅ |
+| I4 | — | `AprovarLancamento` | `TransicoesDeStatusTest` | ✅ |
+| I5 | `NUMERIC(14,2)`, `CHECK lancamentos_valor_positivo_ou_ajuste` | `Dinheiro`, `DinheiroCast`, FormRequest (string) | `SemFloatEmDinheiroTest`, `DinheiroEPercentualTest` | ✅ (catálogo) |
+| I7 | `periodos_fechados` (trigger na F5) | `GarantirCompetenciaAberta`, `CriarAjusteLancamento` | `TransicoesDeStatusTest` | F5 |
+| I10 | — | `Roi::expressao()` (`NULLIF`) | `RoiTest` | (teste) |
+
+## Dinheiro e rateio
+- Coluna `NUMERIC(14,2)` → `DinheiroCast` → `Brick\Money\Money` → JSON `"123.45"`. Nunca `float`.
+- Percentuais somados em **centésimos inteiros** (`Percentual`): 3334 + 3333 + 3333 = 10000.
+- O valor de cada funcionário (com a sobra de centavos na maior parte, Spec 04 RN-11) vem da **view `partes_rateio`**, calculada no SQL num lugar só.
 
 ## Filas
 | Fila | Conexão | Workers | Timeout | Uso |

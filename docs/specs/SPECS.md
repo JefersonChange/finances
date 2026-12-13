@@ -111,6 +111,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | F1 entregue: API de domínio das specs 01, 02, 03 e 04 (telas na F2); `periodos_fechados` e `Roi` antecipados da Spec 10 | Fim da F1 |
 | 2026-12-13 | F0 entregue: specs 00, 01, 13 e 14 parcialmente implementadas (continuam `Aprovada` até as fases que as completam) | Fim da F0 |
 | 2026-12-12 | Criação do índice e das specs 00–15 | Fase S |
 | 2026-12-12 | Specs 00–11 e 13–15 aprovadas; 12 aguarda Q12.4 | Aprovação explícita do usuário |
