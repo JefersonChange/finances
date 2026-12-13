@@ -6,6 +6,7 @@ namespace App\Actions\Periodos;
 
 use App\Enums\StatusDocumento;
 use App\Enums\StatusLancamento;
+use App\Reports\ConsultaBase;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -34,7 +35,7 @@ final class ListarPendenciasDoMes
     ];
 
     /**
-     * @return array{rascunhos: list<array{id: int, descricao: string, valor: string, data_competencia: string, direcao: string, funcionario_id: int|null}>, documentos: list<array{id: int, nome_original: string, status: string, data_emissao: string}>}
+     * @return array{rascunhos: list<array{id: int, descricao: string, valor: string, data_competencia: string, direcao: string, item_id: int}>, documentos: list<array{id: int, nome_original: string, status: string, data_emissao: string}>}
      */
     public function executar(CarbonImmutable $competencia): array
     {
@@ -52,7 +53,7 @@ final class ListarPendenciasDoMes
                 l.valor,
                 l.data_competencia,
                 t.direcao,
-                (SELECT r.funcionario_id FROM rateios r WHERE r.lancamento_id = l.id ORDER BY r.funcionario_id LIMIT 1) AS funcionario_id
+                l.item_id
             SQL)
             ->get();
 
@@ -71,9 +72,7 @@ final class ListarPendenciasDoMes
                 'valor' => is_string($l->valor) ? $l->valor : '',
                 'data_competencia' => is_string($l->data_competencia) ? $l->data_competencia : '',
                 'direcao' => is_string($l->direcao) ? $l->direcao : '',
-                'funcionario_id' => isset($l->funcionario_id) && is_numeric($l->funcionario_id)
-                    ? (int) $l->funcionario_id
-                    : null,
+                'item_id' => ConsultaBase::inteiro($l->item_id),
             ])->all()),
             'documentos' => array_values($documentos->map(fn (object $d): array => [
                 'id' => (int) (is_numeric($d->id) ? $d->id : 0),

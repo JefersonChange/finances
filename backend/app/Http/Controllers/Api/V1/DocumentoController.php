@@ -43,7 +43,7 @@ final class DocumentoController extends Controller
         ]);
 
         $documentos = Documento::query()
-            ->with(['remetente', 'revisor', 'lancamento.tipo', 'lancamento.rateios'])
+            ->with(['remetente', 'revisor', 'lancamento.tipo'])
             ->when(isset($filtros['status']), fn ($q) => $q->where('status', $filtros['status']))
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 20))
@@ -71,7 +71,7 @@ final class DocumentoController extends Controller
         abort_unless($arquivo instanceof UploadedFile, 422);
         $documento = $enviar->executar($arquivo, $this->usuario($request), $lancamento);
 
-        return (new DocumentoResource($documento->load(['remetente', 'lancamento.tipo', 'lancamento.rateios'])))->response()->setStatusCode(201);
+        return (new DocumentoResource($documento->load(['remetente', 'lancamento.tipo'])))->response()->setStatusCode(201);
     }
 
     /** GET /documentos/status?ids=1,2,3 → resposta leve para o polling da fila. */
@@ -104,7 +104,6 @@ final class DocumentoController extends Controller
             'revisor',
             'paginasGeradas',
             'lancamento.tipo',
-            'lancamento.rateios',
         ])))->comDetalhe();
     }
 

@@ -29,6 +29,6 @@ it('o comando grava o arquivo no caminho pedido', function (): void {
     $this->artisan('schemas:exportar', ['--saida' => $saida])->assertSuccessful();
 
     expect(json_decode((string) file_get_contents($saida), true))
-        ->toHaveKeys(['funcionario', 'tipoLancamento', 'lancamento', 'motivo']);
+        ->toHaveKeys(['item', 'tipoLancamento', 'lancamento', 'motivo']);
     unlink($saida);
 });

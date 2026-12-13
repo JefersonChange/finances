@@ -14,7 +14,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DocumentoController;
-use App\Http\Controllers\Api\V1\FuncionarioController;
+use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\LancamentoController;
 use App\Http\Controllers\Api\V1\PeriodoFechadoController;
 use App\Http\Controllers\Api\V1\RelatorioController;
@@ -32,10 +32,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
 
-        // [Spec 02] Funcionários. `apiResource` cria index/store/show/update/destroy.
-        Route::apiResource('funcionarios', FuncionarioController::class);
-        Route::get('funcionarios/{funcionario}/linha-do-tempo', [FuncionarioController::class, 'linhaDoTempo'])
-            ->name('funcionarios.linha-do-tempo');
+        // [Spec 02] Itens (ADR 12). `apiResource` cria index/store/show/update/destroy. O parâmetro
+        // da rota se chama {item} (o Laravel tira o "s" de "itens" errado, então dizemos o nome).
+        Route::apiResource('itens', ItemController::class)->parameters(['itens' => 'item']);
+        Route::get('itens/{item}/linha-do-tempo', [ItemController::class, 'linhaDoTempo'])
+            ->name('itens.linha-do-tempo');
 
         // [Spec 03] Tipos de lançamento. O parâmetro da rota se chama {tipo}.
         Route::apiResource('tipos-lancamento', TipoLancamentoController::class)
@@ -80,7 +81,7 @@ Route::prefix('v1')->group(function (): void {
         // [Spec 10] Relatórios, Dashboard e fechamento de mês. Todos aceitam ?formato=csv.
         Route::prefix('relatorios')->name('relatorios.')->group(function (): void {
             Route::get('resumo', [RelatorioController::class, 'resumo'])->name('resumo');
-            Route::get('evolucao/{funcionario}', [RelatorioController::class, 'evolucao'])->name('evolucao');
+            Route::get('evolucao/{item}', [RelatorioController::class, 'evolucao'])->name('evolucao');
             Route::get('ranking', [RelatorioController::class, 'ranking'])->name('ranking');
             Route::get('totais-por-tipo', [RelatorioController::class, 'totaisPorTipo'])->name('totais-por-tipo');
         });

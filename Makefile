@@ -25,10 +25,8 @@ setup: ## Sobe tudo do zero: .env, dependências, banco, seed e modelo do Ollama
 	$(COMPOSE) build backend
 	$(PHP_RUN) composer install --no-interaction
 	$(NODE_RUN) npm ci --no-fund --no-audit
-	@# Chaves só são geradas se estiverem vazias: rodar o setup de novo não invalida sessões nem CPFs cifrados.
+	@# A chave só é gerada se estiver vazia: rodar o setup de novo não invalida as sessões.
 	@grep -q '^APP_KEY=base64:' backend/.env || $(PHP_RUN) php artisan key:generate --force
-	@grep -q '^CPF_HASH_KEY=.\+' backend/.env || \
-		sed -i "s|^CPF_HASH_KEY=.*|CPF_HASH_KEY=$$(openssl rand -base64 32)|" backend/.env
 	$(COMPOSE) up -d --wait postgres redis
 	$(COMPOSE) up -d
 	$(ARTISAN) migrate --force

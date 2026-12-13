@@ -94,19 +94,13 @@ final class VerificarInvariantes extends Command
                 SQL,
             ],
             'I3' => [
-                'A soma dos percentuais do rateio de cada lançamento é 100',
-                <<<'SQL'
-                    SELECT lancamento_id FROM rateios
-                    GROUP BY lancamento_id
-                    HAVING SUM(percentual) <> 100
-                SQL,
-            ],
-            'I4' => [
-                'Todo lançamento APROVADO tem ao menos uma linha de rateio',
+                'Todo lançamento pertence a exatamente um item existente',
+                // O NOT NULL e a FK já garantem isto; a consulta pega uma FK desligada à mão ou um
+                // backup restaurado sem constraints (ADR 12).
                 <<<'SQL'
                     SELECT l.id FROM lancamentos l
-                    WHERE l.status = 'APROVADO'
-                      AND NOT EXISTS (SELECT 1 FROM rateios r WHERE r.lancamento_id = l.id)
+                    LEFT JOIN itens i ON i.id = l.item_id
+                    WHERE l.item_id IS NULL OR i.id IS NULL
                 SQL,
             ],
             'I5' => [
@@ -157,6 +151,7 @@ final class VerificarInvariantes extends Command
     {
         return [
             'I2' => 'Nenhuma tool MCP aprova: garantida por testes (F6)',
+            'I4' => 'Retirada (era: aprovado tem rateio). O rateio saiu com o ADR 12',
             'I8' => 'Números do MCP vêm de SQL: garantida por testes (F6)',
             'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por testes (F6)',
             'I10' => 'ROI com investimento zero é null: garantida por teste (tests/Feature/Reports/RoiTest.php)',

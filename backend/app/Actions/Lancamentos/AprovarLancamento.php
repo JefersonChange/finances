@@ -10,12 +10,9 @@ use App\Enums\PapelUsuario;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
 use App\Models\Lancamento;
-use App\Models\Rateio;
 use App\Models\User;
-use App\Support\Percentual;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * O QUE É: transforma uma proposta (RASCUNHO) em fato (APROVADO).
@@ -23,7 +20,9 @@ use Illuminate\Validation\ValidationException;
  *   User obrigatório (não aceita null), e esta Action é a ÚNICA no código que escreve
  *   `status = APROVADO`. Nenhum Job, comando, seed ou tool MCP a chama (I2).
  * QUEM USA: LancamentoController::aprovar, AprovarLancamentosEmLote.
- * REGRAS: Spec 04 RN-03, RN-04, RN-08 (I3), RN-09 (I4), RN-15 (I7); Spec 01 RN-13.
+ * REGRAS: Spec 04 RN-03, RN-04, RN-08, RN-15 (I7); Spec 01 RN-13.
+ *   [Invariante I3] O item já é obrigatório desde o rascunho (`item_id NOT NULL`); aprovar não
+ *   precisa conferir rateio (ADR 12: o rateio e a I4 saíram).
  * CONCEITOS:
  *   - Defesa em camadas: a Policy já barra quem não é admin/revisor no HTTP, mas a Action confere
  *     de novo, porque outras portas (fila, MCP) não passam pela Policy do Controller.
@@ -56,8 +55,6 @@ final class AprovarLancamento
                 $this->garantirCompetenciaAberta->executar($atual->data_competencia);
             }
 
-            $this->conferirRateio($atual);
-
             $atual->status = StatusLancamento::Aprovado;
             $atual->aprovado_por = $aprovador->id;
             $atual->aprovado_em = now()->toImmutable();
@@ -72,24 +69,5 @@ final class AprovarLancamento
 
             return $atual;
         });
-    }
-
-    /** [Invariante I4] precisa ter rateio; [Invariante I3] a soma precisa ser 100. */
-    private function conferirRateio(Lancamento $lancamento): void
-    {
-        $percentuais = $lancamento->rateios()->get()->map(fn (Rateio $r): string => $r->percentual)->all();
-
-        if ($percentuais === []) {
-            throw ValidationException::withMessages(['rateios' => 'Defina o rateio entre funcionários antes de aprovar.']);
-        }
-
-        $soma = 0;
-        foreach ($percentuais as $percentual) {
-            $soma += Percentual::emCentesimos($percentual);
-        }
-
-        if ($soma !== Percentual::CEM) {
-            throw ValidationException::withMessages(['rateios' => 'A soma do rateio deve ser 100%.']);
-        }
     }
 }

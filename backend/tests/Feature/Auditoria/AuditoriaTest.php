@@ -41,7 +41,7 @@ it('RN-10: registro de auditoria não pode ser editado nem apagado', function ()
 it('Matriz: só admin lista a auditoria, com filtro por ação', function (): void {
     $admin = User::factory()->admin()->create();
     activity()->event('lancamento.aprovado')->causedBy($admin)->log('lancamento.aprovado');
-    activity()->event('funcionario.criado')->causedBy($admin)->log('funcionario.criado');
+    activity()->event('item.criado')->causedBy($admin)->log('item.criado');
 
     entrarComo(PapelUsuario::Revisor)->getJson('/api/v1/auditoria')->assertForbidden();
 

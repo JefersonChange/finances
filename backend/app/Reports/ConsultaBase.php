@@ -9,44 +9,44 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * O QUE É: pedaços de SQL repetidos pelos relatórios: "partes aprovadas no período" e a conversão
- *   do resultado do PDO para string.
+ * O QUE É: pedaços de SQL repetidos pelos relatórios: "lançamentos aprovados no período" e a
+ *   conversão do resultado do PDO para string.
  * POR QUE EXISTE: [Spec 10 RN-01, RN-03] todos os relatórios partem da MESMA base (só APROVADO,
- *   valor de cada funcionário pela view `partes_rateio`). Repetir esse WHERE em 5 classes seria
- *   convidar uma delas a esquecer o `status = APROVADO`.
- * QUEM USA: ResumoPorFuncionarioMes, EvolucaoFuncionario, RankingRoi, TotaisPorTipo, IndicadoresDashboard.
+ *   valor inteiro do lançamento para o item dele). Repetir esse WHERE em 5 classes seria convidar
+ *   uma delas a esquecer o `status = APROVADO`.
+ * QUEM USA: ResumoPorItemMes, EvolucaoItem, RankingRoi, TotaisPorTipo, IndicadoresDashboard.
  * CONCEITOS:
  *   - [ADR 5] o SQL soma; o PHP só repassa. As somas saem como texto ("1234.56").
  *   - [Invariante I5] nunca float: `texto()` recusa converter número para float.
- * VEJA TAMBÉM: database/migrations/*_create_partes_rateio_view.php.
+ *   - [Decisão] ADR 12: antes havia rateio entre funcionários (view `partes_rateio`); agora cada
+ *     lançamento pertence a UM item e conta inteiro para ele.
  */
 final class ConsultaBase
 {
     /**
-     * Partes de rateio (p), lançamentos (l), tipos (t) e funcionários (f), já filtradas por status
-     * APROVADO, período e (se houver) funcionário.
+     * Lançamentos (l), tipos (t) e itens (i), já filtrados por status APROVADO, período e (se
+     * houver) item.
      */
-    public static function partesAprovadas(FiltroRelatorio $filtro): Builder
+    public static function lancamentosAprovados(FiltroRelatorio $filtro): Builder
     {
         $coluna = $filtro->coluna();
 
-        return DB::table('partes_rateio as p')
-            ->join('lancamentos as l', 'l.id', '=', 'p.lancamento_id')
+        return DB::table('lancamentos as l')
             ->join('tipos_lancamento as t', 't.id', '=', 'l.tipo_id')
-            ->join('funcionarios as f', 'f.id', '=', 'p.funcionario_id')
+            ->join('itens as i', 'i.id', '=', 'l.item_id')
             ->where('l.status', StatusLancamento::Aprovado->value)
             ->whereBetween($coluna, [$filtro->deTexto(), $filtro->ateTexto()])
-            ->when($filtro->funcionarioId !== null, fn (Builder $q) => $q->where('p.funcionario_id', $filtro->funcionarioId));
+            ->when($filtro->itemId !== null, fn (Builder $q) => $q->where('l.item_id', $filtro->itemId));
     }
 
     /**
-     * Soma das partes de uma direção ("CUSTO" ou "RETORNO"), sempre com 2 casas.
+     * Soma dos valores de uma direção ("CUSTO" ou "RETORNO"), sempre com 2 casas.
      *
      * @param  'CUSTO'|'RETORNO'  $direcao
      * @param  literal-string  $valor
      * @return literal-string
      */
-    public static function somaDirecao(string $direcao, string $valor = 'p.valor_parte'): string
+    public static function somaDirecao(string $direcao, string $valor = 'l.valor'): string
     {
         // A direção é uma constante do enum, nunca entrada do usuário.
         return "COALESCE(sum(CASE WHEN t.direcao = '{$direcao}' THEN {$valor} ELSE 0.00 END), 0.00)::numeric(16, 2)";
@@ -66,9 +66,7 @@ final class ConsultaBase
             ->where('l.status', StatusLancamento::Aprovado->value)
             ->whereNull('l.data_pagamento')
             ->whereBetween('l.data_competencia', [$filtro->deTexto(), $filtro->ateTexto()])
-            ->when($filtro->funcionarioId !== null, fn (Builder $q) => $q->whereExists(
-                fn (Builder $r) => $r->from('rateios as r')->whereColumn('r.lancamento_id', 'l.id')->where('r.funcionario_id', $filtro->funcionarioId),
-            ))
+            ->when($filtro->itemId !== null, fn (Builder $q) => $q->where('l.item_id', $filtro->itemId))
             ->count();
     }
 

@@ -16,7 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
 /**
  * O QUE É: uma pessoa que entra no sistema (admin, revisor ou consulta).
  * POR QUE EXISTE: login, autorização e "quem fez o quê" (aprovado_por, criado_por...) dependem dele.
- *   Não confundir com Funcionario: funcionário é quem tem custo/retorno; usuário é quem opera o sistema.
+ *   Não confundir com Item: item é o que tem custo/retorno (ADR 12); usuário é quem opera o sistema.
  * QUEM USA: autenticação (Sanctum), Policies, Actions que registram autoria.
  * CONCEITOS:
  *   - [Laravel] Model Eloquent: só relações, casts e scopes. Regra de negócio fica em app/Actions.

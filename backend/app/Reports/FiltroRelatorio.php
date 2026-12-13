@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 /**
  * O QUE É: o filtro comum a todos os relatórios: período (mês inicial e final), base de data
- *   (competência ou pagamento) e, opcionalmente, um funcionário.
+ *   (competência ou pagamento) e, opcionalmente, um item.
  * POR QUE EXISTE: Spec 10 RN-02 e seção 7. Os 4 relatórios e o snapshot recebem o MESMO objeto,
  *   então "o mesmo período" significa a mesma coisa em toda a tela, no CSV e no MCP (I8).
  * QUEM USA: classes de app/Reports, RelatorioController, FecharPeriodo, (F6) tools MCP.
@@ -33,7 +33,7 @@ final readonly class FiltroRelatorio
         CarbonImmutable $de,
         CarbonImmutable $ate,
         public string $base = self::BASE_COMPETENCIA,
-        public ?int $funcionarioId = null,
+        public ?int $itemId = null,
     ) {
         if (! in_array($base, [self::BASE_COMPETENCIA, self::BASE_PAGAMENTO], true)) {
             throw new InvalidArgumentException("Base de data desconhecida: {$base}");
@@ -44,13 +44,13 @@ final readonly class FiltroRelatorio
     }
 
     /** Atalho para "AAAA-MM" a "AAAA-MM". */
-    public static function deMeses(string $de, string $ate, string $base = self::BASE_COMPETENCIA, ?int $funcionarioId = null): self
+    public static function deMeses(string $de, string $ate, string $base = self::BASE_COMPETENCIA, ?int $itemId = null): self
     {
         return new self(
             CarbonImmutable::createFromFormat('!Y-m', $de) ?: throw new InvalidArgumentException("Mês inválido: {$de}"),
             CarbonImmutable::createFromFormat('!Y-m', $ate) ?: throw new InvalidArgumentException("Mês inválido: {$ate}"),
             $base,
-            $funcionarioId,
+            $itemId,
         );
     }
 

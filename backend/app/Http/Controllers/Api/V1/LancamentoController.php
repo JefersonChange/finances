@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Gate;
 final class LancamentoController extends Controller
 {
     /** Relações que o LancamentoResource mostra. Carregadas juntas para evitar N+1 consultas. */
-    private const RELACOES = ['tipo', 'rateios.funcionario', 'partes', 'documentos'];
+    private const RELACOES = ['item', 'tipo', 'documentos'];
 
     /** GET /lancamentos (filtros da RN-16) → 200 paginado. */
     public function index(ListarLancamentosRequest $request): AnonymousResourceCollection
@@ -96,7 +96,7 @@ final class LancamentoController extends Controller
         return response()->noContent();
     }
 
-    /** POST /lancamentos/{id}/aprovar → 200 · 409 · 422 (sem rateio / Σ ≠ 100) · 403. */
+    /** POST /lancamentos/{id}/aprovar → 200 · 409 · 422 · 403. */
     public function aprovar(Request $request, Lancamento $lancamento, AprovarLancamento $aprovar): LancamentoResource
     {
         Gate::authorize('aprovar', $lancamento);
@@ -116,14 +116,13 @@ final class LancamentoController extends Controller
         return $this->resource($desaprovar->executar($lancamento, $this->usuario($request), $request->string('motivo')->toString()));
     }
 
-    /** POST /lancamentos/{id}/ajustar {valor_final, descricao, rateios?} → 201 · 409 · 422 · 403. */
+    /** POST /lancamentos/{id}/ajustar {valor_final, descricao} → 201 · 409 · 422 · 403. */
     public function ajustar(AjustarLancamentoRequest $request, Lancamento $lancamento, CriarAjusteLancamento $ajustar): JsonResponse
     {
         $ajuste = $ajustar->executar(
             $lancamento,
             $request->valorFinal(),
             $request->string('descricao')->toString(),
-            $request->rateios(),
             $this->usuario($request),
         );
 

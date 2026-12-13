@@ -16,22 +16,24 @@ use JsonException;
  *   hash: se for diferente, alguém mudou o passado por fora das regras.
  * QUEM USA: FecharPeriodo, VerificarInvariantes.
  * CONCEITOS:
- *   - Conteúdo: resumo por funcionário (RN-07), ranking (RN-09), totais por tipo (RN-10) e a lista
- *     de lançamentos aprovados (id, tipo, valor, rateios).
+ *   - Conteúdo: resumo por item (RN-07), ranking (RN-09), totais por tipo (RN-10) e a lista de
+ *     lançamentos aprovados (id, item, tipo, valor). [Decisão] ADR 12: antes havia rateio por
+ *     funcionário; a conversão para itens só roda sem mês fechado, então nenhum snapshot antigo
+ *     precisa ser recalculado no formato novo.
  *   - [Decisão] [ADR 7](../../../docs/adr/0007-fechamento-e-ajustes.md): o snapshot guarda IDs e
- *     números, sem NOMES de funcionário ou de tipo. Renomear "Ana" para "Ana Souza" não muda o
+ *     números, sem NOMES de item ou de tipo. Renomear "Cartão" para "Cartão Nubank" não muda o
  *     passado financeiro; se o nome entrasse no hash, um cadastro corrigido acusaria fraude.
  *   - JSON canônico: chaves em ordem alfabética (em todos os níveis), sem espaços, dinheiro como
  *     string. Duas máquinas produzem os MESMOS bytes → o mesmo hash.
  *   - As listas têm ORDER BY completo (com id no fim) para a ordem nunca variar. O ranking entra
- *     ordenado por funcionario_id e sem `posicao`: o desempate da tela usa o nome, e um nome
+ *     ordenado por item_id e sem `posicao`: o desempate da tela usa o nome, e um nome
  *     corrigido trocaria a ordem de dois empatados (o hash mudaria sem nada financeiro mudar).
  * VEJA TAMBÉM: app/Actions/Periodos/FecharPeriodo.php, app/Console/Commands/VerificarInvariantes.php.
  */
 final class SnapshotPeriodo
 {
     public function __construct(
-        private readonly ResumoPorFuncionarioMes $resumo,
+        private readonly ResumoPorItemMes $resumo,
         private readonly RankingRoi $ranking,
         private readonly TotaisPorTipo $totais,
     ) {}
@@ -91,7 +93,7 @@ final class SnapshotPeriodo
      */
     private static function semNome(array $linha): array
     {
-        unset($linha['funcionario']);
+        unset($linha['item']);
 
         return $linha;
     }
@@ -103,43 +105,30 @@ final class SnapshotPeriodo
     private static function rankingPorId(array $ranking): array
     {
         $linhas = array_map(function (array $l): array {
-            unset($l['funcionario'], $l['posicao']);
+            unset($l['item'], $l['posicao']);
 
             return $l;
         }, $ranking);
 
-        usort($linhas, fn (array $a, array $b): int => $a['funcionario_id'] <=> $b['funcionario_id']);
+        usort($linhas, fn (array $a, array $b): int => $a['item_id'] <=> $b['item_id']);
 
         return $linhas;
     }
 
-    /** @return list<array{id: int, tipo_id: int, valor: string, rateios: list<array{funcionario_id: int, percentual: string, valor_parte: string}>}> */
+    /** @return list<array{id: int, item_id: int, tipo_id: int, valor: string}> */
     private function lancamentos(FiltroRelatorio $filtro): array
     {
         $linhas = DB::table('lancamentos as l')
-            ->join('partes_rateio as p', 'p.lancamento_id', '=', 'l.id')
             ->where('l.status', StatusLancamento::Aprovado->value)
             ->whereBetween('l.data_competencia', [$filtro->deTexto(), $filtro->ateTexto()])
             ->orderBy('l.id')
-            ->orderBy('p.funcionario_id')
-            ->get(['l.id', 'l.tipo_id', 'l.valor', 'p.funcionario_id', 'p.percentual', 'p.valor_parte']);
+            ->get(['l.id', 'l.item_id', 'l.tipo_id', 'l.valor']);
 
-        $porLancamento = [];
-        foreach ($linhas as $l) {
-            $id = ConsultaBase::inteiro($l->id);
-            $porLancamento[$id] ??= [
-                'id' => $id,
-                'tipo_id' => ConsultaBase::inteiro($l->tipo_id),
-                'valor' => ConsultaBase::texto($l->valor),
-                'rateios' => [],
-            ];
-            $porLancamento[$id]['rateios'][] = [
-                'funcionario_id' => ConsultaBase::inteiro($l->funcionario_id),
-                'percentual' => ConsultaBase::texto($l->percentual),
-                'valor_parte' => ConsultaBase::texto($l->valor_parte),
-            ];
-        }
-
-        return array_values($porLancamento);
+        return array_values($linhas->map(fn (object $l): array => [
+            'id' => ConsultaBase::inteiro($l->id),
+            'item_id' => ConsultaBase::inteiro($l->item_id),
+            'tipo_id' => ConsultaBase::inteiro($l->tipo_id),
+            'valor' => ConsultaBase::texto($l->valor),
+        ])->all());
     }
 }

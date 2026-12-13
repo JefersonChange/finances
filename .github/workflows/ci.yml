@@ -79,7 +79,6 @@ jobs:
         env:
           APP_ENV: local
           DB_DATABASE: finances_testing
-          CPF_HASH_KEY: chave-ficticia-somente-para-o-ci-00000000000000000
         run: |
           php artisan migrate:fresh --seed --force
           php artisan invariantes:verificar
@@ -116,8 +115,6 @@ jobs:
           cp .env.example .env
           sed -i "s/^UID=.*/UID=$(id -u)/; s/^GID=.*/GID=$(id -g)/" .env
           cp backend/.env.example backend/.env
-          # O seed cria funcionários, e o hash do CPF exige uma chave (Spec 02 RN-03).
-          sed -i "s/^CPF_HASH_KEY=.*/CPF_HASH_KEY=$(openssl rand -hex 32)/" backend/.env
       - run: docker compose build backend
       - run: docker compose run --rm --no-deps backend composer install --no-interaction --no-progress
       - run: docker compose run --rm --no-deps backend php artisan key:generate --force

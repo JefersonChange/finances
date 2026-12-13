@@ -6,14 +6,12 @@ namespace App\Actions\Lancamentos;
 
 use App\Actions\Auditoria\RegistrarAuditoria;
 use App\Data\DadosLancamento;
-use App\Data\LinhaRateio;
 use App\Enums\OrigemLancamento;
 use App\Enums\PapelUsuario;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
 use App\Models\Lancamento;
 use App\Models\PeriodoFechado;
-use App\Models\Rateio;
 use App\Models\User;
 use Brick\Money\Money;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -28,10 +26,9 @@ use Illuminate\Support\Facades\DB;
  * QUEM USA: LancamentoController::ajustar.
  * CONCEITOS:
  *   - Valor = final − original. Positivo aumenta, negativo reduz, zero é recusado (nada a ajustar).
- *   - Mesmo tipo do original (a direção não pode mudar no meio de uma correção).
- *   - Sem rateio informado, copia o rateio do original.
+ *   - Mesmo tipo e mesmo item do original (a direção e o dono não mudam no meio de uma correção).
  *   - Original de mês ABERTO → 409 "use Desaprovar" (RN-17 é o caminho mais simples).
- * VEJA TAMBÉM: CriarRascunhoLancamento (quem de fato grava), docs/specs/04-lancamentos-e-rateio.md.
+ * VEJA TAMBÉM: CriarRascunhoLancamento (quem de fato grava), docs/specs/04-lancamentos.md.
  */
 final class CriarAjusteLancamento
 {
@@ -40,21 +37,17 @@ final class CriarAjusteLancamento
         private readonly RegistrarAuditoria $auditoria,
     ) {}
 
-    /**
-     * @param  list<LinhaRateio>|null  $rateios  null = copiar o rateio do original
-     */
     public function executar(
         Lancamento $original,
         Money $valorFinal,
         string $descricao,
-        ?array $rateios,
         User $ator,
     ): Lancamento {
         if (! $ator->temPapel(PapelUsuario::Admin, PapelUsuario::Revisor)) {
             throw new AuthorizationException('Só admin ou revisor cria ajustes.');
         }
 
-        return DB::transaction(function () use ($original, $valorFinal, $descricao, $rateios, $ator): Lancamento {
+        return DB::transaction(function () use ($original, $valorFinal, $descricao, $ator): Lancamento {
             $atual = Lancamento::query()->whereKey($original->id)->lockForUpdate()->firstOrFail();
 
             if ($atual->status !== StatusLancamento::Aprovado) {
@@ -73,11 +66,11 @@ final class CriarAjusteLancamento
 
             $ajuste = $this->criarRascunho->executar(
                 new DadosLancamento(
+                    itemId: $atual->item_id,
                     tipoId: $atual->tipo_id,
                     descricao: $descricao,
                     valor: $diferenca,
                     dataCompetencia: now()->toImmutable()->startOfMonth(),
-                    rateios: $rateios ?? $this->copiarRateio($atual),
                 ),
                 OrigemLancamento::Ajuste,
                 $ator,
@@ -94,13 +87,5 @@ final class CriarAjusteLancamento
 
             return $ajuste;
         });
-    }
-
-    /** @return list<LinhaRateio> */
-    private function copiarRateio(Lancamento $original): array
-    {
-        return array_values($original->rateios()->get()
-            ->map(fn (Rateio $r): LinhaRateio => new LinhaRateio($r->funcionario_id, $r->percentual))
-            ->all());
     }
 }

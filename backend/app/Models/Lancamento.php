@@ -27,9 +27,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *   - `status` NÃO está no #[Fillable]: ninguém consegue mudar o status com `update($request->all())`.
  *     Só as Actions mudam o status, atribuindo o campo explicitamente (ADR 1).
  *   - `valor` é Brick\Money\Money graças ao DinheiroCast ([Invariante I5]).
- * VEJA TAMBÉM: docs/specs/04-lancamentos-e-rateio.md, docs/adr/0001-proposta-vs-fato.md.
+ * VEJA TAMBÉM: docs/specs/04-lancamentos.md, docs/adr/0001-proposta-vs-fato.md.
  *
  * @property int $id
+ * @property int $item_id
  * @property int $tipo_id
  * @property-read Collection<int, Documento> $documentos
  * @property string $descricao
@@ -52,14 +53,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $idempotency_key
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Item $item
  * @property-read TipoLancamento $tipo
- * @property-read Collection<int, Rateio> $rateios
- * @property-read Collection<int, ParteRateio> $partes
  * @property-read User|null $criador
  * @property-read User|null $aprovador
  */
 #[Fillable([
-    'tipo_id', 'descricao', 'valor', 'data_competencia', 'data_pagamento',
+    'item_id', 'tipo_id', 'descricao', 'valor', 'data_competencia', 'data_pagamento',
     'observacao', 'idempotency_key',
 ])]
 class Lancamento extends Model
@@ -98,20 +98,10 @@ class Lancamento extends Model
         return $this->belongsTo(TipoLancamento::class, 'tipo_id');
     }
 
-    /** @return HasMany<Rateio, $this> */
-    public function rateios(): HasMany
+    /** @return BelongsTo<Item, $this> */
+    public function item(): BelongsTo
     {
-        return $this->hasMany(Rateio::class);
-    }
-
-    /**
-     * Valor em reais de cada funcionário, lido da view partes_rateio (Spec 04 RN-11).
-     *
-     * @return HasMany<ParteRateio, $this>
-     */
-    public function partes(): HasMany
-    {
-        return $this->hasMany(ParteRateio::class);
+        return $this->belongsTo(Item::class, 'item_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -140,6 +130,7 @@ class Lancamento extends Model
     public function dadosAuditaveis(): array
     {
         return [
+            'item_id' => $this->item_id,
             'tipo_id' => $this->tipo_id,
             'descricao' => $this->descricao,
             'valor' => (string) $this->valor->getAmount(),
@@ -147,11 +138,6 @@ class Lancamento extends Model
             'data_pagamento' => $this->data_pagamento?->toDateString(),
             'origem' => $this->origem->value,
             'status' => $this->status->value,
-            'rateios' => $this->rateios()
-                ->orderBy('funcionario_id')
-                ->get(['funcionario_id', 'percentual'])
-                ->map(fn (Rateio $r): array => ['funcionario_id' => $r->funcionario_id, 'percentual' => $r->percentual])
-                ->all(),
         ];
     }
 
@@ -159,13 +145,12 @@ class Lancamento extends Model
      * [Spec 04 RN-16] Filtros da lista. Cada chave é opcional.
      *
      * @param  Builder<self>  $query
-     * @param  array{funcionario_id?: int|null, tipo_id?: int|null, direcao?: string|null, status?: string|null, origem?: string|null, de?: string|null, ate?: string|null, q?: string|null}  $filtros
+     * @param  array{item_id?: int|null, tipo_id?: int|null, direcao?: string|null, status?: string|null, origem?: string|null, de?: string|null, ate?: string|null, q?: string|null}  $filtros
      */
     public function scopeFiltrar(Builder $query, array $filtros): void
     {
-        if (($filtros['funcionario_id'] ?? null) !== null) {
-            $funcionarioId = $filtros['funcionario_id'];
-            $query->whereHas('rateios', fn (Builder $r) => $r->where('funcionario_id', $funcionarioId));
+        if (($filtros['item_id'] ?? null) !== null) {
+            $query->where('item_id', $filtros['item_id']);
         }
 
         if (($filtros['tipo_id'] ?? null) !== null) {

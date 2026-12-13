@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 /*
  * O QUE É: testes da API de lançamentos (criar, editar, excluir, listar).
- * PROVA: [Spec 04] RN-01, RN-02, RN-06 a RN-10, RN-12, RN-13, RN-15, RN-16; [Invariantes I3, I5];
- *   [Spec 02 RN-06]; [Spec 01 RN-05].
+ * PROVA: [Spec 04] RN-01, RN-02, RN-06, RN-07, RN-08, RN-12, RN-13, RN-15, RN-16;
+ *   [Invariantes I3, I5]; [Spec 02 RN-05]; [Spec 01 RN-05].
  * VEJA TAMBÉM: TransicoesDeStatusTest.php (aprovar, rejeitar, desaprovar, ajustar).
  */
 
@@ -14,7 +14,7 @@ use App\Enums\OrigemLancamento;
 use App\Enums\PapelUsuario;
 use App\Enums\StatusLancamento;
 use App\Models\Documento;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 use App\Models\User;
@@ -24,32 +24,26 @@ use Illuminate\Support\Str;
 function payloadLancamento(array $sobrescrever = []): array
 {
     return array_merge([
+        'item_id' => Item::factory()->create()->id,
         'tipo_id' => TipoLancamento::factory()->create()->id,
         'descricao' => 'Curso de negociação',
         'valor' => '1200.00',
         'data_competencia' => now()->startOfMonth()->toDateString(),
-        'rateios' => [['funcionario_id' => Funcionario::factory()->create()->id, 'percentual' => '100.00']],
     ], $sobrescrever);
 }
 
-it('cria um RASCUNHO com origem FORM e o rateio com a parte em reais (201)', function (): void {
-    [$ana, $bruno] = Funcionario::factory()->count(2)->create();
+it('cria um RASCUNHO com origem FORM, ligado ao item (201)', function (): void {
+    $item = Item::factory()->create(['nome' => 'Cartão de crédito', 'nome_normalizado' => 'cartao de credito']);
 
     entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento([
-            'valor' => '100.00',
-            'rateios' => [
-                ['funcionario_id' => $ana->id, 'percentual' => '33.34'],
-                ['funcionario_id' => $bruno->id, 'percentual' => '66.66'],
-            ],
-        ]))
+        ->postJson('/api/v1/lancamentos', payloadLancamento(['item_id' => $item->id, 'valor' => '100.00']))
         ->assertCreated()
         ->assertJsonPath('data.status', 'RASCUNHO')
         ->assertJsonPath('data.origem', 'FORM')
         ->assertJsonPath('data.valor', '100.00')
-        ->assertJsonPath('data.rateios.0.percentual', '33.34')
-        ->assertJsonPath('data.rateios.0.valor_parte', '33.34')
-        ->assertJsonPath('data.rateios.1.valor_parte', '66.66');
+        ->assertJsonPath('data.item_id', $item->id)
+        ->assertJsonPath('data.item.nome', 'Cartão de crédito')
+        ->assertJsonMissingPath('data.rateios');
 });
 
 it('RN-02: a origem e o status enviados pelo cliente são ignorados', function (): void {
@@ -83,83 +77,55 @@ it('RN-01: recusa valor zero, negativo e com 3 casas', function (string $valor):
         ->assertJsonValidationErrors(['valor']);
 })->with(['0.00', '-10.00', '10.123']);
 
-it('I3/RN-08: rateio 60 + 30 é recusado com a mensagem da soma', function (): void {
-    [$ana, $bruno] = Funcionario::factory()->count(2)->create();
+it('I3/RN-07: lançamento sem item é recusado (422) e nada é gravado', function (): void {
+    $payload = payloadLancamento();
+    unset($payload['item_id']);
 
     entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => [
-            ['funcionario_id' => $ana->id, 'percentual' => '60.00'],
-            ['funcionario_id' => $bruno->id, 'percentual' => '30.00'],
-        ]]))
+        ->postJson('/api/v1/lancamentos', $payload)
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['rateios' => 'A soma do rateio deve ser 100%. Hoje está em 90.00%.']);
+        ->assertJsonValidationErrors(['item_id']);
 
     expect(Lancamento::count())->toBe(0);
 });
 
-it('I3: 33.33 + 33.33 + 33.33 = 99.99 é recusado; 33.34 + 33.33 + 33.33 é aceito', function (): void {
-    $f = Funcionario::factory()->count(3)->create();
-    $linhas = fn (string $primeiro): array => [
-        ['funcionario_id' => $f[0]->id, 'percentual' => $primeiro],
-        ['funcionario_id' => $f[1]->id, 'percentual' => '33.33'],
-        ['funcionario_id' => $f[2]->id, 'percentual' => '33.33'],
-    ];
-    $revisor = entrarComo(PapelUsuario::Revisor);
-
-    $revisor->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => $linhas('33.33')]))->assertUnprocessable();
-    $revisor->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => $linhas('33.34')]))->assertCreated();
-});
-
-it('RN-07: funcionário repetido e percentual fora de 0..100 apontam a linha do erro', function (): void {
-    $ana = Funcionario::factory()->create();
+it('RN-08/Spec 02 RN-05: item inativo não recebe lançamento novo (422)', function (): void {
+    $inativo = Item::factory()->inativo()->create();
 
     entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => [
-            ['funcionario_id' => $ana->id, 'percentual' => '50.00'],
-            ['funcionario_id' => $ana->id, 'percentual' => '50.00'],
-        ]]))
+        ->postJson('/api/v1/lancamentos', payloadLancamento(['item_id' => $inativo->id]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['rateios.1.funcionario_id' => 'Este funcionário já está no rateio.']);
-
-    entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => [
-            ['funcionario_id' => $ana->id, 'percentual' => '0.00'],
-        ]]))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['rateios.0.percentual']);
+        ->assertJsonValidationErrors(['item_id' => 'Este item está inativo e não aceita lançamentos novos.']);
 });
 
-it('RN-10: rascunho pode ser salvo sem rateio', function (): void {
-    entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento(['rateios' => []]))
-        ->assertCreated()
-        ->assertJsonCount(0, 'data.rateios');
-});
-
-it('Spec 02 RN-06: funcionário inativo não entra em rateio novo (422)', function (): void {
-    $inativo = Funcionario::factory()->inativo()->create();
-
-    entrarComo(PapelUsuario::Revisor)
-        ->postJson('/api/v1/lancamentos', payloadLancamento([
-            'rateios' => [['funcionario_id' => $inativo->id, 'percentual' => '100.00']],
-        ]))
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['rateios.0.funcionario_id' => 'Funcionário inativo não pode entrar em um rateio novo.']);
-});
-
-it('Spec 02 RN-06: quem foi desativado DEPOIS continua no rateio ao editar o rascunho', function (): void {
-    $funcionario = Funcionario::factory()->create();
-    $lancamento = Lancamento::factory()->rateioInteiro($funcionario)->create();
-    $funcionario->update(['ativo' => false]);
+it('RN-08: item desativado DEPOIS não trava a edição do rascunho', function (): void {
+    $item = Item::factory()->create();
+    $lancamento = Lancamento::factory()->doItem($item)->create();
+    $item->update(['ativo' => false]);
 
     entrarComo(PapelUsuario::Revisor)
         ->patchJson("/api/v1/lancamentos/{$lancamento->id}", payloadLancamento([
+            'item_id' => $item->id,
             'tipo_id' => $lancamento->tipo_id,
             'descricao' => 'Descrição corrigida',
-            'rateios' => [['funcionario_id' => $funcionario->id, 'percentual' => '100.00']],
         ]))
         ->assertOk()
         ->assertJsonPath('data.descricao', 'Descrição corrigida');
+});
+
+it('RN-07: o item do rascunho não muda na edição (422)', function (): void {
+    $lancamento = Lancamento::factory()->create();
+    $outro = Item::factory()->create();
+
+    entrarComo(PapelUsuario::Revisor)
+        ->patchJson("/api/v1/lancamentos/{$lancamento->id}", payloadLancamento([
+            'item_id' => $outro->id,
+            'tipo_id' => $lancamento->tipo_id,
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['item_id']);
+
+    expect($lancamento->refresh()->item_id)->not->toBe($outro->id);
 });
 
 it('RN-13: a mesma idempotency_key 3 vezes com o mesmo conteúdo cria 1 lançamento (201, 200, 200)', function (): void {
@@ -184,23 +150,23 @@ it('RN-13: a mesma idempotency_key com conteúdo diferente devolve 409', functio
 });
 
 it('RN-06: só rascunho é editado ou excluído (409 para aprovado)', function (): void {
-    $aprovado = Lancamento::factory()->aprovado()->rateioInteiro()->create();
+    $aprovado = Lancamento::factory()->aprovado()->create();
     $revisor = entrarComo(PapelUsuario::Revisor);
 
-    $revisor->patchJson("/api/v1/lancamentos/{$aprovado->id}", payloadLancamento(['tipo_id' => $aprovado->tipo_id]))
+    $revisor->patchJson("/api/v1/lancamentos/{$aprovado->id}", payloadLancamento(['item_id' => $aprovado->item_id, 'tipo_id' => $aprovado->tipo_id]))
         ->assertConflict();
     $revisor->deleteJson("/api/v1/lancamentos/{$aprovado->id}")->assertConflict();
 
     expect(Lancamento::find($aprovado->id))->not->toBeNull();
 });
 
-it('exclui um rascunho e as linhas de rateio dele (204)', function (): void {
-    $rascunho = Lancamento::factory()->rateioInteiro()->create();
+it('exclui um rascunho (204) e o item continua', function (): void {
+    $rascunho = Lancamento::factory()->create();
 
     entrarComo(PapelUsuario::Revisor)->deleteJson("/api/v1/lancamentos/{$rascunho->id}")->assertNoContent();
 
     expect(Lancamento::find($rascunho->id))->toBeNull()
-        ->and(DB::table('rateios')->where('lancamento_id', $rascunho->id)->count())->toBe(0);
+        ->and(Item::find($rascunho->item_id))->not->toBeNull();
 });
 
 it('RN-15: competência em mês fechado é recusada na criação e na edição (409)', function (): void {
@@ -211,24 +177,25 @@ it('RN-15: competência em mês fechado é recusada na criação e na edição (
 
     $revisor->postJson('/api/v1/lancamentos', payloadLancamento(['data_competencia' => $fechado]))->assertConflict();
     $revisor->patchJson("/api/v1/lancamentos/{$rascunho->id}", payloadLancamento([
+        'item_id' => $rascunho->item_id,
         'tipo_id' => $rascunho->tipo_id,
         'data_competencia' => $fechado,
     ]))->assertConflict();
 });
 
-it('RN-16: filtra por status, direção, funcionário, período e texto, do mais recente ao mais antigo', function (): void {
-    $ana = Funcionario::factory()->create();
+it('RN-16: filtra por status, direção, item, período e texto, do mais recente ao mais antigo', function (): void {
+    $carro = Item::factory()->create();
     $custo = TipoLancamento::factory()->custo()->create();
     $retorno = TipoLancamento::factory()->retorno()->create();
 
-    $antigo = Lancamento::factory()->for($custo, 'tipo')->competencia('2026-01-01')->rateioInteiro($ana)->create(['descricao' => 'Curso antigo']);
-    $novo = Lancamento::factory()->for($custo, 'tipo')->competencia('2026-03-01')->rateioInteiro($ana)->create(['descricao' => 'Curso novo']);
-    Lancamento::factory()->for($retorno, 'tipo')->competencia('2026-03-01')->rateioInteiro()->create(['descricao' => 'Venda']);
-    Lancamento::factory()->for($custo, 'tipo')->competencia('2026-03-01')->aprovado()->rateioInteiro($ana)->create(['descricao' => 'Salário']);
+    $antigo = Lancamento::factory()->for($custo, 'tipo')->competencia('2026-01-01')->doItem($carro)->create(['descricao' => 'Curso antigo']);
+    $novo = Lancamento::factory()->for($custo, 'tipo')->competencia('2026-03-01')->doItem($carro)->create(['descricao' => 'Curso novo']);
+    Lancamento::factory()->for($retorno, 'tipo')->competencia('2026-03-01')->create(['descricao' => 'Venda']);
+    Lancamento::factory()->for($custo, 'tipo')->competencia('2026-03-01')->aprovado()->doItem($carro)->create(['descricao' => 'Salário']);
 
     $consulta = entrarComo(PapelUsuario::Consulta);
 
-    $consulta->getJson("/api/v1/lancamentos?funcionario_id={$ana->id}&status=RASCUNHO&direcao=CUSTO")
+    $consulta->getJson("/api/v1/lancamentos?item_id={$carro->id}&status=RASCUNHO&direcao=CUSTO")
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $novo->id)

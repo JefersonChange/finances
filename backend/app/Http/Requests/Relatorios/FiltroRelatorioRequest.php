@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * O QUE É: validação dos filtros dos relatórios: `de`, `ate` (AAAA-MM), `base`, `funcionario_id`,
+ * O QUE É: validação dos filtros dos relatórios: `de`, `ate` (AAAA-MM), `base`, `item_id`,
  *   `direcao`, `formato`.
  * POR QUE EXISTE: [Spec 10 seção 7] todas as rotas de relatório aceitam os mesmos filtros; validar
  *   num lugar só garante que "período" signifique o mesmo em todas.
@@ -36,7 +36,7 @@ final class FiltroRelatorioRequest extends FormRequest
             'de' => ['nullable', 'date_format:Y-m'],
             'ate' => ['nullable', 'date_format:Y-m'],
             'base' => ['nullable', Rule::in([FiltroRelatorio::BASE_COMPETENCIA, FiltroRelatorio::BASE_PAGAMENTO])],
-            'funcionario_id' => ['nullable', 'integer'],
+            'item_id' => ['nullable', 'integer'],
             'direcao' => ['nullable', Rule::in(['CUSTO', 'RETORNO'])],
             'formato' => ['nullable', Rule::in(['json', 'csv'])],
         ];
@@ -55,7 +55,7 @@ final class FiltroRelatorioRequest extends FormRequest
         }];
     }
 
-    public function filtro(?int $funcionarioId = null): FiltroRelatorio
+    public function filtro(?int $itemId = null): FiltroRelatorio
     {
         [$de, $ate] = $this->meses();
 
@@ -63,7 +63,7 @@ final class FiltroRelatorioRequest extends FormRequest
             $de,
             $ate,
             $this->string('base')->toString() ?: FiltroRelatorio::BASE_COMPETENCIA,
-            $funcionarioId ?? ($this->filled('funcionario_id') ? $this->integer('funcionario_id') : null),
+            $itemId ?? ($this->filled('item_id') ? $this->integer('item_id') : null),
         );
     }
 

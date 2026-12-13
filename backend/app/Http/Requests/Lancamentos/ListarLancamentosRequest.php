@@ -21,7 +21,7 @@ final class ListarLancamentosRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'funcionario_id' => ['nullable', 'integer'],
+            'item_id' => ['nullable', 'integer'],
             'tipo_id' => ['nullable', 'integer'],
             'direcao' => ['nullable', Rule::in(DirecaoLancamento::valores())],
             'status' => ['nullable', Rule::in(StatusLancamento::valores())],
@@ -34,12 +34,12 @@ final class ListarLancamentosRequest extends FormRequest
     }
 
     /**
-     * @return array{funcionario_id: int|null, tipo_id: int|null, direcao: string|null, status: string|null, origem: string|null, de: string|null, ate: string|null, q: string|null}
+     * @return array{item_id: int|null, tipo_id: int|null, direcao: string|null, status: string|null, origem: string|null, de: string|null, ate: string|null, q: string|null}
      */
     public function filtros(): array
     {
         return [
-            'funcionario_id' => $this->filled('funcionario_id') ? $this->integer('funcionario_id') : null,
+            'item_id' => $this->filled('item_id') ? $this->integer('item_id') : null,
             'tipo_id' => $this->filled('tipo_id') ? $this->integer('tipo_id') : null,
             'direcao' => $this->textoOuNulo('direcao'),
             'status' => $this->textoOuNulo('status'),
