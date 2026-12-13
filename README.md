@@ -1,0 +1,78 @@
+# Finances: investimento e retorno por funcionário
+
+Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**. Ele recebe comprovantes (NF-e, cupom, PDF, foto), propõe lançamentos, deixa uma pessoa conferir e aprovar, e gera relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL).
+
+O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
+
+> Estado atual: **Fase F0 (Fundação)**: infraestrutura, login e documentação base. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+
+## Como subir (máquina limpa, sem GPU)
+
+Pré-requisitos: **Docker** (com Compose) e **make**. Não precisa de PHP nem Node instalados para rodar o sistema.
+
+```bash
+make setup     # .env, dependências, banco, usuários de dev e modelo do Ollama (~3 GB na 1ª vez)
+```
+
+Abra http://localhost:5173 e entre com um dos usuários **fictícios** de desenvolvimento (senha `senha-dev-123`):
+
+| E-mail | Papel |
+|---|---|
+| `admin@finances.local` | admin |
+| `revisor@finances.local` | revisor |
+| `consulta@finances.local` | consulta |
+
+Fora do desenvolvimento, crie o primeiro admin com `docker compose exec backend php artisan usuarios:criar-admin`.
+
+## Serviços
+
+| Serviço | Porta (padrão) | Para que serve |
+|---|---|---|
+| `postgres` | 5432 | Banco (imagem pgvector: a extensão fica disponível, sem uso na v1) |
+| `redis` | 6379 | Fila, cache e sessões |
+| `ollama` | 11435 | Modelo de IA local, só CPU, para extrair dados de documentos (F4) |
+| `backend` | 8000 | API Laravel (`/api/v1`) |
+| `horizon` | — | Workers da fila (`default` e `extracao` com 1 processo). Painel em `/horizon` (admin) |
+| `scheduler` | — | Comandos agendados (ex.: recorrências, F5) |
+| `frontend` | 5173 | SPA Vue (Vite), com proxy de `/api` para o backend |
+
+Portas e limites de CPU/memória do Ollama ficam no `.env` da raiz. Se uma porta estiver ocupada, troque-a lá.
+
+## Comandos do dia a dia
+
+```bash
+make up | make down | make logs
+make check        # lint + análise estática + testes (rode antes de dizer "terminei")
+make e2e          # testes ponta a ponta (Playwright em container)
+make modelo       # (re)baixa o modelo do Ollama
+make ajuda        # todos os alvos
+```
+
+## Mapa da documentação
+
+| Onde | O quê |
+|---|---|
+| [PROMPT.md](PROMPT.md) | Especificação original do projeto |
+| [docs/specs/](docs/specs/SPECS.md) | **Specs**: o contrato do que é construído, por área, com regras numeradas (RN) |
+| [docs/adr/](docs/adr/) | Decisões técnicas e por quê (ADR 1, 5 e 8 na F0) |
+| [docs/glossario.md](docs/glossario.md) | Termos do domínio: lançamento, rateio, competência... |
+| [docs/backend/ARQUITETURA.md](docs/backend/ARQUITETURA.md) | Camadas do Laravel e onde cada coisa vai |
+| [docs/frontend/ARQUITETURA.md](docs/frontend/ARQUITETURA.md) | Camadas do Vue e regras de dependência |
+
+## Roteiro de estudo (iniciantes)
+
+Versão da F0; o roteiro completo chega na F7.
+
+1. [docs/specs/00-visao-geral.md](docs/specs/00-visao-geral.md) e o [glossário](docs/glossario.md).
+2. [ADR 1](docs/adr/0001-proposta-vs-fato.md): por que tudo começa como rascunho.
+3. Login no backend, nesta ordem: `backend/routes/api.php` → `app/Http/Controllers/Api/V1/AuthController.php` → `app/Http/Requests/Auth/LoginRequest.php` → `app/Actions/Auth/AutenticarUsuario.php` → `tests/Feature/Auth/LoginTest.php`.
+4. [ADR 8](docs/adr/0008-spa-sanctum-cookie.md): sessão por cookie e CSRF.
+5. Login no front: `frontend/src/main.ts` → `router/index.ts` → `views/LoginView.vue` → `stores/auth.ts` → `services/api/cliente.ts`.
+6. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
+
+## Problemas comuns
+
+- **Porta ocupada** (ex.: outro Ollama na 11434): mude `*_PORT` no `.env` da raiz e rode `make up`.
+- **WSL com pouca memória**: aumente `memory` no `%UserProfile%\.wslconfig` ou reduza `OLLAMA_MEM_LIMIT`.
+- **Download do modelo falhou**: o resto funciona; rode `make modelo` depois.
+- **Guarde `backend/.env`**: a `APP_KEY` cifra os CPFs e a `CPF_HASH_KEY` gera o hash de busca. Perder uma delas deixa os CPFs ilegíveis.

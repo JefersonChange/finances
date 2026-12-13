@@ -19,7 +19,7 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 
 ## 4. Regras de negócio
 **Stack** (versões estáveis mais recentes na F0)
-- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod, Tailwind CSS, `vue-chartjs` + Chart.js, `pdfjs-dist`, Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
+- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod (**Zod 3** + `@vee-validate/zod`: o adaptador oficial da VeeValidate 4.15 ainda exige Zod 3; alternativa descartada: adaptador próprio para Zod 4), Tailwind CSS 4, `vue-chartjs` + Chart.js, `pdfjs-dist`, Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
 
 **Camadas** — `views → components → composables → stores/services → api`
 - **RN-02:** `components/base/` não importa stores, services nem `api`; recebe tudo por props/model/slots. Garantido por regra `no-restricted-imports` do ESLint.
@@ -107,3 +107,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q13.1 e Q13.2 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F0: projeto criado, cliente HTTP (RN-05/RN-06), utilitário de 422 (RN-07, em `services/api/erros.ts`), regras de lint RN-02/RN-03 com teste, `BaseInput`/`BaseButton`, guard e `useAuthStore`. Zod 3 + adaptador | Implementação da F0 |

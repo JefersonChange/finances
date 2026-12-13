@@ -19,7 +19,7 @@ Desenvolvedor local e o CI.
 
 ## 4. Regras de negócio
 **Serviços (`docker-compose.yml`)**
-- **RN-01:** `postgres` (imagem `pgvector/pgvector` na versão do Postgres estável mais recente, volume persistente; extensões `unaccent` habilitada e `vector` **só disponível**, sem `CREATE EXTENSION`), `redis`, `ollama` (só CPU, volume para modelos, `cpus`/`mem_limit` vindos do `.env`), `backend` (PHP 8.4+ com `php artisan serve` em dev; extensões `pgsql`, `redis`, `intl`, `bcmath`, `imagick` com HEIC; pacote `poppler-utils`), `horizon` (supervisor `default` com N processos e supervisor `extracao` com **1** processo e timeout 300 s), `scheduler` (`php artisan schedule:work`), `frontend` (Vite dev server).
+- **RN-01:** `postgres` (imagem `pgvector/pgvector` na versão do Postgres estável mais recente, volume persistente; extensões `unaccent` habilitada e `vector` **só disponível**, sem `CREATE EXTENSION`), `redis`, `ollama` (só CPU, volume para modelos, `cpus`/`mem_limit` vindos do `.env`), `backend` (PHP **8.5** com `php artisan serve` em dev; [Decisão] 8.5 e não 8.6, recém-lançado, porque as extensões PECL ainda não acompanham; extensões `pgsql`, `redis`, `intl`, `bcmath`, `imagick` com HEIC; pacote `poppler-utils`), `horizon` (supervisor `default` com N processos e supervisor `extracao` com **1** processo e timeout 300 s), `scheduler` (`php artisan schedule:work`), `frontend` (Vite dev server).
 - **RN-02:** [Decisão] Tudo roda em containers. Motivo concreto: o PHP da sua máquina é 8.3 e o projeto exige 8.4+.
 - **RN-03:** `make setup` (idempotente): copia `.env.example` → `.env` se não existir, gera `APP_KEY` e `CPF_HASH_KEY`, sobe os containers, instala dependências (Composer e npm), roda migrations e seeders, cria o admin de desenvolvimento (só em `APP_ENV=local`, credenciais impressas no terminal), baixa o modelo no Ollama (`ollama pull $OLLAMA_MODEL`). Outros alvos: `make up`, `make down`, `make test`, `make check` (roda a checagem completa), `make bench`.
 - **RN-04:** README explica cada serviço em uma linha e lista portas.
@@ -29,7 +29,7 @@ Desenvolvedor local e o CI.
 - **RN-06:** Backend: Laravel Pint (preset `laravel`); Larastan no **nível máximo** que passar sem `ignoreErrors` genérico (meta: `max`; cada exceção com comentário do porquê); Pest com cobertura das Actions ≥ 90% (driver PCOV no container de teste).
 - **RN-07:** Frontend: ESLint (Vue + TS recomendados + regras das Specs 13 RN-02/RN-09), Prettier, `vue-tsc --noEmit` sem erros, Vitest.
 - **RN-08:** `php artisan invariantes:verificar`: uma consulta por invariante verificável no banco (I1, I3, I4, I5 via catálogo de colunas, I6 via duplicidades, I7 via hash dos snapshots); imprime cada uma com OK/FALHOU e quantas linhas; exit ≠ 0 se alguma falhar. I2, I8, I9, I10 são garantidas por testes (o comando lista isso na saída para não parecer esquecido).
-- **RN-09:** CI (GitHub Actions) em todo push e PR: job backend (Postgres e Redis como services; Pint, Larastan, Pest, `invariantes:verificar`), job frontend (lint, `vue-tsc`, Vitest), job E2E (Playwright, ao fim de cada fase e quando a tela de revisão mudar; no CI, em PR para `main`). Ollama **não** roda no CI; testes usam `Http::fake()`.
+- **RN-09:** CI (GitHub Actions) em todo push e PR: job backend (Postgres e Redis como services; Pint, Larastan, Pest, `invariantes:verificar`), job frontend (lint, `vue-tsc`, Vitest), job E2E (Playwright, ao fim de cada fase e quando a tela de revisão mudar; no CI, em PR para `main`). O E2E roda na imagem oficial do Playwright (serviço `e2e` do compose, perfil `e2e`), só com Chromium, para não exigir bibliotecas do navegador na máquina de quem desenvolve. Ollama **não** roda no CI; testes usam `Http::fake()`.
 - **RN-10:** Regra estática contra `float` em dinheiro: teste de arquitetura do Pest (`arch()`) proíbe `float` em `app/Actions`, `app/Reports`, `app/Data` e Models com dinheiro.
 
 **Dependências novas** (exigência do CLAUDE.md: qual, por quê, alternativa descartada)
@@ -45,7 +45,7 @@ Nenhum. Sessões ficam no **Redis** (`SESSION_DRIVER=redis`); se o Redis cair, t
 **Git:** na F0, `git init` com branch `main` e repositório **privado** no GitHub (`gh repo create --private`, com o comando mostrado e confirmado antes). Fluxo de branches e commits pela skill `gitroute`. Fuso `America/Sao_Paulo` em `config/app.php`; Postgres com `timezone = 'America/Sao_Paulo'` na conexão.
 
 ## 7. Contratos
-- Portas em dev (propostas): API 8000, Vite 5173, Postgres 5432, Redis 6379, Ollama 11434, Horizon em `/horizon` (só admin).
+- Portas em dev: API 8000, Vite 5173, Postgres 5432, Redis 6379, Ollama **11435** no host (11434 dentro da rede do compose; o padrão evita conflito com outro Ollama instalado na máquina), Horizon em `/horizon` (só admin).
 - Variáveis no `.env.example` todas comentadas.
 
 ## 8. Interface
@@ -80,3 +80,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Sem `zbar-tools` (QR removido); `laravel/passport`; git/GitHub privado; Q14.1–Q14.4 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F0: implementados compose, Dockerfile, `make setup`, Pint, Larastan (max), Pest, CI. Ajustes: PHP 8.5, porta do Ollama 11435, E2E em container. `invariantes:verificar` fica para a F1 | Implementação da F0 |

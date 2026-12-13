@@ -115,3 +115,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Matriz fechada (Q01.1–Q01.5, Q05.4); RN-12 e RN-13; desaprovar e reabrir só para admin | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F0: RN-01 a RN-04, RN-06 e RN-08 implementadas e testadas (Pest + E2E). Policies, gestão de usuários, auditoria e tela de Auditoria ficam para a F1 | Implementação da F0 |
