@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * QUEM USA: TipoLancamentoController::update.
  * CONCEITOS:
  *   - [Spec 03 RN-03] A direção não muda depois que o tipo tem lançamentos: mudar de CUSTO para
- *     RETORNO inverteria o sinal de números já aprovados. Recorrências entram nesta regra na F5.
+ *     RETORNO inverteria o sinal de números já aprovados.
  */
 final class AtualizarTipoLancamento
 {

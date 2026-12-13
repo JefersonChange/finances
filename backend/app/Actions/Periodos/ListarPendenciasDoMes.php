@@ -34,18 +34,27 @@ final class ListarPendenciasDoMes
     ];
 
     /**
-     * @return array{rascunhos: list<array{id: int, descricao: string, valor: string, data_competencia: string}>, documentos: list<array{id: int, nome_original: string, status: string, data_emissao: string}>}
+     * @return array{rascunhos: list<array{id: int, descricao: string, valor: string, data_competencia: string, direcao: string, funcionario_id: int|null}>, documentos: list<array{id: int, nome_original: string, status: string, data_emissao: string}>}
      */
     public function executar(CarbonImmutable $competencia): array
     {
         $de = $competencia->startOfMonth()->toDateString();
         $ate = $competencia->endOfMonth()->toDateString();
 
-        $rascunhos = DB::table('lancamentos')
-            ->where('status', StatusLancamento::Rascunho->value)
-            ->whereBetween('data_competencia', [$de, $ate])
-            ->orderBy('id')
-            ->get(['id', 'descricao', 'valor', 'data_competencia']);
+        $rascunhos = DB::table('lancamentos as l')
+            ->join('tipos_lancamento as t', 't.id', '=', 'l.tipo_id')
+            ->where('l.status', StatusLancamento::Rascunho->value)
+            ->whereBetween('l.data_competencia', [$de, $ate])
+            ->orderBy('l.id')
+            ->selectRaw(<<<'SQL'
+                l.id,
+                l.descricao,
+                l.valor,
+                l.data_competencia,
+                t.direcao,
+                (SELECT r.funcionario_id FROM rateios r WHERE r.lancamento_id = l.id ORDER BY r.funcionario_id LIMIT 1) AS funcionario_id
+            SQL)
+            ->get();
 
         $documentos = DB::table('documentos')
             ->whereIn('status', array_map(fn (StatusDocumento $s): string => $s->value, self::DOCUMENTOS_PENDENTES))
@@ -61,6 +70,10 @@ final class ListarPendenciasDoMes
                 'descricao' => is_string($l->descricao) ? $l->descricao : '',
                 'valor' => is_string($l->valor) ? $l->valor : '',
                 'data_competencia' => is_string($l->data_competencia) ? $l->data_competencia : '',
+                'direcao' => is_string($l->direcao) ? $l->direcao : '',
+                'funcionario_id' => isset($l->funcionario_id) && is_numeric($l->funcionario_id)
+                    ? (int) $l->funcionario_id
+                    : null,
             ])->all()),
             'documentos' => array_values($documentos->map(fn (object $d): array => [
                 'id' => (int) (is_numeric($d->id) ? $d->id : 0),

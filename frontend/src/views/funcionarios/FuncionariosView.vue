@@ -23,9 +23,11 @@ import { listarFuncionarios } from '@/services/api/funcionarios'
 import { useAuthStore } from '@/stores/auth'
 import type { FiltrosFuncionarios, Funcionario } from '@/types/funcionario'
 import { formatarData } from '@/utils/formatar'
+import { rotaNovo, rotuloAdicionar } from '@/utils/rotasFuncionarioLancamento'
 
 const auth = useAuthStore()
 const podeEditar = computed(() => auth.temPapel('admin'))
+const podeLancar = computed(() => auth.temPapel('admin', 'revisor'))
 
 const { dados, carregando, erro, executar } = useApi(
   listarFuncionarios,
@@ -130,14 +132,32 @@ const colunas: ColunaTabela<Funcionario>[] = [
         }}</BaseBadge>
       </template>
       <template #cell-acoes="{ linha }">
-        <RouterLink
-          v-if="podeEditar"
-          :to="{ name: 'funcionario-editar', params: { id: linha.id } }"
-          class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
-          :aria-label="`Editar ${linha.nome}`"
-        >
-          Editar
-        </RouterLink>
+        <div class="flex flex-wrap justify-end gap-2">
+          <RouterLink
+            v-if="podeLancar"
+            :to="rotaNovo(linha.id, 'CUSTO')"
+            class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`${rotuloAdicionar('CUSTO')} de ${linha.nome}`"
+          >
+            {{ rotuloAdicionar('CUSTO') }}
+          </RouterLink>
+          <RouterLink
+            v-if="podeLancar"
+            :to="rotaNovo(linha.id, 'RETORNO')"
+            class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`${rotuloAdicionar('RETORNO')} de ${linha.nome}`"
+          >
+            {{ rotuloAdicionar('RETORNO') }}
+          </RouterLink>
+          <RouterLink
+            v-if="podeEditar"
+            :to="{ name: 'funcionario-editar', params: { id: linha.id } }"
+            class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`Editar ${linha.nome}`"
+          >
+            Editar
+          </RouterLink>
+        </div>
       </template>
     </BaseDataTable>
 

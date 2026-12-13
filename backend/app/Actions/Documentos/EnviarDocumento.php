@@ -9,6 +9,7 @@ use App\Enums\FormatoDocumento;
 use App\Exceptions\DocumentoDuplicadoException;
 use App\Jobs\NormalizarDocumento;
 use App\Models\Documento;
+use App\Models\Lancamento;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -22,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  * O QUE É: recebe UM arquivo enviado, confere formato e duplicidade, guarda no disco privado e
  *   enfileira a normalização.
  * POR QUE EXISTE: Spec 05 RN-01 a RN-05.
- * QUEM USA: DocumentoController::store.
+ * QUEM USA: DocumentoController::store (POST /documentos no cadastro; POST aninhado se o rascunho já existe).
  * CONCEITOS:
  *   - [Invariante I6] O SHA-256 do ORIGINAL é calculado ANTES de gravar o arquivo definitivo e de
  *     enfileirar qualquer Job. Duplicado → 409 com o id do original e nada novo no disco.
@@ -49,7 +50,7 @@ final class EnviarDocumento
 
     public function __construct(private readonly RegistrarAuditoria $auditoria) {}
 
-    public function executar(UploadedFile $arquivo, User $remetente): Documento
+    public function executar(UploadedFile $arquivo, User $remetente, ?Lancamento $lancamento = null): Documento
     {
         $caminhoTemporario = $arquivo->getRealPath();
         if ($caminhoTemporario === false) {
@@ -80,7 +81,7 @@ final class EnviarDocumento
         $caminho = "{$pasta}/{$uuid}.{$extensao}";
 
         try {
-            $documento = DB::transaction(function () use ($arquivo, $remetente, $formato, $sha256, $uuid, $mime, $caminho, $pasta, $extensao): Documento {
+            $documento = DB::transaction(function () use ($arquivo, $remetente, $lancamento, $formato, $sha256, $uuid, $mime, $caminho, $pasta, $extensao): Documento {
                 $documento = Documento::query()->create([
                     'uuid' => $uuid,
                     'formato' => $formato,
@@ -90,6 +91,7 @@ final class EnviarDocumento
                     'mime' => $mime,
                     'tamanho_bytes' => (int) $arquivo->getSize(),
                     'enviado_por' => $remetente->id,
+                    'lancamento_id' => $lancamento?->id,
                 ]);
 
                 // [Spec 05 RN-05] Disco `local` = storage/app/private: nunca acessível pela web.

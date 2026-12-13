@@ -9,13 +9,17 @@ declare(strict_types=1);
  * VEJA TAMBÉM: TransicoesDeStatusTest.php (aprovar, rejeitar, desaprovar, ajustar).
  */
 
+use App\Enums\FormatoDocumento;
 use App\Enums\OrigemLancamento;
 use App\Enums\PapelUsuario;
 use App\Enums\StatusLancamento;
+use App\Models\Documento;
 use App\Models\Funcionario;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 function payloadLancamento(array $sobrescrever = []): array
 {
@@ -238,4 +242,27 @@ it('RN-16: filtra por status, direção, funcionário, período e texto, do mais
 
 it('Spec 01 RN-05: consulta não cria lançamento (403), mesmo com corpo vazio', function (): void {
     entrarComo(PapelUsuario::Consulta)->postJson('/api/v1/lancamentos', [])->assertForbidden();
+});
+
+it('ADR 11: documento_ids no criar liga o comprovante enviado no cadastro', function (): void {
+    $revisor = User::factory()->revisor()->create();
+    entrarComo($revisor);
+    $documento = Documento::query()->create([
+        'uuid' => (string) Str::uuid(),
+        'formato' => FormatoDocumento::NfeXml,
+        'nome_original' => 'nota.xml',
+        'sha256' => hash('sha256', (string) Str::uuid()),
+        'storage_path' => 'documentos/x.xml',
+        'mime' => 'text/xml',
+        'tamanho_bytes' => 10,
+        'enviado_por' => $revisor->id,
+    ]);
+
+    $id = entrarComo($revisor)
+        ->postJson('/api/v1/lancamentos', payloadLancamento(['documento_ids' => [$documento->id]]))
+        ->assertCreated()
+        ->json('data.id');
+
+    expect($documento->refresh()->lancamento_id)->toBe($id)
+        ->and(Lancamento::query()->findOrFail($id)->origem)->toBe(OrigemLancamento::Form);
 });

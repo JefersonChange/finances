@@ -16,16 +16,23 @@ import { cliente } from './cliente'
 export async function enviarDocumento(
   arquivo: File,
   aoProgredir?: (percentual: number) => void,
+  lancamentoId?: number | null,
 ): Promise<Documento> {
   const corpo = new FormData()
   corpo.append('arquivo', arquivo)
-  const { data } = await cliente.post<RespostaResource<Documento>>('/documentos', corpo, {
-    onUploadProgress: (evento) => {
-      if (aoProgredir && evento.total) {
-        aoProgredir(Math.round((evento.loaded * 100) / evento.total))
-      }
+  const url =
+    lancamentoId != null ? `/lancamentos/${lancamentoId}/documentos` : '/documentos'
+  const { data } = await cliente.post<RespostaResource<Documento>>(
+    url,
+    corpo,
+    {
+      onUploadProgress: (evento) => {
+        if (aoProgredir && evento.total) {
+          aoProgredir(Math.round((evento.loaded * 100) / evento.total))
+        }
+      },
     },
-  })
+  )
   return data.data
 }
 
@@ -97,12 +104,25 @@ export async function salvarRevisao(
 export async function aprovarRevisao(
   id: number,
   dados: DadosAprovacaoApi,
-): Promise<{ documento: Documento; lancamentos: number[] }> {
-  const { data } = await cliente.post<{ documento: Documento; lancamentos: number[] }>(
+): Promise<{ documento: Documento }> {
+  const { data } = await cliente.post<{ documento: Documento }>(
     `/documentos/${id}/revisao/aprovar`,
     dados,
   )
   return data
+}
+
+export async function copiarCamposParaLancamento(
+  id: number,
+  version: number,
+  campos: Array<'valor_total' | 'data_emissao'>,
+  valores: { valor_total?: string | null; data_emissao?: string | null },
+): Promise<void> {
+  await cliente.post(`/documentos/${id}/revisao/copiar-para-lancamento`, {
+    version,
+    campos,
+    valores,
+  })
 }
 
 export async function rejeitarRevisao(

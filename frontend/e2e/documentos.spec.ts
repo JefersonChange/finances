@@ -1,13 +1,14 @@
 /**
- * O QUE É: E2E da F3: XML de NF-e enviado → fila → revisão lado a lado → aprovado; duplicata
- *   barrada; 409 quando outra aba alterou o documento.
- * POR QUE EXISTE: critério de aceite da F3 (PROMPT seção 14, Specs 05 e 08).
+ * O QUE É: E2E da F3: comprovante primeiro → extração preenche o form → tipo + salvar;
+ *   fila → conferir anexo; duplicata barrada; 409 quando outra aba alterou o documento.
+ * POR QUE EXISTE: critério de aceite da F3 (PROMPT seção 14, Specs 05 e 08, ADR 11).
  * CONCEITOS:
  *   - O banco de desenvolvimento é compartilhado entre execuções: cada teste gera uma NF-e
  *     FICTÍCIA nova (chave de acesso com DV válido e número aleatório), senão o I6 a barraria.
  *   - O worker da fila (Horizon) processa de verdade: o teste espera o status mudar na tela.
+ *   - Conferir o anexo não aprova o lançamento (continua rascunho).
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { entrarComo, sufixo } from './apoio'
 
 const CNPJ_FICTICIO = '31287465000107'
@@ -43,9 +44,20 @@ function nfeFicticia(id: string): { xml: string; chave: string } {
   return { xml, chave }
 }
 
-async function enviarXml(page: Page, nome: string, xml: string) {
-  await page.getByRole('link', { name: 'Enviar documentos' }).click()
-  await expect(page.getByRole('heading', { name: 'Enviar documentos' })).toBeVisible()
+async function abrirNovoCusto(page: Page, funcionario = 'Ana Exemplo') {
+  await page.getByRole('link', { name: 'Funcionários' }).click()
+  await page.getByRole('link', { name: `Adicionar custo de ${funcionario}` }).click()
+  await expect(page.getByRole('heading', { name: 'Novo custo' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Tipo de custo', exact: true }).selectOption({ index: 1 })
+  await expect(page.getByRole('heading', { name: 'Comprovantes' })).toBeVisible()
+}
+
+async function salvarRascunho(page: Page) {
+  await page.getByRole('button', { name: 'Salvar rascunho' }).click()
+  await expect(page.getByText('Rascunho salvo.')).toBeVisible()
+}
+
+async function anexarXml(page: Page, nome: string, xml: string) {
   await page.getByTestId('seletor-arquivos').setInputFiles({
     name: nome,
     mimeType: 'text/xml',
@@ -53,46 +65,50 @@ async function enviarXml(page: Page, nome: string, xml: string) {
   })
 }
 
-test('XML de NF-e: envio → fila → revisão → aprovado; reenvio é barrado', async ({ page }) => {
+/** Extração suja o formulário; o guard de “alterações não salvas” precisa ser aceito. */
+async function abrirRevisaoDoAnexo(page: Page, linha: Locator) {
+  page.once('dialog', (d) => void d.accept())
+  await linha.getByRole('link', { name: 'Revisar' }).click()
+  await expect(page.getByRole('heading', { name: 'Revisão do documento' })).toBeVisible()
+}
+
+test('XML de NF-e: rascunho → anexo → conferência; lançamento segue rascunho; reenvio é barrado', async ({
+  page,
+}) => {
   const id = sufixo()
   const { xml } = nfeFicticia(id)
   await entrarComo(page, 'revisor')
 
-  await enviarXml(page, `nota-${id}.xml`, xml)
+  await abrirNovoCusto(page)
+  await anexarXml(page, `nota-${id}.xml`, xml)
   const linha = page.getByRole('listitem').filter({ hasText: `nota-${id}.xml` })
-  await expect(linha.getByText('Aguardando revisão')).toBeVisible({ timeout: 30_000 })
+  await expect(linha.getByText('Aguardando revisão').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('textbox', { name: 'Valor', exact: true })).toHaveValue(/50,00/)
+  await expect(page.getByRole('textbox', { name: 'Descrição', exact: true })).not.toHaveValue('')
+  await salvarRascunho(page)
 
-  // Fila: o documento aparece com a ação "Revisar".
-  await page.getByRole('link', { name: 'Ir para a fila de documentos' }).click()
-  await page.getByRole('link', { name: `Revisar nota-${id}.xml` }).click()
-
-  // Revisão: campos vindos do XML, com fonte e confiança em texto.
-  await expect(page.getByRole('heading', { name: 'Revisão do documento' })).toBeVisible()
+  await abrirRevisaoDoAnexo(page, linha)
+  await expect(page.getByText('só leitura nesta tela')).toBeVisible()
   await expect(page.getByLabel('Valor total (R$)')).toHaveValue('50,00')
   await expect(page.getByLabel('CNPJ do emitente')).toHaveValue(CNPJ_FICTICIO)
   await expect(page.getByText('confiança alta').first()).toBeVisible()
   await expect(page.getByText('não tem imagem para mostrar')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Tipo', exact: true })).toHaveCount(0)
 
-  // Um lançamento para a nota inteira, com rateio 100% para um funcionário.
-  await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption({ index: 1 })
-  await page.getByRole('button', { name: 'Adicionar funcionário' }).click()
-  await page.getByLabel('Funcionário da linha 1').selectOption({ index: 1 })
-  await page.getByLabel('Percentual da linha 1').fill('100')
-  await expect(page.getByText('Soma dos lançamentos:')).toContainText('50,00')
-
-  await page.getByRole('button', { name: 'Aprovar' }).click()
-  await expect(page.getByText('Documento aprovado: 1 lançamento criado.')).toBeVisible()
+  await page.getByRole('button', { name: 'Conferir anexo' }).click()
+  await expect(page.getByText('Comprovante conferido. O lançamento continua rascunho')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Documentos' })).toBeVisible()
 
-  // O lançamento existe, aprovado, com a descrição sugerida a partir da nota.
-  await page.getByRole('link', { name: 'Lançamentos', exact: true }).click()
+  await page.getByRole('link', { name: 'Funcionários' }).click()
+  await page.getByRole('link', { name: 'Ana Exemplo', exact: true }).click()
+  await page.getByRole('link', { name: 'Custos' }).click()
   await page.getByLabel('Buscar na descrição').fill(`Ficticia ${id}`)
   const lancamento = page.getByRole('row', { name: new RegExp(`Papelaria Ficticia ${id}`) })
-  await expect(lancamento.getByText('Aprovado')).toBeVisible()
-  await expect(lancamento.getByText('Documento')).toBeVisible()
+  await expect(lancamento.getByText('Rascunho')).toBeVisible()
+  await expect(lancamento.getByText('Formulário')).toBeVisible()
 
-  // I6: o mesmo arquivo de novo é barrado, com link para o original.
-  await enviarXml(page, `de-novo-${id}.xml`, xml)
+  await page.getByRole('link', { name: new RegExp(`Editar Papelaria Ficticia ${id}`) }).click()
+  await anexarXml(page, `de-novo-${id}.xml`, xml)
   await expect(page.getByText('Este arquivo já foi enviado.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ver o documento já enviado' })).toBeVisible()
 })
@@ -104,10 +120,11 @@ test('409: outra aba salvou o rascunho → aviso, recarregar e restaurar o que f
   const { xml } = nfeFicticia(`${id}b`)
   const aba1 = await (await browser.newContext()).newPage()
   await entrarComo(aba1, 'revisor')
-  await enviarXml(aba1, `conflito-${id}.xml`, xml)
+  await abrirNovoCusto(aba1)
+  await anexarXml(aba1, `conflito-${id}.xml`, xml)
   const linha = aba1.getByRole('listitem').filter({ hasText: `conflito-${id}.xml` })
-  await expect(linha.getByText('Aguardando revisão')).toBeVisible({ timeout: 30_000 })
-  await linha.getByRole('link', { name: 'Revisar' }).click()
+  await expect(linha.getByText('Aguardando revisão').first()).toBeVisible({ timeout: 30_000 })
+  await abrirRevisaoDoAnexo(aba1, linha)
   await expect(aba1.getByLabel('Valor total (R$)')).toHaveValue('50,00')
   const url = aba1.url()
 
@@ -159,7 +176,7 @@ test('PDF com texto: página desenhada no visualizador e destaque do campo em fo
   const id = sufixo()
   const { chave } = nfeFicticia(`${id}c`)
   await entrarComo(page, 'revisor')
-  await page.getByRole('link', { name: 'Enviar documentos' }).click()
+  await abrirNovoCusto(page)
   await page.getByTestId('seletor-arquivos').setInputFiles({
     name: `danfe-${id}.pdf`,
     mimeType: 'application/pdf',
@@ -172,8 +189,8 @@ test('PDF com texto: página desenhada no visualizador e destaque do campo em fo
     ]),
   })
   const linha = page.getByRole('listitem').filter({ hasText: `danfe-${id}.pdf` })
-  await expect(linha.getByText('Aguardando revisão')).toBeVisible({ timeout: 30_000 })
-  await linha.getByRole('link', { name: 'Revisar' }).click()
+  await expect(linha.getByText('Aguardando revisão').first()).toBeVisible({ timeout: 30_000 })
+  await abrirRevisaoDoAnexo(page, linha)
 
   await expect(page.getByLabel('Valor total (R$)')).toHaveValue('42,50')
   await expect(page.getByText('Texto do PDF').first()).toBeVisible()

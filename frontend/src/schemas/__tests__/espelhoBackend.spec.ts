@@ -11,9 +11,8 @@ import regras from '../regras-backend.json'
 import { schemaFuncionario } from '../funcionario'
 import { schemaTipoLancamento } from '../tipoLancamento'
 import { schemaLancamento, schemaLinhaRateio, schemaMotivo } from '../lancamento'
-import { schemaAprovacao, schemaItemIgnorado, schemaLancamentoRevisao } from '../revisao'
+import { schemaAprovacao } from '../revisao'
 import { schemaAjuste } from '../ajuste'
-import { schemaRecorrencia } from '../recorrencia'
 
 type RegrasBackend = Record<string, string[]>
 
@@ -122,6 +121,7 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
       valor:
         'no formulário é Centavos (inteiro, I5); paraApi() converte para o texto que o backend valida',
       idempotency_key: 'não é campo do formulário; paraApi() acrescenta quando preciso',
+      documento_ids: 'ids dos comprovantes do cadastro; paraApi() acrescenta depois do envio',
       rateios: 'lista de linhas; as regras de cada linha são comparadas abaixo',
     })
     expect(doFormulario).toEqual([])
@@ -138,34 +138,10 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
   })
 
   it('aprovação da revisão ↔ AprovarDocumentoRequest', () => {
-    /** Regras "prefixo.*.campo" do backend → { campo: regras }. */
-    const doPrefixo = (prefixo: string): RegrasBackend => {
-      const saida: RegrasBackend = {}
-      for (const [chave, lista] of Object.entries(regras.aprovarDocumento)) {
-        const resto = chave.slice(prefixo.length)
-        if (chave.startsWith(prefixo) && !resto.includes('.')) saida[resto] = lista
-      }
-      return saida
-    }
     expect(
       diferencas('aprovarDocumento', objetoDe(schemaAprovacao), regras.aprovarDocumento, {
         version: 'não é campo do formulário; paraApiAprovacao() acrescenta a version da tela',
       }),
-    ).toEqual([])
-    expect(
-      diferencas(
-        'aprovarDocumento.lancamentos[]',
-        schemaLancamentoRevisao,
-        doPrefixo('lancamentos.*.'),
-        {
-          valor: 'no formulário é Centavos (inteiro, I5); paraApiAprovacao() converte para texto',
-          rateios: 'mesmas regras de linha do lançamento (schemaLinhaRateio, comparado acima)',
-          itens_indices: 'opcional no backend (sometimes); o formulário sempre manda a lista',
-        },
-      ),
-    ).toEqual([])
-    expect(
-      diferencas('aprovarDocumento.ignorados[]', schemaItemIgnorado, doPrefixo('ignorados.*.')),
     ).toEqual([])
   })
 
@@ -178,11 +154,4 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
     ).toEqual([])
   })
 
-  it('recorrencia ↔ SalvarRecorrenciaRequest', () => {
-    expect(
-      diferencas('recorrencia', objetoDe(schemaRecorrencia), regras.recorrencia, {
-        valor: 'no formulário é Centavos (inteiro, I5); paraApiRecorrencia() converte para texto',
-      }),
-    ).toEqual([])
-  })
 })

@@ -129,7 +129,7 @@ function opcoesDaLinha(linha: LinhaRateioForm): OpcaoSelect<number>[] {
       <li
         v-for="(linha, indice) in linhas"
         :key="indice"
-        class="grid grid-cols-[1fr_8rem_8rem_auto] items-start gap-2"
+        class="grid grid-cols-[minmax(0,1fr)_6rem_6rem_auto] items-start gap-2"
       >
         <BaseSelect
           :model-value="linha.funcionario_id"

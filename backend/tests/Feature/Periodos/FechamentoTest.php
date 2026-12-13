@@ -81,11 +81,14 @@ it('RN-12: rascunho com competência no mês → 409 com o rascunho listado', fu
 it('RN-12: documento aguardando revisão com emissão no mês bloqueia; emissão em outro mês não', function (): void {
     $usuario = User::factory()->create();
     $documento = function (string $emissao, string $sha) use ($usuario): int {
+        $lancamento = Lancamento::factory()->create(['criado_por' => $usuario->id]);
+
         return DB::table('documentos')->insertGetId([
             'uuid' => (string) Str::uuid(),
             'formato' => 'NFE_XML', 'nome_original' => 'nota.xml', 'sha256' => str_repeat($sha, 64),
             'storage_path' => 'documentos/x.xml', 'mime' => 'application/xml', 'tamanho_bytes' => 10,
             'status' => 'AGUARDANDO_REVISAO', 'enviado_por' => $usuario->id,
+            'lancamento_id' => $lancamento->id,
             'extracao' => json_encode(['campos' => ['data_emissao' => ['valor' => $emissao, 'fonte' => 'NfeXmlExtractor']]]),
             'created_at' => now(), 'updated_at' => now(),
         ]);

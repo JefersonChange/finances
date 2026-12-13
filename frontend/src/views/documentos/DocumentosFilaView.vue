@@ -1,8 +1,8 @@
 <!--
   O QUE É: fila de documentos: status de cada um em tempo real, quem está revisando e as ações
     "Revisar" e "Reprocessar".
-  POR QUE EXISTE: [Spec 05 seção 8] acompanhar o andamento depois do envio e escolher o próximo a
-    revisar.
+  POR QUE EXISTE: [Spec 05 seção 8] acompanhar a extração dos anexos e escolher o próximo a conferir.
+    O envio fica no rascunho do lançamento ([ADR 11]).
   QUEM USA: rota /documentos (todos os papéis; `consulta` vê o status, sem ações, Q05.4).
   CONCEITOS:
     - [Vue] useExtractionStatus: polling de 3 s só dos documentos não finais; para com a aba oculta.
@@ -117,9 +117,9 @@ const colunas = computed<ColunaTabela<Documento>[]>(() => [
       <h1 class="text-2xl font-semibold text-slate-900">Documentos</h1>
       <RouterLink
         v-if="opera"
-        :to="{ name: 'documentos-enviar' }"
+        :to="{ name: 'funcionarios' }"
         class="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-        >Enviar documentos</RouterLink
+        >Novo lançamento (no funcionário)</RouterLink
       >
     </div>
 

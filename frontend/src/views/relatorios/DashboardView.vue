@@ -141,7 +141,7 @@ const taxaGeral = computed(() => {
       >
         <template #rodape>
           <RouterLink
-            :to="{ name: 'lancamentos', query: { status: 'RASCUNHO' } }"
+            :to="{ name: 'funcionarios' }"
             class="mt-2 inline-block text-sm text-blue-700 underline"
             >Ver rascunhos</RouterLink
           >
