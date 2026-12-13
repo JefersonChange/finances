@@ -16,7 +16,7 @@ As regras I1 a I10 estão na seção 3 do `PROMPT.md`. As mais fáceis de violar
 - **Dinheiro nunca é `float`**: `NUMERIC(14,2)` no banco, `brick/money` ou centavos inteiros no PHP, centavos inteiros no TypeScript.
 - **Números exibidos ou respondidos vêm de SQL**, nunca de texto gerado pelo modelo.
 - **Mês fechado não muda**: correção vira lançamento `AJUSTE`.
-- **Rateio soma 100.**
+- **Todo lançamento pertence a exatamente um item** (I3; o rateio saiu, ADR 12. Até a fase FI o código ainda tem rateio somando 100: não o enfraqueça antes da migração).
 - Nunca enfraqueça uma constraint, Policy ou teste para fazer algo passar. Se uma invariante atrapalhar, pare e explique.
  
 ## Arquitetura (onde cada coisa vai)
@@ -41,7 +41,7 @@ As regras I1 a I10 estão na seção 3 do `PROMPT.md`. As mais fáceis de violar
 - Cabeçalho em todo arquivo relevante: O QUE É / POR QUE EXISTE / QUEM USA / CONCEITOS / VEJA TAMBÉM.
 - Comentários explicam o **porquê**, não o óbvio.
 - Marcadores pesquisáveis: `[Vue]`, `[Laravel]`, `[Decisão]` (com link para o ADR) e `[Invariante In]`.
-- Termos de negócio em português sem acento (`Funcionario`, `Lancamento`, `aprovar()`); termos do framework como o framework define.
+- Termos de negócio em português sem acento (`Item`, `Lancamento`, `aprovar()`); termos do framework como o framework define.
 - Mudou o comportamento? Atualize na mesma alteração o comentário, o README da pasta e o ADR afetado. Comentário desatualizado conta como bug.
 - Decisão técnica nova e não trivial ganha um ADR em `docs/adr/` (Contexto → Decisão → Alternativas → Consequências).
 - O público da documentação é um **desenvolvedor iniciante**: prefira clareza a concisão.
@@ -57,7 +57,7 @@ As regras I1 a I10 estão na seção 3 do `PROMPT.md`. As mais fáceis de violar
 - Todo texto que sai pelo MCP ou vai para log passa pelo `PiiMasker`.
 - Nunca use documentos, CPFs, CNPJs ou nomes reais em fixtures, seeders, testes ou exemplos. Gere CPF/CNPJ fictícios com DV válido.
 - Nunca commite `.env`, arquivos de `storage/app/`, anexos enviados ou modelos baixados do Ollama.
-- Não registre conteúdo de documentos nem valores de salário em logs de depuração.
+- Não registre conteúdo de documentos nem valores financeiros em logs de depuração.
  
 ## Testes
 - Toda Action nova tem teste. Toda invariante tocada tem teste que prova que ela continua valendo.

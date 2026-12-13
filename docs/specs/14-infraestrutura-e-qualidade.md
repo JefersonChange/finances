@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Em revisão |
 | Fase | F0 (base); cada fase acrescenta o que precisa |
 | Depende de | Spec 00 |
 | ADRs relacionados | ADR 2 (modelo em CPU), ADR 8 |
@@ -33,7 +33,7 @@ Desenvolvedor local e o CI.
 - **RN-10:** Regra estática contra `float` em dinheiro: teste de arquitetura do Pest (`arch()`) proíbe `float` em `app/Actions`, `app/Reports`, `app/Data` e Models com dinheiro.
 
 **Dependências novas** (exigência do CLAUDE.md: qual, por quê, alternativa descartada)
-- **RN-11:** Backend: `laravel/sanctum` (auth SPA; alternativa: Passport, pesado para SPA), `laravel/horizon` (painel e supervisores por fila; alternativa: `queue:work` puro, sem visão da fila), `laravel/mcp` (decisão do PROMPT), ~~`laravel/passport`~~ (fora da v1 pela Q12.4: o MCP é local com token fixo; volta se o MCP for hospedado, Spec 12 seção 13), `brick/money` (dinheiro sem float; alternativa: centavos inteiros à mão, mais propenso a erro em divisão de rateio), `spatie/laravel-activitylog` (auditoria; alternativa: tabela própria), `intervention/image` v3 com driver Imagick (normalização; alternativa: Imagick direto, API mais verbosa), `pestphp/pest`, `larastan/larastan`, `laravel/pint` (dev).
+- **RN-11:** Backend: `laravel/sanctum` (auth SPA; alternativa: Passport, pesado para SPA), `laravel/horizon` (painel e supervisores por fila; alternativa: `queue:work` puro, sem visão da fila), `laravel/mcp` (decisão do PROMPT), ~~`laravel/passport`~~ (fora da v1 pela Q12.4: o MCP é local com token fixo; volta se o MCP for hospedado, Spec 12 seção 13), `brick/money` (dinheiro sem float; alternativa: centavos inteiros à mão, mais propenso a erro em divisões e somas), `spatie/laravel-activitylog` (auditoria; alternativa: tabela própria), `intervention/image` v3 com driver Imagick (normalização; alternativa: Imagick direto, API mais verbosa), `pestphp/pest`, `larastan/larastan`, `laravel/pint` (dev).
 - **RN-12:** Frontend: as da Spec 13 RN-01.
 
 ## 5. Invariantes envolvidas
@@ -58,7 +58,7 @@ Painel do Horizon (só admin, via gate).
 
 ## 10. Critérios de aceite
 - **RN-03:** Dada uma máquina limpa só com Docker e make, quando roda `make setup`, então todos os serviços sobem saudáveis, o login funciona e o modelo está baixado.
-- **RN-08:** Dado um banco com um rateio inserido à força somando 90, quando roda `invariantes:verificar`, então exit 1 e a linha I3 mostra FALHOU.
+- **RN-08:** Dado um banco com um lançamento `APROVADO` sem `aprovado_por` inserido à força (com o `CHECK` desligado só no teste), quando roda `invariantes:verificar`, então exit 1 e a linha I1 mostra FALHOU.
 - **RN-09:** Dado um push, então o CI roda os jobs e fica verde.
 - **RN-10:** Dada uma propriedade `float $valor` numa Action, então o teste de arquitetura falha.
 
@@ -83,3 +83,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F0: implementados compose, Dockerfile, `make setup`, Pint, Larastan (max), Pest, CI. Ajustes: PHP 8.5, porta do Ollama 11435, E2E em container. `invariantes:verificar` fica para a F1 | Implementação da F0 |
 | 2026-12-13 | F1: `invariantes:verificar` implementado (I1, I3, I4, I5; I6 e I7 listadas para F3/F5) e ligado ao `make check` e ao CI; `brick/money` e `spatie/laravel-activitylog` instalados; RN-10 com teste que lê os tokens do PHP (o `arch()` do Pest não enxerga tipos) | Implementação da F1 |
 | 2026-12-13 | Q12.4: sem `laravel/passport` na v1; porta da API publicada só em 127.0.0.1 a partir da F6 (Spec 12 RN-03a) | Resposta do usuário |
+| 2026-12-13 | Exemplo do `invariantes:verificar` sem rateio (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |

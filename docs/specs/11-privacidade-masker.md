@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Em revisão |
 | Fase | F6 (masker completo); F1 já usa a interface nos logs com implementação básica |
 | Depende de | Spec 06 (`ValidacoesFiscais`) |
 | ADRs relacionados | ADR 3 (masker em PHP em vez do Presidio) |
@@ -24,7 +24,7 @@ Não se aplica (componente interno).
 - **RN-04:** Formato da máscara: `[CPF]` e `[CNPJ]` (Q11.1).
 - **RN-05:** CNPJ alfanumérico: aceito em maiúsculas; minúsculas também são detectadas e mascaradas.
 - **RN-06:** Aplicação obrigatória: (a) toda saída das tools MCP (no fim do `handle`, sobre o JSON serializado); (b) logs, via processor do Monolog registrado em todos os canais; (c) `mcp_lacunas.pergunta`; (d) `properties` da auditoria.
-- **RN-07:** [Decisão] O masker **não detecta nomes de pessoas em geral** em texto livre. Motivo: detectar nomes quaisquer exige um modelo de NER (o Presidio), que é pesado e erra muito em português. O risco fica menor porque: (1) o MCP devolve só campos escolhidos (`Mcp*Resource`), sem texto de documentos; (2) nas saídas MCP os funcionários aparecem só pelo **primeiro nome + id** (Spec 12 RN-13); (3) os nomes **completos dos funcionários cadastrados** que aparecerem em texto livre do MCP (ex.: `descricao`) são trocados pelo nome de exibição (Spec 12 RN-14). Ver ADR 3.
+- **RN-07:** [Decisão] O masker **não detecta nomes de pessoas em geral** em texto livre. Motivo: detectar nomes quaisquer exige um modelo de NER (o Presidio), que é pesado e erra muito em português. O risco fica menor porque: (1) o MCP devolve só campos escolhidos (`Mcp*Resource`), sem texto de documentos; (2) desde o [ADR 12](../adr/0012-controle-financeiro-por-item.md) o sistema não cadastra pessoas: os itens são coisas (cartão, curso, carro) e não têm CPF; (3) a tela de item pede para evitar dados pessoais no nome (Spec 02 RN-07). Limitação aceita: um nome de pessoa digitado em `descricao`, `observacao` ou no nome do item não é detectado. Ver ADR 3.
 - **RN-08:** Minimização na origem: `Mcp*Resource` nunca inclui `cpf`, endereço, dados bancários, `texto_extraido` nem `observacao`.
 - **RN-09:** Desempenho: mascarar 100 KB de texto em menos de 50 ms (uma regex por tipo, compilada uma vez).
 
@@ -59,7 +59,7 @@ Nenhuma.
 ## 12. Perguntas em aberto
 Nenhuma. Decisões tomadas:
 - **Q11.1:** `[CPF]`/`[CNPJ]` nas saídas MCP e nos logs; a máscara parcial fica só na tela, para quem não é admin.
-- **Q11.2:** **pseudônimos no MCP**: só o primeiro nome + id + cargo (Spec 12 RN-13/RN-14). **Isso muda o PROMPT**, seção 9 (`listar_funcionarios` devolve "nome").
+- **Q11.2:** ~~pseudônimos no MCP~~ sem efeito desde o ADR 12: não há mais funcionários, e o item sai pelo nome (Spec 12).
 
 ## 13. Histórico
 | Data | Mudança | Motivo |
@@ -67,3 +67,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q11.1 decidida; Q11.2: pseudônimos no MCP, RN-07 reescrita | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | RN-07 e Q11.2 revistas: sem funcionários, sem pseudônimos (ADR 12). O masker continua igual: CPF/CNPJ aparecem em comprovantes e textos livres | Pedido do usuário (mudança de escopo) |

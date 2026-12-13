@@ -67,7 +67,7 @@ As mais fáceis de violar sem perceber:
 - **Dinheiro nunca é `float`.** Utilize `NUMERIC(14,2)` no banco, `brick/money` ou centavos inteiros no PHP e centavos inteiros no TypeScript.
 - **Números exibidos ou respondidos vêm de SQL**, nunca de texto gerado pelo modelo.
 - **Mês fechado não muda.** Qualquer correção deve gerar um lançamento `AJUSTE`.
-- **Rateio soma 100.**
+- **Todo lançamento pertence a exatamente um item** (I3; o rateio saiu, ADR 12. Até a fase FI o código ainda tem rateio somando 100: não o enfraqueça antes da migração).
 - Nunca enfraqueça uma constraint, Policy ou teste para fazer algo passar.
 
 Se uma invariante impedir a implementação solicitada, pare, explique o conflito e aguarde orientação. Nunca contorne uma invariante para concluir uma tarefa.
@@ -115,7 +115,7 @@ Se uma invariante impedir a implementação solicitada, pare, explique o conflit
   - `[Laravel]`
   - `[Decisão]` (com link para o ADR correspondente)
   - `[Invariante In]`
-- Termos de negócio devem ser escritos em português sem acento (`Funcionario`, `Lancamento`, `aprovar()`).
+- Termos de negócio devem ser escritos em português sem acento (`Item`, `Lancamento`, `aprovar()`).
 - Termos de frameworks devem seguir a nomenclatura oficial do respectivo framework.
 - Quando o comportamento mudar, atualize na mesma alteração:
   - O comentário correspondente.
@@ -152,7 +152,7 @@ Se uma invariante impedir a implementação solicitada, pare, explique o conflit
   - Arquivos de `storage/app/`.
   - Anexos enviados.
   - Modelos baixados do Ollama.
-- Não registre conteúdo de documentos nem valores de salário em logs de depuração.
+- Não registre conteúdo de documentos nem valores financeiros em logs de depuração.
 
 ## 11. Testes
 

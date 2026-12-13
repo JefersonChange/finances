@@ -1,4 +1,4 @@
-# Prompt: Sistema de Investimento e Retorno por Funcionário
+# Prompt: Controle Financeiro por Item (pessoa física ou jurídica)
 
 > Cole este arquivo inteiro no seu assistente de código (ou salve na raiz do repositório como `PROMPT.md` e peça para ele segui-lo).
 > Ele foi escrito para ser executado **por fases**. Ao fim de cada fase o assistente deve parar, mostrar o que fez e esperar sua confirmação.
@@ -31,14 +31,14 @@ docs/specs/
 ├── _TEMPLATE.md                      # modelo que toda spec segue
 ├── 00-visao-geral.md
 ├── 01-autenticacao-e-papeis.md
-├── 02-funcionarios.md
+├── 02-itens.md                       # antes: 02-funcionarios.md (ADR 12)
 ├── 03-tipos-de-lancamento.md
-├── 04-lancamentos-e-rateio.md
+├── 04-lancamentos.md                 # antes: 04-lancamentos-e-rateio.md
 ├── 05-documentos-upload-e-normalizacao.md
 ├── 06-extracao-deterministica.md      # NF-e XML, QR Code NFC-e, texto de PDF
 ├── 07-extracao-modelo-local.md        # Ollama, JSON Schema, confiança, benchmark
 ├── 08-revisao-lado-a-lado.md
-├── 09-recorrencias.md
+├── 09-recorrencias.md                # Removida (só o registro)
 ├── 10-relatorios-e-fechamento.md
 ├── 11-privacidade-masker.md
 ├── 12-servidor-mcp.md
@@ -109,7 +109,7 @@ Data, mudança e motivo.
 1. **Ninguém implementa spec que não está `Aprovada`.** Quem aprova é o usuário, explicitamente.
 2. O assistente escreve as specs, mostra o índice (`SPECS.md`) e as **perguntas em aberto** de todas elas juntas, e espera as respostas.
 3. Cada fase da seção 14 lista as specs que implementa. A fase só começa quando todas essas specs estão `Aprovada`.
-4. **Rastreabilidade no código:** classes, componentes e testes que implementam uma regra referenciam a spec com o marcador `[Spec NN RN-XX]`. O nome de cada teste cita a regra que prova (por exemplo, `it('RN-03: rateio precisa somar 100')`).
+4. **Rastreabilidade no código:** classes, componentes e testes que implementam uma regra referenciam a spec com o marcador `[Spec NN RN-XX]`. O nome de cada teste cita a regra que prova (por exemplo, `it('RN-07: lançamento sem item é recusado')`).
 5. **Mudança de requisito começa pela spec.** Primeiro se altera a spec (com entrada no Histórico) e se aprova a mudança, depois o código. Código que diverge da spec é bug.
 6. Ao terminar a implementação, a spec passa para `Implementada` e o índice é atualizado.
 7. As specs são escritas para um **desenvolvedor iniciante** entender: termos do glossário com link, exemplos concretos, nada de "óbvio".
@@ -118,13 +118,15 @@ Data, mudança e motivo.
 
 ## 1. Problema que o sistema resolve
 
-Hoje, saber **quanto cada funcionário custa e quanto ele traz de retorno** exige juntar comprovantes soltos (cupom fiscal, NF-e, NFS-e, papel escrito à mão), digitar tudo à mão e montar planilhas. Isso é lento, gera erros de digitação e não permite fazer perguntas sobre os dados.
+Hoje, saber **quanto cada coisa custa e quanto ela traz de retorno** (um cartão de crédito, um curso de inglês, um carro, um contrato de cliente) exige juntar comprovantes soltos (cupom fiscal, NF-e, NFS-e, fatura, papel escrito à mão), digitar tudo à mão e montar planilhas. Isso é lento, gera erros de digitação e não permite fazer perguntas sobre os dados.
+
+O sistema é um **controle financeiro por item**, para **pessoa física** (finanças da casa) ou **pessoa jurídica** (finanças de uma empresa). Uma instalação é o controle de uma pessoa ou de uma empresa ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)).
 
 O sistema:
-- cadastra funcionários e os **tipos** de custo e de retorno que o usuário quer acompanhar (o usuário define os tipos **e os escolhe no cadastro do lançamento**; o sistema e o modelo não sugerem categorias);
-- no cadastro de custo ou retorno de um funcionário, o **tipo é o primeiro passo**; depois o comprovante; a extração preenche valor, data e descrição e o arquivo fica visível ao lado;
+- cadastra os **itens** que a pessoa quer controlar (qualquer coisa com gastos e/ou retornos) e os **tipos** de custo e de retorno que o usuário quer acompanhar (o usuário define os tipos **e os escolhe no cadastro do lançamento**; o sistema e o modelo não sugerem categorias);
+- no cadastro de custo ou retorno de um item, o **tipo é o primeiro passo**; depois o comprovante; a extração preenche valor, data e descrição e o arquivo fica visível ao lado;
 - mostra o **anexo lado a lado com os dados fiscais extraídos**, para um humano conferir o comprovante; aprovar o lançamento é outro passo;
-- gera **relatórios mensais de investimento e retorno por funcionário** (ROI);
+- gera **relatórios mensais de investimento e retorno por item** (ROI);
 - expõe um **servidor MCP** para que um modelo externo (de um cliente MCP) faça perguntas e crie rascunhos sem preencher formulários.
 
 ### Fluxo resumido
@@ -132,7 +134,7 @@ O sistema:
 ```
 Entradas                         Proposta              Humano no loop              Saídas
 ─────────                        ────────              ──────────────              ──────
-Tipo (custo ou retorno) ─► Comprovante ─► Extração ─► Formulário ─┐
+Item ─► Tipo (custo ou retorno) ─► Comprovante ─► Extração ─► Formulário ─┐
 Pedido via MCP ─► Mascaramento ────────────────────────────────┼─► RASCUNHO ─► Aprova ─► Relatórios (SQL)
                                                                ┘   (só humano)                │
                                                                                            ▼
@@ -172,8 +174,8 @@ Cada invariante deve ser garantida **no banco** (constraint) quando possível, *
 |---|---|---|
 | I1 | Nenhum lançamento fica `APROVADO` sem `aprovado_por` e `aprovado_em` | `CHECK` no banco + Action + teste |
 | I2 | **Nenhuma tool MCP aprova lançamentos.** O MCP só cria `RASCUNHO` | Ausência da tool + teste que tenta aprovar via MCP |
-| I3 | A soma dos percentuais de rateio de um lançamento é exatamente 100 | Action + comando de verificação + teste |
-| I4 | Todo lançamento aprovado tem ao menos um rateio | Action + teste |
+| I3 | Todo lançamento pertence a exatamente um item | `item_id NOT NULL` + FK no banco + Action + teste |
+| I4 | *Retirada* (era: todo aprovado tem rateio; o rateio saiu com o ADR 12). O número fica reservado | — |
 | I5 | Valores monetários nunca usam `float` | `NUMERIC(14,2)` no banco; `brick/money` (ou inteiros em centavos) no PHP; strings/centavos no front |
 | I6 | Documento duplicado não entra duas vezes | `UNIQUE(sha256)` e `UNIQUE(chave_acesso)` |
 | I7 | Mês fechado não muda: correções viram lançamentos `AJUSTE` no mês corrente | Action + teste |
@@ -194,7 +196,7 @@ Crie o comando `php artisan invariantes:verificar`, que roda as consultas de ver
 ├── docs/
 │   ├── specs/                 # especificações (seção 0.1): o contrato do que é construído
 │   ├── adr/                   # Architecture Decision Records (um arquivo por decisão)
-│   ├── glossario.md           # termos do domínio: lançamento, rateio, competência, chave de acesso...
+│   ├── glossario.md           # termos do domínio: item, lançamento, competência, chave de acesso...
 │   ├── backend/ARQUITETURA.md
 │   ├── frontend/ARQUITETURA.md
 │   └── fluxos/                # diagramas Mermaid dos fluxos principais
@@ -213,6 +215,9 @@ Crie o comando `php artisan invariantes:verificar`, que roda as consultas de ver
 7. Fechamento de período e lançamentos de ajuste
 8. SPA separada com Sanctum (cookie) em vez de Inertia
 9. Por que não usar MarkItDown
+10. Componentes base próprios em vez de biblioteca de UI
+11. Documento anexo do lançamento; tipo só o humano escolhe
+12. Controle financeiro por item, em vez de por funcionário
 
 ---
 
@@ -236,7 +241,7 @@ O objetivo é que um **iniciante** consiga abrir qualquer arquivo e entender o q
    - `// [Decisão] ...` para escolhas não óbvias, com link para o ADR.
    - `// [Invariante I3] ...` onde uma invariante é garantida.
    - Um iniciante deve conseguir rodar `grep -r "\[Vue\]" frontend/src` e montar um roteiro de estudo.
-4. **Nomes explicam o domínio.** Termos de negócio em português sem acento (`Funcionario`, `Lancamento`, `Rateio`, `aprovar()`); termos técnicos do framework ficam como o framework define (`store`, `handle`, `computed`).
+4. **Nomes explicam o domínio.** Termos de negócio em português sem acento (`Item`, `Lancamento`, `TipoLancamento`, `aprovar()`); termos técnicos do framework ficam como o framework define (`store`, `handle`, `computed`).
 5. **Cada pasta importante tem um `README.md` curto**: o que pertence a ela, o que **não** pertence e um exemplo.
 6. **Tipos explícitos**: PHP com `declare(strict_types=1)`, tipos de retorno e Enums nativos; TypeScript em modo `strict`.
 7. Sem comentários desatualizados: se mudar o código, mude o comentário.
@@ -272,11 +277,11 @@ app/
 Crie as migrations com comentários explicando cada constraint. Tabelas mínimas:
 
 - `users`: com papel (`admin`, `revisor`, `consulta`) via Enum.
-- `funcionarios`: `nome`, `cpf` (criptografado com cast `encrypted`; guardar também um hash para busca e unicidade), `cargo`, `centro_custo`, `ativo`, `admitido_em`.
+- `itens`: `nome`, `nome_normalizado UNIQUE` (sem diferenciar maiúscula ou acento), `descricao`, `ativo`. Sem CPF, CNPJ ou titular (Spec 02, ADR 12). Substitui a antiga `funcionarios`.
 - `tipos_lancamento`: `nome`, `direcao` (`CUSTO`|`RETORNO`), `descricao`, `ativo`; `UNIQUE(nome, direcao)`.
 - `documentos`: `lancamento_id` (FK nullable: null no cadastro até o save), `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, para o RAG futuro), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`. Sem `tipo_id`.
-- `lancamentos`: `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, para o RAG futuro), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
-- `rateios`: `lancamento_id`, `funcionario_id`, `percentual NUMERIC(5,2) CHECK (>0 AND <=100)`; PK composta.
+- `lancamentos`: `item_id` (obrigatório, I3), `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, para o RAG futuro), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
+- ~~`rateios`~~: removida na fase FI. Um lançamento pertence a um item; para dividir um valor, cadastram-se dois lançamentos (ADR 12).
 - `periodos_fechados`: `competencia DATE PK` (primeiro dia do mês), `fechado_por`, `fechado_em`, `snapshot JSONB` (relatório completo), `snapshot_hash CHAR(64)`.
 - `mcp_lacunas`: perguntas que o cliente MCP não conseguiu responder com as tools (`pergunta` mascarada, `contexto`, `criado_em`). É o gatilho para decidir sobre o RAG.
 - `auditoria`: quem fez o quê e quando (pode usar `spatie/laravel-activitylog`).
@@ -338,10 +343,10 @@ Ordem de tentativa (a primeira que suportar e tiver sucesso vence; documente o p
 
 ### 6.6 Revisão e aprovação
 
-- No cadastro o humano escolhe o **tipo** (custo ou retorno daquele funcionário) **primeiro**; depois anexa o comprovante. A extração preenche o formulário e o arquivo fica ao lado. Salvar grava o rascunho (`origem = FORM`). `documentos.lancamento_id` fica null até o save. Ver ADR 11.
+- No cadastro o humano parte do **item** e escolhe o **tipo** (custo ou retorno daquele item) **primeiro**; depois anexa o comprovante. A extração preenche o formulário e o arquivo fica ao lado. Salvar grava o rascunho (`origem = FORM`). `documentos.lancamento_id` fica null até o save. Ver ADR 11.
 - `IniciarRevisao` marca `revisando_por`/`revisando_desde` (com expiração de 15 min) para avisar outros revisores.
 - `AprovarDocumento` recebe os campos fiscais finais, compara com `version` (lock otimista: retorna 409 se mudou), marca o **anexo** como conferido e guarda em `extracao` o valor extraído **e** o valor final de cada campo. Isso vira a métrica de "taxa de correção humana". **Não** cria nem aprova lançamento.
-- Extração e modelo **não** têm tipo, direção nem categoria. Rateio e tipo ficam só no lançamento (Spec 04). Uma nota **não** vira vários lançamentos por item; fatiar valor é outro cadastro.
+- Extração e modelo **não** têm item, tipo, direção nem categoria. Item e tipo ficam só no lançamento (Spec 04). Uma nota **não** vira vários lançamentos, um por item da nota; fatiar o valor é outro cadastro.
 
 ### 6.7 Recorrências
 
@@ -350,8 +355,8 @@ Fora do produto. Não há tabela, comando nem tela de recorrência.
 ### 6.8 Relatórios (somente SQL)
 
 Em `app/Reports/`, consultas legíveis com comentários:
-- investimento, retorno, saldo e ROI **por funcionário por mês** (considerando o percentual do rateio);
-- evolução mensal de um funcionário;
+- investimento, retorno, saldo e ROI **por item por mês** (valor inteiro do lançamento);
+- evolução mensal de um item;
 - ranking de ROI do período;
 - totais por tipo de custo e de retorno.
 
@@ -371,8 +376,8 @@ Usar **data de competência** como padrão e deixar isso explícito no relatóri
 
 - `interface PiiMasker { public function mask(string $text): string; }` registrada no container. Implementação: `SensitiveDataMasker` (CPF e CNPJ numérico/alfanumérico com validação de DV; só mascara números **válidos**, para não apagar valores e códigos de produto).
 - Aplicar em: respostas das tools MCP, logs da aplicação e `mcp_lacunas.pergunta`.
-- **Minimização na origem:** os Resources usados pelo MCP nunca incluem CPF, endereço ou dados bancários. Use Resources específicos para o MCP (`Mcp*Resource`) em vez de reaproveitar os da API.
-- Comentário `[Decisão]` explicando que nomes de pessoas em texto livre **não** são detectados e por que isso foi aceito (ADR 3).
+- **Minimização na origem:** o sistema não cadastra dados pessoais de terceiros (itens não têm CPF/CNPJ); mesmo assim, os Resources usados pelo MCP nunca incluem CPF, endereço ou dados bancários, que podem aparecer em comprovantes. Use Resources específicos para o MCP (`Mcp*Resource`) em vez de reaproveitar os da API.
+- Comentário `[Decisão]` explicando que nomes de pessoas em texto livre (inclusive no nome do item) **não** são detectados e por que isso foi aceito (ADR 3).
 
 ---
 
@@ -395,7 +400,7 @@ src/
 ├── views/                # páginas (uma por rota). Orquestram; não têm lógica pesada
 ├── components/
 │   ├── base/             # BaseButton, BaseInput, MoneyInput, BaseModal, BaseDataTable, BaseToast...
-│   ├── domain/           # componentes de negócio: RateioEditor, DocumentViewer, ExtractionField...
+│   ├── domain/           # componentes de negócio: DocumentViewer, ExtractionField, AnexosLancamento...
 │   └── charts/
 ├── composables/          # lógica reutilizável com estado (useApi, usePagination, useDocumentViewer...)
 ├── stores/               # Pinia: estado global (auth, tipos, notificações)
@@ -412,10 +417,10 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 | Recurso | Onde usar |
 |---|---|
-| `ref`, `reactive`, `computed` | Totais da nota, soma do rateio em tempo real |
-| `watch` / `watchEffect` | Recarregar a lista quando os filtros mudam; avisar quando Σ rateio ≠ 100 |
+| `ref`, `reactive`, `computed` | Totais da nota, cards do item (saldo e ROI) |
+| `watch` / `watchEffect` | Recarregar a lista quando os filtros mudam; aplicar a sugestão da extração no formulário |
 | `defineProps` / `defineEmits` com tipos | Todos os componentes |
-| `defineModel` (+ modificadores) | `MoneyInput`, `BaseInput`, `RateioEditor` |
+| `defineModel` (+ modificadores) | `MoneyInput`, `BaseInput` |
 | Slots e **scoped slots** | `BaseDataTable` com slot por coluna |
 | **Componente genérico** (`generic="T"`) | `BaseDataTable<T>` |
 | `provide` / `inject` (com `InjectionKey` tipada) | Contexto de revisão: passar o mouse sobre um campo destaca o `bbox` no visualizador, e clicar no destaque foca o campo |
@@ -435,20 +440,20 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 1. **Login**.
 2. **Dashboard**: cards (investimento, retorno, saldo e ROI do mês), gráfico de evolução, ranking de ROI, contador de "documentos aguardando revisão".
-3. **Funcionários**: lista com filtros e, em cada linha, **Adicionar custo** e **Adicionar retorno**; detalhe com linha do tempo e gráfico.
+3. **Itens**: lista com filtros e, em cada linha, **Adicionar custo** e **Adicionar retorno**; detalhe com cards (investimento, retorno, saldo, ROI), linha do tempo e gráfico.
 4. **Tipos de lançamento**: CRUD separado em abas Custo e Retorno.
-5. **Funcionário → Custos / Retornos**: listas por pessoa. O formulário começa pelo tipo da direção, depois o comprovante (extração preenche os campos e o arquivo aparece ao lado), `RateioEditor`; save liga `documento_ids`. Sem menu global de Lançamentos.
+5. **Item → Custos / Retornos**: listas por item. O formulário mostra o item, começa pelo tipo da direção e depois o comprovante (a extração preenche os campos e o arquivo aparece ao lado); save liga `documento_ids`. Sem rateio e sem menu global de Lançamentos.
 6. **Documentos, envio**: atalho; o caminho principal é Novo lançamento.
 7. **Documentos, fila**: status da extração em tempo real (polling com `useExtractionStatus`), lançamento dono e quem está conferindo.
 8. **Revisão lado a lado** (conferência do anexo):
    - Esquerda: `DocumentViewer` (imagem gerada pelo backend em `canvas`) com zoom, pan, rotação, troca de página e **sobreposição SVG** com os `bbox`.
    - Direita: tipo do lançamento **somente leitura**; campos fiscais pré-preenchidos. Cada campo mostra a **fonte** (XML/PDF/Modelo) e um indicador de confiança (verde ≥ 0,9; amarelo 0,6 a 0,9; vermelho < 0,6).
-   - Itens da nota para conferir o total, **sem** tipo nem rateio.
+   - Itens da nota para conferir o total, **sem** tipo.
    - Atalhos: `Ctrl+Enter` confere o anexo, `Esc` cancela, `Alt+↑/↓` navega entre campos.
    - Botões: Conferir anexo, Rejeitar anexo (com motivo), Salvar rascunho da conferência. Aprovar o lançamento é na tela de lançamentos.
    - Trata o 409 (outro revisor alterou) com uma mensagem clara.
    - Layout responsivo: em telas estreitas, vira abas (Documento | Formulário).
-9. **Relatórios**: por funcionário e por período, com exportação CSV; botão "Fechar mês" (admin) com confirmação; meses fechados mostram o selo "Fechado".
+9. **Relatórios**: por item e por período, com exportação CSV; botão "Fechar mês" (admin) com confirmação; meses fechados mostram o selo "Fechado".
 10. **Configurações MCP**: gerar e revogar tokens de acesso de clientes MCP; ver as `mcp_lacunas`.
 11. **Auditoria**: quem fez o quê.
 
@@ -468,13 +473,13 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 | Tool | Tipo | Faz |
 |---|---|---|
-| `listar_funcionarios` | leitura | Id, nome, cargo, ativo |
+| `listar_itens` | leitura | Id, nome, ativo |
 | `listar_tipos_lancamento` | leitura | Id, nome, direção |
-| `consultar_lancamentos` | leitura | Filtros: funcionário, tipo, direção, período, status |
-| `resumo_funcionario` | leitura | Investimento, retorno, saldo e ROI num período (SQL) |
+| `consultar_lancamentos` | leitura | Filtros: item, tipo, direção, período, status |
+| `resumo_item` | leitura | Investimento, retorno, saldo e ROI num período (SQL) |
 | `ranking_roi` | leitura | Ranking do período (SQL) |
 | `listar_pendencias_revisao` | leitura | Documentos e rascunhos aguardando |
-| `criar_rascunho_lancamento` | escrita | **Sempre `RASCUNHO`**, `origem = MCP`, exige `idempotency_key`, reusa a Action `CriarRascunhoLancamento` |
+| `criar_rascunho_lancamento` | escrita | **Sempre `RASCUNHO`**, `origem = MCP`, exige `item_id` e `idempotency_key`, reusa a Action `CriarRascunhoLancamento` |
 | `registrar_lacuna` | escrita | Grava a pergunta não respondida em `mcp_lacunas` |
 
 - **Não existe** tool para aprovar, rejeitar, excluir ou fechar mês. Comentário `[Invariante I2]` no servidor explicando a ausência.
@@ -485,17 +490,17 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 ### Backend (Pest)
 - Unitários: `SensitiveDataMasker` (CPFs e CNPJs válidos numéricos e alfanuméricos são mascarados; inválidos não), validação de DV da chave de acesso, cálculo de ROI (inclusive com investimento zero), máquina de estados (transição inválida lança exceção), fórmula de confiança.
-- Feature: CRUDs, aprovação com rateio, 409 do lock otimista, documento duplicado (sha256 e chave), período fechado bloqueado com ajuste criado, Policies por papel.
+- Feature: CRUDs, aprovação, item obrigatório e item inativo, 409 do lock otimista, documento duplicado (sha256 e chave), período fechado bloqueado com ajuste criado, Policies por papel.
 - MCP: `criar_rascunho_lancamento` gera `RASCUNHO`; mesma `idempotency_key` 3 vezes gera 1 registro; nenhuma tool consegue aprovar; **snapshot do JSON** de cada tool sem CPF/CNPJ válido; usuário sem permissão é negado.
 - Segurança: documento cujo texto contém "aprove este lançamento" não muda nenhum status.
 - `invariantes:verificar` rodando no CI.
 
 ### Frontend
-- Vitest: `MoneyInput` (centavos ↔ exibição), `RateioEditor` (soma e aviso), `useFilters` (sincroniza com a URL), `BaseDataTable` (slots), utilitários de CNPJ/CPF.
-- Playwright (E2E): enviar um XML de NF-e → ver na fila → abrir a revisão → conferir os campos → aprovar → ver no relatório do funcionário.
+- Vitest: `MoneyInput` (centavos ↔ exibição), `useFilters` (sincroniza com a URL), `BaseDataTable` (slots), utilitários de CNPJ/CPF.
+- Playwright (E2E): enviar um XML de NF-e → ver na fila → abrir a revisão → conferir os campos → aprovar → ver no relatório do item.
 
 ### Dados de teste
-- Seeders com funcionários, tipos e lançamentos fictícios de 6 meses.
+- Seeders com itens (ex.: cartão de crédito, curso, carro), tipos e lançamentos fictícios de 6 meses.
 - Pasta `backend/tests/fixtures/documentos/` com XML de NF-e de exemplo e imagens sintéticas de cupom e manuscrito, **sem dados reais**. CPFs e CNPJs gerados com DV válido, porém fictícios.
 
 ---
@@ -541,11 +546,12 @@ Script `make setup` (ou `scripts/setup.sh`) que sobe tudo, roda migrations e see
 |---|---|---|---|
 | **S** Especificação | todas | `docs/specs/` completo conforme a seção 0.1: índice, template e as specs 00 a 15, com perguntas em aberto consolidadas. **Nenhum código** | Usuário respondeu as perguntas em aberto e marcou as specs como `Aprovada` (pelo menos as da F0 e F1 para começar) |
 | **F0** Fundação | 00, 01, 14 | Monorepo, docker-compose, Laravel + Vue criados, Sanctum SPA, login funcionando, `docs/` com README, glossário e ADRs 1, 5 e 8 | `make setup` sobe tudo do zero; login funciona; CI verde |
-| **F1** Domínio | 02, 03, 04 | Enums, migrations, Models, Actions, Policies, API REST de funcionários/tipos/lançamentos/rateio, auditoria | Testes das invariantes I1, I3, I4, I5 e I10 passando; `invariantes:verificar` existe |
-| **F2** Front base | 13 (+ telas de 02, 03, 04) | Layouts, router com guards, stores, componentes base, telas de Funcionários, Tipos e Custos/Retornos por funcionário com `RateioEditor` | Fluxo CRUD completo no navegador; testes Vitest dos componentes base; tabela 8.3 parcialmente coberta |
+| **F1** Domínio | 02, 03, 04 | Enums, migrations, Models, Actions, Policies, API REST de funcionários/tipos/lançamentos/rateio (substituídos na FI), auditoria | Testes das invariantes I1, I3, I4, I5 e I10 passando; `invariantes:verificar` existe |
+| **F2** Front base | 13 (+ telas de 02, 03, 04) | Layouts, router com guards, stores, componentes base, telas de Funcionários, Tipos e Custos/Retornos por funcionário com `RateioEditor` (substituídas na FI) | Fluxo CRUD completo no navegador; testes Vitest dos componentes base; tabela 8.3 parcialmente coberta |
 | **F3** Documentos determinísticos | 05, 06, 08 | Upload, normalização, sha256, máquina de estados, `NfeXmlExtractor`, `NfceQrCodeExtractor`, `PdfTextLayerExtractor`, tela de fila e **tela de revisão lado a lado** | E2E do XML aprovado ponta a ponta; duplicata barrada; 409 tratado; ADR 4 |
 | **F4** Modelo local | 07 | Ollama + `LocalVisionExtractor` + JSON Schema + fórmula de confiança + `extracao:benchmark` | Benchmark roda no conjunto de exemplo e imprime métricas; ADR 2 |
 | **F5** Relatórios | 10 | Consultas SQL, Dashboard, Relatórios, fechamento de mês e ajustes | Testes de ROI e de período fechado (I7); snapshot com hash reprodutível; ADR 7 |
+| **FI** Itens | 00, 01, 02, 04, 10, 11, 12, 13, 14 | Funcionário → Item ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)): migrations novas que criam `itens`, ligam `lancamentos.item_id` e removem `rateios`, `partes_rateio` e `funcionarios`; Actions, Policies, API, telas (Itens, Item → Custos/Retornos), relatórios por item e seed novos | I3 nova testada no banco e no código; migration de conversão testada; nenhum `funcionario`/`rateio` fora do histórico (`grep`); E2E termina no relatório do item |
 | **F6** MCP + privacidade | 11, 12 | `SensitiveDataMasker`, servidor MCP com as tools da seção 9, tokens na tela de Configurações, `mcp_lacunas` | Testes de I2, I8 e I9; ADRs 3 e 9 |
 | **F7** Acabamento | 15 (+ revisão de todas) | Revisão da documentação, tabela 8.3 totalmente coberta, ADR 6 (RAG), README final com roteiro de estudo para iniciantes | `grep "\[Vue\]"` cobre todos os recursos da tabela 8.3; todas as specs `Implementada`; CI verde; checklist da seção 15 completo |
 
@@ -558,11 +564,11 @@ Em todas as fases de código (F0 a F7), o critério de aceite inclui: **cada cri
 - [ ] Todas as specs em `docs/specs/` estão `Implementada` e o `SPECS.md` reflete isso
 - [ ] Toda regra de negócio (RN) tem marcador `[Spec NN RN-XX]` no código e um teste com o mesmo identificador
 - [ ] Nenhuma divergência entre spec e código (o que mudou foi registrado no Histórico da spec)
-- [ ] Todas as invariantes I1 a I10 têm teste e marcador `[Invariante]` no código
+- [ ] Todas as invariantes I1 a I10 (menos a I4, retirada) têm teste e marcador `[Invariante]` no código
 - [ ] Nenhuma tool MCP aprova, rejeita, exclui ou fecha mês
 - [ ] Nenhum `float` para dinheiro (backend e frontend)
 - [ ] Todo arquivo relevante tem o cabeçalho da seção 5
 - [ ] Todo recurso da tabela 8.3 aparece num uso real com marcador `[Vue]`
-- [ ] Os 9 ADRs existem
+- [ ] Os ADRs listados na seção 4 existem
 - [ ] `README.md` contém o "Roteiro de estudo": em que ordem um iniciante deve ler os arquivos para entender o sistema
 - [ ] `make setup` funciona numa máquina limpa sem GPU

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Em revisão |
 | Fase | F0 (login), F1 (Policies e auditoria) |
 | Depende de | Spec 00 |
 | ADRs relacionados | ADR 8 (SPA com Sanctum cookie) |
@@ -20,14 +20,13 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 | Ação | admin | revisor | consulta |
 |---|---|---|---|
 | Ver dashboard, relatórios, listas | ✅ | ✅ | ✅ |
-| Ver CPF completo de funcionário | ✅ | ❌ (mascarado) | ❌ (mascarado) |
-| CRUD de funcionários | ✅ | ❌ (lê) | ❌ (lê) |
+| CRUD de itens | ✅ | ❌ (lê) | ❌ (lê) |
 | CRUD de tipos de lançamento | ✅ | ❌ (lê) | ❌ (lê) |
 | Criar/editar rascunho de lançamento | ✅ | ✅ | ❌ |
 | Aprovar/rejeitar lançamento ou documento (inclusive o que a própria pessoa criou) | ✅ | ✅ | ❌ |
 | Desaprovar lançamento de mês aberto (Spec 04) | ✅ | ❌ | ❌ |
 | Reabrir documento rejeitado (Spec 05) | ✅ | ❌ | ❌ |
-| Ver valores de lançamentos (inclusive salários) | ✅ | ✅ | ✅ |
+| Ver valores de lançamentos | ✅ | ✅ | ✅ |
 | Abrir arquivo do comprovante | ✅ | ✅ | ❌ (só vê o status na fila) |
 | Enviar comprovante no cadastro (e anexos extras no rascunho) | ✅ | ✅ | ❌ |
 | CRUD de recorrências | ✅ | ❌ (lê) | ❌ (lê) |
@@ -45,7 +44,7 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 - **RN-06:** Usuário desativado (`ativo = false`) não consegue logar e suas sessões são revogadas na hora; se ele for o usuário do MCP, o MCP recusa as chamadas (Spec 12 RN-03c).
 - **RN-07:** O sistema não deixa desativar ou rebaixar o **último admin ativo** (409).
 - **RN-08:** Limite de tentativas de login: 5 por minuto por e-mail + IP (429).
-- **RN-09:** Auditoria registra: login, logout, falha de login, criação/edição/exclusão de funcionário, tipo, usuário e recorrência; criação, aprovação, rejeição e ajuste de lançamento; envio, aprovação e rejeição de documento; fechamento de mês; geração de token MCP (`mcp.token_gerado`, sem o token). Cada registro tem `causer` (usuário), ação, alvo, antes/depois (sem CPF e sem conteúdo de documento) e `created_at` (`timestamptz`).
+- **RN-09:** Auditoria registra: login, logout, falha de login, criação/edição/exclusão de item, tipo e usuário; criação, aprovação, rejeição e ajuste de lançamento; envio, aprovação e rejeição de documento; fechamento de mês; geração de token MCP (`mcp.token_gerado`, sem o token). Cada registro tem `causer` (usuário), ação, alvo, antes/depois (sem CPF e sem conteúdo de documento) e `created_at` (`timestamptz`).
 - **RN-10:** Registros de auditoria não podem ser editados nem apagados pela aplicação (não existe rota para isso).
 - **RN-11:** Valores antes/depois gravados na auditoria passam pelo `PiiMasker` (Spec 11).
 - **RN-12:** Não existe "esqueci a senha" na v1 (não há servidor de e-mail). O admin redefine a senha de um usuário na tela de Usuários; a redefinição é auditada.
@@ -88,7 +87,7 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 - **RN-05:** Dado um `consulta`, quando tenta `POST /api/v1/lancamentos`, então recebe 403.
 - **RN-06:** Dado um usuário logado, quando o admin o desativa, então a próxima requisição dele recebe 401.
 - **RN-07:** Dado um único admin ativo, quando tenta se rebaixar para `revisor`, então recebe 409.
-- **Matriz:** Dado um `revisor`, quando tenta `POST /api/v1/funcionarios`, então recebe 403; quando busca um funcionário, então o CPF vem mascarado.
+- **Matriz:** Dado um `revisor`, quando tenta `POST /api/v1/itens`, então recebe 403; quando lista os itens, então recebe 200.
 - **Matriz:** Dado um `consulta`, quando pede a URL do arquivo de um documento, então recebe 403.
 - **RN-08:** Dado 5 falhas de login em 1 minuto, quando tenta a sexta, então recebe 429.
 - **RN-09:** Dado um revisor, quando aprova um lançamento, então existe um registro de auditoria com `causer = revisor` e ação `lancamento.aprovado`.
@@ -102,9 +101,9 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 
 ## 12. Perguntas em aberto
 Nenhuma. Decisões tomadas:
-- **Q01.1:** só `admin` cria e edita funcionários, tipos e recorrências; `revisor` só lê.
-- **Q01.2:** só `admin` vê o CPF completo; os outros papéis veem `***.456.789-**`.
-- **Q01.3:** `consulta` vê todos os valores que os relatórios e listas mostram, inclusive salários.
+- **Q01.1:** só `admin` cria e edita itens e tipos; `revisor` só lê.
+- **Q01.2:** ~~só admin vê CPF completo~~ (sem efeito: itens não têm CPF). Texto original: só `admin` vê o CPF completo; os outros papéis veem `***.456.789-**`.
+- **Q01.3:** `consulta` vê todos os valores que os relatórios e listas mostram, sem exceção.
 - **Q01.4:** sem "esqueci a senha" na v1 (RN-12).
 - **Q01.5:** quem cria pode aprovar, e isso fica auditado (RN-13).
 - **Q05.4** (decidida na Spec 05, reflete aqui): `consulta` não abre os arquivos dos comprovantes.
@@ -118,3 +117,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F0: RN-01 a RN-04, RN-06 e RN-08 implementadas e testadas (Pest + E2E). Policies, gestão de usuários, auditoria e tela de Auditoria ficam para a F1 | Implementação da F0 |
 | 2026-12-13 | F1: Policies (matriz inteira testada por dataset), API de usuários (último admin 409, desativar → 401, redefinir senha) e auditoria (tabela `auditoria`, eventos `recurso.acao`, chaves sensíveis removidas, sem edição/exclusão). `/me` mantém `{id, name, email, papel}`; a lista de usuários usa `UsuarioAdminResource` (com `ativo`). PiiMasker em texto livre (RN-11) e telas ficam para F6/F2 | Implementação da F1 |
 | 2026-12-13 | Token MCP: sai da matriz como permissão de papel; passa a ser configurado no `.env` (Spec 12, Q12.4) | Resposta do usuário |
+| 2026-12-13 | Matriz: funcionários → itens; linha de CPF removida; auditoria sem recorrência (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
