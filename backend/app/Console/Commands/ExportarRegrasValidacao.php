@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Http\Requests\Documentos\AprovarDocumentoRequest;
 use App\Http\Requests\Funcionarios\SalvarFuncionarioRequest;
 use App\Http\Requests\Lancamentos\MotivoRequest;
 use App\Http\Requests\Lancamentos\SalvarLancamentoRequest;
@@ -37,6 +38,7 @@ final class ExportarRegrasValidacao extends Command
         'tipoLancamento' => SalvarTipoLancamentoRequest::class,
         'lancamento' => SalvarLancamentoRequest::class,
         'motivo' => MotivoRequest::class,
+        'aprovarDocumento' => AprovarDocumentoRequest::class,
     ];
 
     public function handle(): int

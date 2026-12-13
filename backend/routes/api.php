@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DocumentoController;
 use App\Http\Controllers\Api\V1\FuncionarioController;
 use App\Http\Controllers\Api\V1\LancamentoController;
+use App\Http\Controllers\Api\V1\RevisaoDocumentoController;
 use App\Http\Controllers\Api\V1\TipoLancamentoController;
 use App\Http\Controllers\Api\V1\UsuarioController;
 use App\Http\Middleware\GarantirUsuarioAtivo;
@@ -50,6 +52,27 @@ Route::prefix('v1')->group(function (): void {
         });
 
         // [Spec 01] Gestão de usuários e auditoria (só admin; as Policies conferem).
+        // Spec 05: documentos. `status` antes do {documento} para não ser lido como id.
+        Route::get('documentos/status', [DocumentoController::class, 'status'])->name('documentos.status');
+        Route::apiResource('documentos', DocumentoController::class)->only(['index', 'store', 'show']);
+        Route::post('documentos/{documento}/reprocessar', [DocumentoController::class, 'reprocessar'])->name('documentos.reprocessar');
+        Route::post('documentos/{documento}/reabrir', [DocumentoController::class, 'reabrir'])->name('documentos.reabrir');
+        // [Spec 05 RN-05] Arquivo: sessão + assinatura temporária (relativa) + Policy.
+        Route::get('documentos/{documento}/arquivo/{pagina}', [DocumentoController::class, 'arquivo'])
+            ->whereNumber('pagina')
+            ->middleware('signed:relative')
+            ->name('documentos.arquivo');
+
+        // Spec 08: revisão lado a lado.
+        Route::prefix('documentos/{documento}/revisao')->name('documentos.revisao.')->group(function (): void {
+            Route::post('iniciar', [RevisaoDocumentoController::class, 'iniciar'])->name('iniciar');
+            Route::post('batimento', [RevisaoDocumentoController::class, 'batimento'])->name('batimento');
+            Route::post('liberar', [RevisaoDocumentoController::class, 'liberar'])->name('liberar');
+            Route::put('/', [RevisaoDocumentoController::class, 'salvar'])->name('salvar');
+            Route::post('aprovar', [RevisaoDocumentoController::class, 'aprovar'])->name('aprovar');
+            Route::post('rejeitar', [RevisaoDocumentoController::class, 'rejeitar'])->name('rejeitar');
+        });
+
         Route::apiResource('usuarios', UsuarioController::class)->only(['index', 'store', 'update']);
         Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
     });
