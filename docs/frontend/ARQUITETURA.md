@@ -1,6 +1,10 @@
 # Arquitetura do frontend (Vue 3)
 
+> **Aviso (2026-12-13):** o produto passou a ser um controle financeiro **por item**, sem rateio ([ADR 12](../adr/0012-controle-financeiro-por-item.md)). Este guia descreve o código **atual**, que ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). A FI atualiza este arquivo junto com o código.
+
 > Para iniciantes: cada arquivo tem um cabeçalho explicando o que é e por que existe. Os recursos do Vue estão marcados com `[Vue]`; rode `grep -rn "\[Vue\]" frontend/src` para montar seu roteiro de estudo.
+>
+> O passo a passo para criar um módulo novo, com os arquivos e os nomes reais, está em [trainee.md](./trainee.md).
 
 ## Regra de dependência
 

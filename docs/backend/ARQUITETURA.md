@@ -1,5 +1,7 @@
 # Arquitetura do backend (Laravel)
 
+> **Aviso (2026-12-13):** o produto passou a ser um controle financeiro **por item**, sem rateio ([ADR 12](../adr/0012-controle-financeiro-por-item.md)). Este guia descreve o código **atual**, que ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). A FI atualiza este arquivo junto com o código.
+
 > Para iniciantes: leia junto com o código. Cada arquivo tem um cabeçalho (O QUE É / POR QUE EXISTE / QUEM USA / CONCEITOS / VEJA TAMBÉM). Para um roteiro de estudo, pesquise os marcadores: `grep -rn "\[Laravel\]" backend/app`.
 
 ## Regra central: a regra de negócio mora num lugar só

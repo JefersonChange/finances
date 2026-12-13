@@ -10,4 +10,4 @@
 
 Esta spec **não faz parte do produto**. Não há cadastro de recorrência, comando `recorrencias:gerar`, origem `RECORRENTE` nem tela de aprovação em lote de recorrências.
 
-Salário e outros valores mensais entram como custo ou retorno do funcionário, um lançamento por vez.
+Valores mensais (mensalidade, fatura, aluguel) entram como custo ou retorno do item, um lançamento por vez (Spec 02, ADR 12).

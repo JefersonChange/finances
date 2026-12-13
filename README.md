@@ -1,10 +1,12 @@
-# Finances: investimento e retorno por funcionário
+# Finances: controle financeiro por item
 
-Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**. A pessoa cadastra o lançamento (escolhe se é gasto ou retorno), anexa comprovantes (NF-e, cupom, PDF, foto), confere a extração fiscal e aprova o lançamento. Relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL). O modelo **não** classifica tipo de lançamento ([ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md)).
+Sistema de **controle financeiro por item**, para **pessoa física** ou **pessoa jurídica**. A pessoa cadastra o que quer controlar (um cartão de crédito, um curso de inglês, um carro, um contrato) e responde **quanto cada item custa e quanto traz de retorno**. Em cada item ela cadastra o lançamento (escolhe se é gasto ou retorno), anexa comprovantes (NF-e, cupom, PDF, foto), confere a extração fiscal e aprova o lançamento. Relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL). O modelo **não** classifica tipo de lançamento ([ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md)).
+
+> **Mudança de escopo (2026-12-13):** até a F5 o sistema era "investimento e retorno por **funcionário**", com rateio. A documentação já descreve o produto por item ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)); o código ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). As specs afetadas já estão aprovadas.
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **Fase F4 (Modelo local)**: envio de comprovantes (XML de NF-e, PDF, fotos), fila com status ao vivo, extração em cascata (XML → texto do PDF → modelo de visão local `glm-ocr` em CPU, via Ollama) e revisão lado a lado que cria os lançamentos aprovados por uma pessoa. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **F5 entregue** (relatórios em SQL, dashboard, fechamento de mês com snapshot e ajustes), com comprovante anexado ao lançamento (ADR 11). **Próxima fase: FI** (funcionários → itens, ADR 12), depois F6 (MCP) e F7. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -57,7 +59,7 @@ make ajuda        # todos os alvos
 | [PROMPT.md](PROMPT.md) | Especificação original do projeto |
 | [docs/specs/](docs/specs/SPECS.md) | **Specs**: o contrato do que é construído, por área, com regras numeradas (RN) |
 | [docs/adr/](docs/adr/) | Decisões técnicas e por quê (inclui [ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md): documento é anexo) |
-| [docs/glossario.md](docs/glossario.md) | Termos do domínio: lançamento, rateio, competência... |
+| [docs/glossario.md](docs/glossario.md) | Termos do domínio: item, lançamento, competência... |
 | [docs/backend/ARQUITETURA.md](docs/backend/ARQUITETURA.md) | Camadas do Laravel e onde cada coisa vai |
 | [docs/frontend/ARQUITETURA.md](docs/frontend/ARQUITETURA.md) | Camadas do Vue e regras de dependência |
 
@@ -70,7 +72,7 @@ Versão da F0; o roteiro completo chega na F7.
 3. Login no backend, nesta ordem: `backend/routes/api.php` → `app/Http/Controllers/Api/V1/AuthController.php` → `app/Http/Requests/Auth/LoginRequest.php` → `app/Actions/Auth/AutenticarUsuario.php` → `tests/Feature/Auth/LoginTest.php`.
 4. [ADR 8](docs/adr/0008-spa-sanctum-cookie.md): sessão por cookie e CSRF.
 5. Login no front: `frontend/src/main.ts` → `router/index.ts` → `views/LoginView.vue` → `stores/auth.ts` → `services/api/cliente.ts`.
-6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos-e-rateio.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
+6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
 7. Front base (F2): [ADR 10](docs/adr/0010-componentes-base-proprios.md) → `frontend/src/utils/dinheiro.ts` (dinheiro sem float) → `components/base/MoneyInput.vue` → `components/base/BaseDataTable.vue` (genérico + scoped slots) → `components/lancamentos/RateioEditor.vue` → `views/lancamentos/LancamentoFormView.vue` → `e2e/dominio.spec.ts`.
 8. Documentos (F3): [ADR 4](docs/adr/0004-extracao-em-cascata.md) e [ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md) (comprovante primeiro; extração preenche o formulário; tipo só o humano) → `backend/app/Actions/Documentos/EnviarDocumento.php` → `backend/app/Extracao/OrquestradorExtracao.php` → `frontend/src/views/lancamentos/LancamentoFormView.vue` → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php`.
 9. Modelo local (F4): [ADR 2](docs/adr/0002-modelo-local-cpu.md) → `backend/config/extracao.php` → `backend/app/Extracao/Ollama/OllamaClient.php` → `backend/app/Extracao/Extratores/LocalVisionExtractor.php` (prompt fixo, schema, tentativas) → `backend/tests/Feature/Extracao/LocalVisionExtractorTest.php` (`Http::fake`) → `php artisan extracao:benchmark tests/fixtures/benchmark`.

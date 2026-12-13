@@ -5,7 +5,7 @@
 | Status | Aprovada |
 | Fase | F6 |
 | Depende de | Spec 01, 02, 03, 04, 10, 11 |
-| ADRs relacionados | ADR 1, ADR 3, ADR 5 |
+| ADRs relacionados | ADR 1, ADR 3, ADR 5, [ADR 12](../adr/0012-controle-financeiro-por-item.md) |
 
 ## 1. Objetivo
 Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e criar **rascunhos** de lançamento, sem preencher formulários, sem nunca aprovar nada e sem receber CPF/CNPJ.
@@ -31,13 +31,13 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 
   | Tool | Tipo | Parâmetros | Saída |
   |---|---|---|---|
-  | `listar_funcionarios` | leitura | `ativo?`, `busca?` (primeiro nome), `pagina?` | `[{id, nome_exibicao, cargo, ativo}]` |
+  | `listar_itens` | leitura | `ativo?`, `busca?` (parte do nome), `pagina?` | `[{id, nome, ativo}]` |
   | `listar_tipos_lancamento` | leitura | `direcao?`, `ativo?` | `[{id, nome, direcao}]` |
-  | `consultar_lancamentos` | leitura | `funcionario_id?`, `tipo_id?`, `direcao?`, `de?`, `ate?` (AAAA-MM-DD), `status?`, `pagina?` (máx. 50 por página) | `[{id, descricao, tipo, direcao, valor, data_competencia, status, origem, rateios:[{funcionario_id, nome_exibicao, percentual, valor_parte}]}]` |
-  | `resumo_funcionario` | leitura | `funcionario_id`, `de`, `ate` (AAAA-MM) | `{funcionario, periodo, base:"competencia", investimento, retorno, saldo, roi}` |
-  | `ranking_roi` | leitura | `de`, `ate`, `limite?` (padrão 10, máx. 100) | `[{posicao, funcionario, investimento, retorno, saldo, roi}]` |
+  | `consultar_lancamentos` | leitura | `item_id?`, `tipo_id?`, `direcao?`, `de?`, `ate?` (AAAA-MM-DD), `status?`, `pagina?` (máx. 50 por página) | `[{id, item:{id, nome}, descricao, tipo, direcao, valor, data_competencia, status, origem}]` |
+  | `resumo_item` | leitura | `item_id`, `de`, `ate` (AAAA-MM) | `{item, periodo, base:"competencia", investimento, retorno, saldo, roi}` |
+  | `ranking_roi` | leitura | `de`, `ate`, `limite?` (padrão 10, máx. 100) | `[{posicao, item, investimento, retorno, saldo, roi}]` |
   | `listar_pendencias_revisao` | leitura | — | `{documentos:[{id, status, enviado_em}], rascunhos:[{id, descricao, valor, origem}]}` |
-  | `criar_rascunho_lancamento` | escrita | `idempotency_key` (obrigatório), `tipo_id`, `descricao`, `valor` (string decimal), `data_competencia`, `rateios?`, `observacao?` | `{id, status:"RASCUNHO", link_revisao}` |
+  | `criar_rascunho_lancamento` | escrita | `idempotency_key` (obrigatório), `item_id` (obrigatório, item ativo), `tipo_id`, `descricao`, `valor` (string decimal), `data_competencia`, `observacao?` | `{id, status:"RASCUNHO", link_revisao}` |
   | `registrar_lacuna` | escrita | `pergunta` (até 2000), `contexto?` (até 2000) | `{registrado: true}` |
 
 - **RN-05:** [Invariante I8] Toda tool de leitura com números chama as classes de `app/Reports/` ou consultas Eloquent/SQL; nenhum número é montado a partir de texto. Valores monetários saem como string decimal; ROI como string ou `null`.
@@ -48,8 +48,8 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 - **RN-10:** Erros de validação voltam como erro de tool legível pelo modelo (mensagens em português), sem stack trace.
 - **RN-11:** Limite de taxa: 60 chamadas por minuto (há um token só).
 - **RN-12:** Toda chamada de tool de escrita gera auditoria (`mcp.rascunho_criado`, `mcp.lacuna_registrada`) com o usuário de `MCP_USUARIO_EMAIL` como causer. Gerar token gera `mcp.token_gerado` (sem o token).
-- **RN-13:** [Decisão] **Pseudônimo**: em toda saída MCP, o funcionário aparece como `nome_exibicao` = primeiro nome + id (ex.: `Ana (#12)`), mais o cargo. Sobrenome, CPF e centro de custo nunca saem. O id evita confundir duas pessoas com o mesmo primeiro nome. A busca por nome (`busca`) compara só com o primeiro nome.
-- **RN-14:** Antes do `PiiMasker`, um `PseudonimizadorFuncionarios` troca, nos textos livres da saída MCP (ex.: `descricao`), o **nome completo** de cada funcionário cadastrado pelo `nome_exibicao` dele (sem diferenciar maiúsculas nem acentos). Limitação aceita e documentada: um sobrenome escrito sozinho ou um apelido não são detectados.
+- **RN-13:** ~~Pseudônimo de funcionário~~ (removida pelo ADR 12). O item aparece pelo `nome` completo, porque o item não é uma pessoa e não tem CPF, cargo nem centro de custo. O id vai junto para evitar confusão entre itens de nome parecido.
+- **RN-14:** ~~`PseudonimizadorFuncionarios`~~ (removida). Texto livre (nome do item, `descricao`, `observacao`) passa só pelo `PiiMasker`. Limitação aceita: um nome de pessoa escrito à mão nesses campos não é detectado (Spec 11 RN-07, Spec 02 RN-07).
 
 ## 5. Invariantes envolvidas
 - **I2:** RN-06, RN-07 + teste.
@@ -83,9 +83,9 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 ## 10. Critérios de aceite
 - **RN-06:** Dado um acesso de revisor, quando chama `criar_rascunho_lancamento` 3 vezes com a mesma `idempotency_key`, então existe 1 lançamento `RASCUNHO`, `origem = MCP`.
 - **RN-07/I2:** Dada a lista de tools, então nenhuma aprova/rejeita/exclui/fecha; e chamar uma tool inexistente `aprovar_lancamento` retorna erro.
-- **RN-08/I9:** Dado o banco de teste com funcionários com CPF e fornecedores com CNPJ, quando cada tool é chamada, então o snapshot do JSON não contém CPF/CNPJ válido.
-- **RN-05/I8:** Dado um período, quando `resumo_funcionario` responde, então os valores são idênticos aos de `ResumoPorFuncionarioMes` para o mesmo filtro.
-- **RN-13/14:** Dado o funcionário "Ana Souza Lima" (#12) e um lançamento com descrição "Curso da Ana Souza Lima", quando `consultar_lancamentos` responde, então a saída tem `Ana (#12)` nos dois lugares e não contém "Souza".
+- **RN-08/I9:** Dado o banco de teste com CPF e CNPJ válidos em descrições, observações e no nome de um item, quando cada tool é chamada, então o snapshot do JSON não contém CPF/CNPJ válido.
+- **RN-05/I8:** Dado um período, quando `resumo_item` responde, então os valores são idênticos aos de `ResumoPorItemMes` para o mesmo filtro.
+- **RN-04:** Dado `criar_rascunho_lancamento` sem `item_id` ou com item inativo, então erro de validação legível e nada é criado.
 - **RN-03:** Dado um pedido sem token ou com token errado, então 401 e nenhuma tool roda; com o token certo, a tool responde.
 - **RN-03b:** Dado `mcp:gerar-token` rodado duas vezes, então só o segundo token funciona, e o `.env` contém o hash, nunca o token.
 - **RN-03c:** Dado `MCP_USUARIO_EMAIL` de um usuário `consulta`, quando chama `criar_rascunho_lancamento`, então erro de permissão e nada é criado; dado o usuário desativado, então 401.
@@ -99,7 +99,7 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 ## 12. Perguntas em aberto
 Nenhuma. Decisões tomadas:
 - **Q12.4:** [2026-12-13] MCP **só local** na v1, sem conexão externa: token fixo com o hash no `.env` (RN-03 a RN-03c). Subir o MCP para um servidor hospedado fica como observação da fase final (seção 13).
-- **Q11.2 (reflete aqui):** pseudônimos (RN-13, RN-14).
+- **Q11.2 (reflete aqui):** ~~pseudônimos~~ sem efeito desde o ADR 12 (não há mais funcionários).
 - **Q12.1:** ~~cada usuário autoriza o próprio acesso~~ substituída pela Q12.4: um token só, de quem administra a máquina.
 - **Q12.2:** HTTP + `stdio` de desenvolvimento.
 - **Q12.3:** ~~o cliente é o Claude.ai → OAuth com Passport~~ substituída pela Q12.4: cliente local; Claude.ai + OAuth vão para a seção 13.
@@ -119,3 +119,5 @@ Fora da v1, registrado para a F7 deixar o caminho pronto (roteiro no README e ne
 | 2026-12-12 | Cliente Claude.ai: OAuth com Passport; pseudônimos (RN-13, RN-14); Q12.1–Q12.3 decididas; Q12.4 aberta para a F6 | Respostas do usuário |
 | 2026-12-13 | Q12.4 decidida: MCP só local, token fixo com hash no `.env` (RN-03 a RN-03c), sem Passport nem tela de tokens; Q12.1 e Q12.3 substituídas; seção 13 com a evolução para MCP hospedado na F7 | Resposta do usuário |
 | 2026-12-13 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | **Itens no lugar de funcionários** (ADR 12): `listar_itens`, `resumo_item`, `item_id` em `consultar_lancamentos` e obrigatório em `criar_rascunho_lancamento`; sem rateio na saída; RN-13/RN-14 (pseudônimos) removidas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

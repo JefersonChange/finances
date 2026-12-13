@@ -23,13 +23,13 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 
 **Camadas** — `views → components → composables → stores/services → api`
 - **RN-02:** `components/base/` não importa stores, services nem `api`; recebe tudo por props/model/slots. Garantido por regra `no-restricted-imports` do ESLint.
-- **RN-03:** Só `services/api/` importa Axios. Uma função por operação, tipada (`listarFuncionarios(filtros): Promise<Paginado<Funcionario>>`).
+- **RN-03:** Só `services/api/` importa Axios. Uma função por operação, tipada (`listarItens(filtros): Promise<Paginado<Item>>`).
 - **RN-04:** Views orquestram (chamam composables e passam dados); lógica reutilizável com estado vai para composables; funções puras para `utils/`.
 
 **HTTP e erros** (um único `api/cliente.ts`)
 - **RN-05:** `withCredentials: true`, `withXSRFToken: true`, base `/api/v1`.
 - **RN-06:** 401 → limpa o `useAuthStore` e vai para o login com `?redirect=`. 419 → busca `/sanctum/csrf-cookie` e repete **uma** vez. 403 → toast "Sem permissão". 409 → repassado ao chamador (cada tela trata). 5xx/rede → toast genérico com "tentar de novo".
-- **RN-07:** Erros 422 viram erros de campo do VeeValidate por **um único utilitário** (`aplicarErros422(form, erro)`), inclusive campos aninhados (`rateios.0.percentual` → `rateios[0].percentual`).
+- **RN-07:** Erros 422 viram erros de campo do VeeValidate por **um único utilitário** (`aplicarErros422(form, erro)`), inclusive campos aninhados (ex.: `documento_ids.0` → `documento_ids[0]`).
 - **RN-08:** Schemas Zod em `src/schemas/` espelham os FormRequests (mesmos nomes de campos, limites e mensagens). Mudou um, muda o outro; um comando do backend exporta as regras em JSON e um teste do front compara com os schemas Zod.
 
 **Dinheiro e datas**
@@ -46,10 +46,10 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 
 | Recurso | Onde | Fase |
 |---|---|---|
-| `ref`, `reactive`, `computed` | `RateioEditor` (soma), revisão (totais) | F2 |
-| `watch` / `watchEffect` | `useFilters` (recarregar), `RateioEditor` (aviso Σ≠100) | F2 |
+| `ref`, `reactive`, `computed` | Revisão (totais da nota), cards do item | F2 |
+| `watch` / `watchEffect` | `useFilters` (recarregar), formulário (aplicar sugestão da extração) | F2 |
 | `defineProps`/`defineEmits` tipados | todos | F2 |
-| `defineModel` (+ modificadores) | `MoneyInput`, `BaseInput` (`.trim`), `RateioEditor` | F2 |
+| `defineModel` (+ modificadores) | `MoneyInput`, `BaseInput` (`.trim`) | F2 |
 | Slots e scoped slots | `BaseDataTable` (`#cell-<coluna>`) | F2 |
 | Componente genérico `generic="T"` | `BaseDataTable<T>` | F2 |
 | `provide`/`inject` com `InjectionKey` | `ContextoRevisao` | F3 |
@@ -57,7 +57,7 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 | `useTemplateRef` | foco de campo (F2), canvas do PDF (F3) | F2/F3 |
 | `Teleport` | `BaseModal`, `ToastHost` | F2 |
 | `Transition`/`TransitionGroup` | toasts, linhas da tabela, troca de página do documento | F2/F3 |
-| `KeepAlive` | listas de Funcionários, Lançamentos, Fila | F2 |
+| `KeepAlive` | listas de Itens, custos e retornos do item, Fila | F2 |
 | `defineAsyncComponent` + `Suspense` | gráficos (F5), `DocumentViewer` (F3) | F3/F5 |
 | Diretivas customizadas | `v-click-outside` (modal/menus), `v-autofocus` (F2), `v-shortcut` (F3) | F2/F3 |
 | Lazy routes + guards + `meta` | router (papéis, título, `beforeRouteLeave`) | F0/F2 |
@@ -69,7 +69,7 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 - **I5:** RN-09.
 
 ## 6. Modelo de dados
-Tipos em `src/types/` espelham os Resources da API (`Lancamento`, `Rateio`, `Funcionario`, `Documento`, `ExtractionResult`...). Dinheiro tipado como `string` (decimal da API) ou `Centavos`.
+Tipos em `src/types/` espelham os Resources da API (`Lancamento`, `Item`, `Documento`, `ExtractionResult`...). Dinheiro tipado como `string` (decimal da API) ou `Centavos`.
 
 ## 7. Contratos
 Consome a API `/api/v1` das specs de domínio. Proxy do Vite em dev para mesma origem (evita CORS e simplifica o cookie).
@@ -86,13 +86,13 @@ Consome a API `/api/v1` das specs de domínio. Proxy do Vite em dev para mesma o
 
 ## 10. Critérios de aceite
 - **RN-02:** Dado um componente em `base/` importando um store, quando roda o lint, então falha.
-- **RN-07:** Dada resposta 422 com `rateios.1.percentual`, então o erro aparece na segunda linha do rateio.
+- **RN-07:** Dada resposta 422 com `documento_ids.1`, então o erro aparece no segundo anexo da lista.
 - **RN-09:** Dado "1234.56" da API, então `MoneyInput` mostra "R$ 1.234,56" e emite `123456`; digitando "0,1" + "0,2" o total é exatamente 30 centavos.
 - **RN-06:** Dada uma 419, então o cliente busca o CSRF e repete uma vez; na segunda 419, mostra erro.
 - **F7:** `grep -r "\[Vue\]" frontend/src` encontra todos os recursos da tabela.
 
 ## 11. Testes planejados
-- Vitest: `MoneyInput`, `BaseDataTable` (slots, genérico), `RateioEditor`, `useFilters` (URL), `aplicarErros422`, `utils/dinheiro`, `utils/formatar`, `validarCpf`/`validarCnpj`, cliente HTTP (401/419), guard.
+- Vitest: `MoneyInput`, `BaseDataTable` (slots, genérico, `chaveLinha`), `useFilters` (URL), `aplicarErros422`, `utils/dinheiro`, `utils/formatar`, `validarCpf`/`validarCnpj`, cliente HTTP (401/419), guard.
 - Script de verificação da tabela `[Vue]` (F7).
 - Playwright: fluxos das specs de domínio.
 
@@ -111,3 +111,5 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F1 (só backend): os schemas Zod dos FormRequests novos (funcionário, tipo, lançamento, usuário) entram na F2 junto com as telas | Implementação da F1 |
 | 2026-12-13 | F2: componentes base (RN-11) com testes, utils de dinheiro/percentual sem float + regra de lint (RN-09), `aplicarErros422` (RN-07), toasts para 403/5xx/rede (RN-06), `schemas:exportar` + teste de espelho (RN-08), composables, diretivas, KeepAlive, ErrorBoundary; ADR 10. Pasta de componentes de negócio por assunto (`components/lancamentos/`) em vez de `components/domain/` | Fim da F2 |
 | 2026-12-13 | `pdfjs-dist` retirado do RN-01: o visualizador da revisão desenha as imagens das páginas geradas pelo backend (ADR 4) | F3 |
+| 2026-12-13 | Exemplos e tabela 8.3 sem `RateioEditor` nem funcionário (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

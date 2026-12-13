@@ -7,7 +7,7 @@
 | Specs | 00, 04, 08, 12 |
 
 ## Contexto
-Os dados entram no sistema por dois caminhos que criam lançamento: formulário (a pessoa escolhe o tipo e pode anexar comprovantes) e cliente MCP. A extração do anexo **não** cria lançamento ([ADR 11](0011-documento-anexo-do-lancamento.md)); só sugere valor e data fiscais. Se rascunho virasse fato sozinho, um erro de digitação, de leitura da nota ou uma alucinação do modelo viraria um número "oficial" de custo de um funcionário.
+Os dados entram no sistema por dois caminhos que criam lançamento: formulário (a pessoa escolhe o tipo e pode anexar comprovantes) e cliente MCP. A extração do anexo **não** cria lançamento ([ADR 11](0011-documento-anexo-do-lancamento.md)); só sugere valor e data fiscais. Se rascunho virasse fato sozinho, um erro de digitação, de leitura da nota ou uma alucinação do modelo viraria um número "oficial" de custo de um item ([ADR 12](0012-controle-financeiro-por-item.md)).
 
 ## Decisão
 Todo dado entra como **proposta** (`status = RASCUNHO`). Só uma **pessoa autenticada** transforma uma proposta em **fato** (`status = APROVADO`), e o sistema grava quem aprovou e quando (`aprovado_por`, `aprovado_em`).

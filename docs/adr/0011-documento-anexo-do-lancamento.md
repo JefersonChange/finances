@@ -14,9 +14,9 @@ O usuário classifica custo vs. retorno **no cadastro**, antes do arquivo. O mod
 
 O fluxo de trabalho real do cadastro é:
 
-1. Escolher o **tipo de custo** ou **tipo de retorno** daquele funcionário.
+1. Escolher o **tipo de custo** ou **tipo de retorno** daquele item (antes do [ADR 12](0012-controle-financeiro-por-item.md): funcionário).
 2. Anexar o comprovante. Extração (XML, texto do PDF ou modelo local) preenche valor, data e descrição. O arquivo fica **ao lado**.
-3. O humano confere, ajusta o rateio e **salva**.
+3. O humano confere, ajusta o que precisar e **salva**.
 
 O lançamento só nasce no clique de salvar (rascunho). Conferir o anexo não aprova o lançamento (I1).
 
@@ -31,7 +31,7 @@ O lançamento só nasce no clique de salvar (rascunho). Conferir o anexo não ap
 
 ## Alternativas
 
-- **Comprovante antes do tipo.** Descartada: o cadastro começa pelo tipo de custo ou de retorno daquele funcionário.
+- **Comprovante antes do tipo.** Descartada: o cadastro começa pelo tipo de custo ou de retorno daquele item.
 - **`AprovarDocumento` cria o lançamento** (PROMPT original). Descartada: mistura conferência fiscal com fato contábil e pedia tipo na revisão.
 - **Modelo sugere custo vs. retorno.** Proibido na v1.
 

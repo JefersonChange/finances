@@ -91,7 +91,7 @@ Nada novo em colunas. Estrutura de `documentos.extracao`:
 - **RN-08:** Dado rascunho de R$ 80 e extração de R$ 100, quando o revisor copia o valor, então o rascunho passa a R$ 100 e o tipo permanece; lançamento já aprovado → 409.
 - **RN-12:** Dado um documento em `FALHA`, quando o revisor preenche os campos fiscais e confere, então o documento vai para `APROVADO` e o lançamento não é aprovado sozinho.
 - **RN-14:** Dado um campo extraído "123.45" e final "123.40", então a taxa de correção desse campo conta 1 correção.
-- **E2E:** criar lançamento com tipo → anexar XML → ver na fila → conferir anexo → aprovar o lançamento na lista → ver no relatório do funcionário.
+- **E2E:** criar lançamento com tipo → anexar XML → ver na fila → conferir anexo → aprovar o lançamento na lista → ver no relatório do item.
 
 ## 11. Testes planejados
 - Feature: cada Action (inclusive 409 e transação atômica), Policies, mês fechado.
@@ -111,3 +111,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F3). Visualizador desenha as imagens das páginas geradas pelo backend em vez de usar pdf.js (ADR 4). A marca de revisão virou três Actions (`IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`) | Fim da F3 |
 | 2026-12-13 | Conferência do anexo: sem criar lançamento, sem tipo na revisão (ADR 11) | Pedido do usuário |
+| 2026-12-13 | E2E termina no relatório do item (ADR 12) | Pedido do usuário (mudança de escopo) |
