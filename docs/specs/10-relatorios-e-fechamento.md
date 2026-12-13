@@ -80,7 +80,7 @@ Trigger `bloquear_mes_fechado()` (RN-15) com comentário `[Invariante I7]`.
 
 ## 10. Critérios de aceite
 - **RN-05/I10:** Dado item com retorno R$ 500 e investimento R$ 0, então ROI `null` sem erro; com investimento R$ 1.000 e retorno R$ 1.250, ROI `0.2500`.
-- **RN-03:** Dado R$ 1.000 rateado 70/30 entre A e B, então A tem investimento R$ 700 e B R$ 300.
+- **RN-03:** Dado um lançamento de R$ 1.000 do item A, então A tem investimento R$ 1.000 e o item B não ganha nada dele.
 - **RN-14:** Dado um mês fechado, quando o snapshot é recalculado, então o hash é igual ao gravado.
 - **RN-12:** Dado um rascunho com competência em março, quando o admin fecha março, então 409 com o rascunho listado; dado o mês corrente, então 422.
 - **RN-15/I7:** Dado um mês fechado, quando se tenta aprovar/editar um lançamento dele (pela API ou por `UPDATE` SQL direto), então 409 / erro do banco; e o ajuste nasce no mês corrente.
@@ -108,3 +108,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F1: tabela `periodos_fechados` criada com o schema da seção 6 (usada para consultar se um mês está fechado). Fechar mês, snapshot, hash e trigger da I7 continuam na F5. `App\Reports\Roi::expressao()` (RN-05/I10) já existe e é testada | Antecipação aprovada pelo usuário na F1 |
 | 2026-12-13 | **Por item** (ADR 12): consultas por item (`ResumoPorItemMes`, `EvolucaoItem`), valor inteiro (sem rateio), trigger só em `lancamentos`, snapshot com item. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
+| 2026-12-13 | Fase FI: relatórios por item (`ResumoPorItemMes`, `EvolucaoItem`, `RankingRoi`, `LinhaDoTempoItem`), CSV com coluna "Item", snapshot com `item_id`. Critério de aceite da RN-03 reescrito sem rateio | Implementação da FI |

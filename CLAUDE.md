@@ -16,7 +16,7 @@ As regras I1 a I10 estão na seção 3 do `PROMPT.md`. As mais fáceis de violar
 - **Dinheiro nunca é `float`**: `NUMERIC(14,2)` no banco, `brick/money` ou centavos inteiros no PHP, centavos inteiros no TypeScript.
 - **Números exibidos ou respondidos vêm de SQL**, nunca de texto gerado pelo modelo.
 - **Mês fechado não muda**: correção vira lançamento `AJUSTE`.
-- **Todo lançamento pertence a exatamente um item** (I3; o rateio saiu, ADR 12. Até a fase FI o código ainda tem rateio somando 100: não o enfraqueça antes da migração).
+- **Todo lançamento pertence a exatamente um item** (I3: `item_id NOT NULL` + FK `RESTRICT`; o rateio saiu, ADR 12).
 - Nunca enfraqueça uma constraint, Policy ou teste para fazer algo passar. Se uma invariante atrapalhar, pare e explique.
  
 ## Arquitetura (onde cada coisa vai)

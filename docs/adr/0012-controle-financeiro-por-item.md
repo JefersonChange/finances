@@ -39,7 +39,9 @@ O controle pode ser de uma **pessoa física** (finanças da casa) ou de uma **pe
 10. **Saída das tabelas antigas** (fase FI), só com migrations novas:
     - cada funcionário vira um item;
     - cada lançamento fica com o funcionário de maior percentual no rateio;
-    - `rateios`, `partes_rateio` e `funcionarios` são removidas, e com elas o CPF cifrado (Spec 02 seção 6).
+    - `rateios`, `partes_rateio` e `funcionarios` são removidas, e com elas o CPF cifrado (Spec 02 seção 6);
+    - rascunho sem rateio vai para o item "A classificar", criado pela migration só se precisar.
+11. **[Decisão da fase FI] Sem mês fechado, ou nada feito.** A migration de conversão para com erro se existir qualquer linha em `periodos_fechados`. Motivo: o snapshot de um mês fechado foi gravado no formato antigo (por funcionário), e o `invariantes:verificar` recalcula o snapshot e compara o hash (I7). Converter quebraria a prova para sempre, e reescrever os snapshots exigiria desligar o trigger da I7, o que a invariante proíbe. Os dados atuais são fictícios, então a saída é uma base nova (`migrate:fresh --seed`). A migration não tem `down()`: voltar só por backup.
 
 ## Alternativas
 
@@ -51,8 +53,9 @@ O controle pode ser de uma **pessoa física** (finanças da casa) ou de uma **pe
 
 ## Consequências
 
-- **Specs em revisão:** 00, 01, 02, 04, 10, 11, 12, 13 e 14 voltam a `Em revisão` até o usuário aprovar. O código continua com funcionários até a fase **FI**, que vem antes da F6 (PROMPT seção 14).
-- **Mais simples:** sai o `RateioEditor`, a view `partes_rateio`, a regra de sobra de centavos e o CPF cifrado com HMAC, junto com a chave `CPF_HASH_KEY`.
+- **Specs:** 00, 01, 02, 04, 10, 11, 12, 13 e 14 foram revistas e aprovadas em 2026-12-13. A fase **FI** (antes da F6) trocou o código: as Specs 02 e 04 estão `Implementada`.
+- **Instalação com mês fechado não converte** (item 11). Hoje só existem bases de desenvolvimento e de teste; numa base real seria preciso um plano próprio (novo ADR).
+- **Mais simples:** sai o `RateioEditor`, a view `partes_rateio`, a regra de sobra de centavos e o CPF cifrado com HMAC, junto com a chave `CPF_HASH_KEY` (removida do `.env.example`, do `make setup` e do CI na FI).
 - **Privacidade melhor:** o sistema deixa de guardar dados pessoais de terceiros. O masker continua necessário por causa dos comprovantes.
 - **Perda aceita:** um lançamento antes dividido entre funcionários fica inteiro num item. Os dados atuais são fictícios (seed), então nada real se perde.
 - **ROI de itens só de gasto** (ex.: cartão de crédito) é −100% enquanto nada voltar. Isso é informação correta, não erro (Spec 10).

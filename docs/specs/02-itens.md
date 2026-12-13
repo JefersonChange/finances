@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | FI (substitui Funcionários, implementada em F1/F2) |
 | Depende de | Spec 01 |
 | ADRs relacionados | [ADR 12](../adr/0012-controle-financeiro-por-item.md) |
@@ -60,6 +60,8 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 2. `lancamentos.item_id`: recebe o funcionário de **maior percentual** no rateio (empate: menor `funcionario_id`). Um rascunho sem rateio recebe o item "A classificar", criado pela migration.
 3. Depois de preenchida, `item_id` passa a `NOT NULL`. Em seguida saem `rateios`, a view `partes_rateio` e `funcionarios`; o CPF cifrado é apagado junto, o que é bom para a privacidade.
 4. [Decisão] Um lançamento que estava dividido entre vários funcionários fica **inteiro** no item principal. Aceitável porque os dados atuais são fictícios (seed). O comentário da migration avisa isso.
+5. [Decisão] **Com mês fechado, a conversão é recusada** e nada muda. O snapshot de um mês fechado guarda os números no formato antigo (por funcionário, com rateio), e o `invariantes:verificar` recalcula esse snapshot e compara o hash (I7). Depois da conversão o recálculo sairia por item, e a I7 acusaria todo mês fechado para sempre. Converter e reescrever os snapshots exigiria desligar o trigger da I7, que é exatamente o que a invariante proíbe. Como os dados são fictícios, a saída é uma base nova (`migrate:fresh --seed`). Migration: `2026_12_17_100000_funcionarios_viram_itens.php` (sem `down()`: volta só por backup).
+6. Nome repetido depois de normalizado (ex.: "Ana" e " ana ") ganha o id no fim (`ana (#3)`) para respeitar o `UNIQUE`. Os itens são criados na ordem dos funcionários, então a conversão é reproduzível.
 
 ## 7. Contratos
 - **API** (`/api/v1/itens`):
@@ -128,3 +130,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F2: telas de funcionários. Status → Implementada | Fim da F2 |
 | 2026-12-13 | **Funcionários → Itens** (ADR 12): controle financeiro genérico para pessoa física ou jurídica; sem CPF, cargo nem datas; nome único normalizado; plano de saída das tabelas antigas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
+| 2026-12-13 | Fase FI: tabela `itens`, API `/itens`, telas (Itens, formulário, detalhe, Custos/Retornos do item), migration de conversão testada. Seção 6 ganha os itens 5 (conversão recusada com mês fechado, I7) e 6 (nome repetido). Status → Implementada | Implementação da FI |

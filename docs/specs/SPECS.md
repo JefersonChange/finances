@@ -13,9 +13,9 @@
 |---|---|---|---|---|
 | 00 | [Visão geral](00-visao-geral.md) | Aprovada | F0 | — |
 | 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Aprovada | F0, F1 | 00 |
-| 02 | [Itens](02-itens.md) (antes: Funcionários) | Aprovada | FI | 01 |
+| 02 | [Itens](02-itens.md) (antes: Funcionários) | Implementada | FI | 01 |
 | 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Implementada | F1, F2 | 01 |
-| 04 | [Lançamentos](04-lancamentos.md) (antes: e rateio) | Aprovada | F1, F2, FI | 01, 02, 03 |
+| 04 | [Lançamentos](04-lancamentos.md) (antes: e rateio) | Implementada | F1, F2, FI | 01, 02, 03 |
 | 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
 | 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
 | 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Implementada | F4 | 05, 06 |
@@ -57,7 +57,7 @@
 | 9 | `0009-sem-markitdown.md` | F6 |
 | 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
 | 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 |
-| 12 | `0012-controle-financeiro-por-item.md` | 2026-12-13 (docs); código na fase FI |
+| 12 | `0012-controle-financeiro-por-item.md` | 2026-12-13 (docs); código na fase FI (entregue) |
 
 ---
 
