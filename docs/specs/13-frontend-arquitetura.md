@@ -108,3 +108,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q13.1 e Q13.2 decididas | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: projeto criado, cliente HTTP (RN-05/RN-06), utilitário de 422 (RN-07, em `services/api/erros.ts`), regras de lint RN-02/RN-03 com teste, `BaseInput`/`BaseButton`, guard e `useAuthStore`. Zod 3 + adaptador | Implementação da F0 |
+| 2026-12-13 | F1 (só backend): os schemas Zod dos FormRequests novos (funcionário, tipo, lançamento, usuário) entram na F2 junto com as telas | Implementação da F1 |

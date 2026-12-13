@@ -143,3 +143,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q04.1–Q04.5 decididas: desaprovar em mês aberto (RN-17), ajuste com valor negativo pela diferença | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F1: API completa (RN-01 a RN-17, lote) com testes. Decisões: RN-11 calculada na view SQL `partes_rateio` (ADR 5); `periodos_fechados` criada já na F1 com o schema da Spec 10, para RN-14/15/17; `documento_id` e `recorrencia_id` sem FK até F3/F5; PATCH recebe o lançamento completo; `valor_final` do ajuste pode ser 0; Actions de apoio `GarantirCompetenciaAberta`, `ValidarMotivo`, `AprovarLancamentosEmLote` | Implementação da F1 (decisões aprovadas pelo usuário) |

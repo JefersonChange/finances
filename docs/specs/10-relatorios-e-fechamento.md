@@ -104,3 +104,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q10.1–Q10.4 decididas; relação com desaprovar | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F1: tabela `periodos_fechados` criada com o schema da seção 6 (usada para consultar se um mês está fechado). Fechar mês, snapshot, hash e trigger da I7 continuam na F5. `App\Reports\Roi::expressao()` (RN-05/I10) já existe e é testada | Antecipação aprovada pelo usuário na F1 |

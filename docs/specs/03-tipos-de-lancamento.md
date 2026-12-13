@@ -69,3 +69,4 @@ Nenhuma.
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Permissões fechadas (Q01.1); unicidade normalizada aceita | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | F1: API completa (RN-01 a RN-06) com testes; RN-03/RN-04 conferem lançamentos (recorrências entram na F5) | Implementação da F1 |
