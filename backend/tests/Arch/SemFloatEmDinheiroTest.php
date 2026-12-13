@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * O QUE É: teste de arquitetura que proíbe `float` no código que lida com dinheiro.
  * PROVA: [Invariante I5, Spec 14 RN-10] nenhum tipo `float`, cast `(float)` ou `floatval()` em
- *   app/Actions, app/Reports, app/Data, app/Models, app/Casts e app/Support.
+ *   app/Actions, app/Reports, app/Data, app/Models, app/Casts, app/Support e app/Extracao.
  * CONCEITOS:
  *   - O Pest `arch()` não enxerga tipos de parâmetro, então o teste lê o código com o tokenizador
  *     do PHP (token_get_all). Comentários e textos entre aspas são tokens separados, então a
@@ -15,7 +15,7 @@ declare(strict_types=1);
 /** @return list<string> */
 function arquivosDeDinheiro(): array
 {
-    $pastas = ['Actions', 'Reports', 'Data', 'Models', 'Casts', 'Support'];
+    $pastas = ['Actions', 'Reports', 'Data', 'Models', 'Casts', 'Support', 'Extracao'];
     $arquivos = [];
 
     foreach ($pastas as $pasta) {

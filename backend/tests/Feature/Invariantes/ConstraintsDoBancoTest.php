@@ -71,15 +71,27 @@ it('Spec 03 RN-02: o UNIQUE normalizado barra o mesmo nome na mesma direção', 
         ->toThrow(QueryException::class, 'tipos_lancamento_nome_unico_por_direcao');
 });
 
-it('toda constraint de lancamentos e rateios tem comentário explicando o que protege (CLAUDE.md)', function (): void {
-    $semComentario = DB::select(<<<'SQL'
-        SELECT c.conname
+it('toda constraint e índice único das tabelas do domínio tem comentário explicando o que protege (CLAUDE.md)', function (): void {
+    // Tabelas do framework (users do Laravel, jobs, cache, sessões...) ficam de fora; as do domínio
+    // entram nesta lista conforme as fases criam tabelas novas.
+    $tabelas = "'funcionarios', 'tipos_lancamento', 'lancamentos', 'rateios', 'periodos_fechados', 'documentos', 'documento_paginas'";
+    $semComentario = DB::select(<<<SQL
+        SELECT c.conname AS nome
         FROM pg_constraint c
         JOIN pg_class t ON t.oid = c.conrelid
-        WHERE t.relname IN ('funcionarios', 'tipos_lancamento', 'lancamentos', 'rateios', 'periodos_fechados')
+        WHERE t.relname IN ({$tabelas})
           AND c.contype IN ('c', 'u')
           AND obj_description(c.oid, 'pg_constraint') IS NULL
+        UNION
+        SELECT i.relname
+        FROM pg_index x
+        JOIN pg_class i ON i.oid = x.indexrelid
+        JOIN pg_class t ON t.oid = x.indrelid
+        WHERE t.relname IN ({$tabelas})
+          AND x.indisunique AND NOT x.indisprimary
+          AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = x.indexrelid)
+          AND obj_description(i.oid, 'pg_class') IS NULL
     SQL);
 
-    expect(array_column($semComentario, 'conname'))->toBe([]);
+    expect(array_column($semComentario, 'nome'))->toBe([]);
 });

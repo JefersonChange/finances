@@ -46,3 +46,42 @@ export function extrairErros422(erro: unknown): Record<string, string> | null {
 
   return resultado
 }
+
+/**
+ * [Spec 13 RN-07] Aplica os erros de um 422 nos campos do formulário (VeeValidate `setErrors`).
+ * Devolve `true` se era um 422 (já tratado) e `false` para qualquer outro erro.
+ * Exemplo: `rateios.1.percentual` vira erro na SEGUNDA linha do RateioEditor.
+ */
+export function aplicarErros422(
+  setErrors: (erros: Record<string, string>) => void,
+  erro: unknown,
+): boolean {
+  const erros = extrairErros422(erro)
+  if (erros === null) {
+    return false
+  }
+  setErrors(erros)
+  return true
+}
+
+/** Mensagem do corpo de um erro da API (ex.: o texto de um 409), ou o texto padrão. */
+export function mensagemDoErro(erro: unknown, padrao: string): string {
+  if (erro instanceof AxiosError) {
+    const corpo = erro.response?.data as { message?: unknown } | undefined
+    if (typeof corpo?.message === 'string' && corpo.message !== '') {
+      return corpo.message
+    }
+  }
+  return padrao
+}
+
+/**
+ * Corpo JSON da resposta de erro (ex.: 409 com `documento_id` ou `version_atual`), ou null.
+ * Existe para as views não importarem axios (Spec 13 RN-03).
+ */
+export function corpoDoErro<T extends object>(erro: unknown): Partial<T> | null {
+  if (erro instanceof AxiosError && erro.response?.data && typeof erro.response.data === 'object') {
+    return erro.response.data as Partial<T>
+  }
+  return null
+}

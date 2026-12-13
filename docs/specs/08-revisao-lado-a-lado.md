@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F3 |
 | Depende de | Spec 04, 05, 06 (e 07 para fonte `Modelo`) |
 | ADRs relacionados | ADR 1 (proposta vs. fato) |
@@ -70,7 +70,7 @@ Nada novo em colunas. Estrutura de `documentos.extracao`:
 ## 8. Interface
 `RevisaoView` (rota `/documentos/:id/revisao`, `meta.papeis = ['admin','revisor']`, `beforeRouteLeave` com `useUnsavedChanges`).
 
-- **Esquerda — `DocumentViewer`** (carregado com `defineAsyncComponent` + `Suspense`): imagem ou PDF (pdf.js em `canvas` via `useTemplateRef`); zoom (botões, `Ctrl`+roda), pan (arrastar), rotação 90°, troca de página com `Transition`; **sobreposição SVG** com os `bbox` em coordenadas 0–1 (escala com o zoom). `useDocumentViewer` guarda zoom/pan/rotação.
+- **Esquerda — `DocumentViewer`** (carregado com `defineAsyncComponent` + `Suspense`): imagem da página gerada pelo backend (Spec 05 RN-06) desenhada em `canvas` via `useTemplateRef`, para foto e PDF; sem pdf.js ([ADR 4](../adr/0004-extracao-em-cascata.md)); zoom (botões, `Ctrl`+roda), pan (arrastar), rotação 90°, troca de página com `Transition`; **sobreposição SVG** com os `bbox` em coordenadas 0–1 (escala com o zoom). `useDocumentViewer` guarda zoom/pan/rotação.
 - **Direita — formulário**: `ExtractionField` para cada campo (valor, selo da fonte, bolinha de confiança com texto acessível "confiança alta/média/baixa", não só cor); tabela de itens editável; seletor de modo (RN-06); um bloco por lançamento com tipo, `MoneyInput` e `RateioEditor`.
 - **Ligação entre os lados** (`provide`/`inject` com `InjectionKey` tipada — `ContextoRevisao`): passar o mouse ou focar um campo destaca o `bbox` dele; clicar num destaque foca o campo. Campo sem `bbox` não destaca nada.
 - **Atalhos** (`useKeyboardShortcuts`, diretiva `v-shortcut`): `Ctrl+Enter` aprova (abre confirmação se houver aviso), `Esc` cancela/fecha modal, `Alt+↑/↓` navega entre campos. Lista de atalhos visível num botão "?".
@@ -109,3 +109,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Criação | Fase S |
 | 2026-12-12 | Q08.1 e Q08.2 decididas (RN-08) | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
+| 2026-12-13 | Implementada (F3). Visualizador desenha as imagens das páginas geradas pelo backend em vez de usar pdf.js (ADR 4). A marca de revisão virou três Actions (`IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`) | Fim da F3 |

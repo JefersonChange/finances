@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aprovada |
+| Status | Implementada |
 | Fase | F1 (API), F2 (telas) |
 | Depende de | Spec 01, 02, 03 |
 | ADRs relacionados | ADR 1 (proposta vs. fato), ADR 7 (fechamento e ajustes) |
@@ -144,3 +144,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q04.1–Q04.5 decididas: desaprovar em mês aberto (RN-17), ajuste com valor negativo pela diferença | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F1: API completa (RN-01 a RN-17, lote) com testes. Decisões: RN-11 calculada na view SQL `partes_rateio` (ADR 5); `periodos_fechados` criada já na F1 com o schema da Spec 10, para RN-14/15/17; `documento_id` e `recorrencia_id` sem FK até F3/F5; PATCH recebe o lançamento completo; `valor_final` do ajuste pode ser 0; Actions de apoio `GarantirCompetenciaAberta`, `ValidarMotivo`, `AprovarLancamentosEmLote` | Implementação da F1 (decisões aprovadas pelo usuário) |
+| 2026-12-13 | F2: LancamentosView (filtros na URL, ações por papel e status, modal de motivo), LancamentoFormView com RateioEditor e "Salvar e aprovar" (duas chamadas). "Ajustar" (mês fechado) ganha tela na F5 junto com o fechamento. Status → Implementada | Fim da F2 |

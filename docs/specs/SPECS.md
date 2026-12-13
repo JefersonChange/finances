@@ -13,17 +13,17 @@
 |---|---|---|---|---|
 | 00 | [Visão geral](00-visao-geral.md) | Aprovada | F0 | — |
 | 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Aprovada | F0, F1 | 00 |
-| 02 | [Funcionários](02-funcionarios.md) | Aprovada | F1, F2 | 01 |
-| 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Aprovada | F1, F2 | 01 |
-| 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Aprovada | F1, F2 | 01, 02, 03 |
-| 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Aprovada | F3 | 01, 04 |
-| 06 | [Extração determinística](06-extracao-deterministica.md) | Aprovada | F3 | 05 |
+| 02 | [Funcionários](02-funcionarios.md) | Implementada | F1, F2 | 01 |
+| 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Implementada | F1, F2 | 01 |
+| 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Implementada | F1, F2 | 01, 02, 03 |
+| 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
+| 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
 | 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
-| 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Aprovada | F3 | 04, 05, 06 |
+| 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
 | 09 | [Recorrências](09-recorrencias.md) | Aprovada | F5 | 02, 03, 04, 10 |
 | 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5 | 02, 03, 04 |
 | 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
-| 12 | [Servidor MCP](12-servidor-mcp.md) | Em revisão | F6 | 01, 02, 03, 04, 10, 11 |
+| 12 | [Servidor MCP](12-servidor-mcp.md) | Aprovada | F6 | 01, 02, 03, 04, 10, 11 |
 | 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
 | 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
 | 15 | [Preparação para o RAG](15-preparacao-rag.md) | Aprovada | F7 | 04, 05, 10, 12, 14 |
@@ -39,7 +39,7 @@
 | F4 Modelo local | 07 |
 | F5 Relatórios | 09, 10 |
 | F6 MCP | 11, 12 |
-| F7 Acabamento | 15 |
+| F7 Acabamento | 15 (+ observação: roteiro para MCP hospedado, Spec 12 seção 13) |
 
 ## ADRs previstos (`docs/adr/`)
 
@@ -67,11 +67,13 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 3. **Desaprovar em mês aberto** (Spec 04 RN-17): o admin pode voltar um aprovado para rascunho enquanto o mês está aberto; o AJUSTE fica para mês fechado (ADR 7).
 4. **Pseudônimos no MCP** (Specs 11 e 12): funcionário aparece como primeiro nome + id + cargo (`Ana (#12)`), e não pelo nome completo (ADR 3).
 5. **Unicidade de tipo por nome normalizado** (Spec 03 RN-02): `UNIQUE(nome_normalizado, direcao)`.
-6. **OAuth no MCP** (Spec 12): o cliente é o conector do Claude.ai, que exige OAuth → `laravel/passport`.
+6. ~~OAuth no MCP~~ → **MCP só local** (Spec 12, Q12.4, 2026-12-13): token fixo com o hash no `.env`, cliente local na mesma máquina, sem `laravel/passport` e sem exposição pública. O PROMPT pedia tokens por usuário numa tela de Configurações; isso foi trocado por um token só, gerado por comando.
+7. **MCP hospedado como observação da F7** (Spec 12 seção 13): o roteiro para subir o MCP num servidor (HTTPS, OAuth, Claude.ai) entra na fase final.
+8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
 
 ## Perguntas em aberto
 
-- **Q12.4 — Como expor o `/mcp` em HTTPS público** para o Claude.ai: túnel só para `/mcp` ou servidor na nuvem. **Decidir antes da F6.** Não bloqueia as fases F0 a F5.
+Nenhuma.
 
 ## Decisões tomadas (resumo)
 
@@ -103,7 +105,8 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 | Q09.1 / Q09.2 | Primeira geração se `inicio ≤ data de geração`; 06:00 |
 | Q10.1–Q10.4 | Não fecha com pendências; nunca reabre; ordem livre; trigger para I7 |
 | Q11.1 / Q11.2 | `[CPF]`/`[CNPJ]`; pseudônimos no MCP |
-| Q12.1–Q12.3 | Cada usuário autoriza o próprio acesso; HTTP + stdio dev; OAuth (Claude.ai) |
+| Q12.1–Q12.3 | HTTP + stdio dev (Q12.2). Q12.1 e Q12.3 substituídas pela Q12.4 |
+| Q12.4 | MCP só local: token fixo com hash no `.env`, em nome de `MCP_USUARIO_EMAIL`; MCP hospedado vira observação da F7 |
 | Q13.1 / Q13.2 | Zod à mão + teste de comparação; sem tema escuro |
 | Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
 | Q15.1 | Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias |
@@ -111,6 +114,9 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | F3 entregue: specs 05, 06 e 08 → Implementada; ADR 4 escrito; mudança 8 (visualizador sem pdf.js) | Fim da F3 |
+| 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |
+| 2026-12-13 | Q12.4 decidida (MCP só local, token no `.env`); nenhuma pergunta em aberto; Spec 12 → Aprovada (todas as specs aprovadas) | Resposta e aprovação do usuário |
 | 2026-12-13 | F1 entregue: API de domínio das specs 01, 02, 03 e 04 (telas na F2); `periodos_fechados` e `Roi` antecipados da Spec 10 | Fim da F1 |
 | 2026-12-13 | F0 entregue: specs 00, 01, 13 e 14 parcialmente implementadas (continuam `Aprovada` até as fases que as completam) | Fim da F0 |
 | 2026-12-12 | Criação do índice e das specs 00–15 | Fase S |

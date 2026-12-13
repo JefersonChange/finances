@@ -17,6 +17,9 @@ x-backend: &backend
   image: finances-backend:dev
   volumes:
     - ./backend:/var/www/backend
+    # Spec 13 RN-08: `php artisan schemas:exportar` grava as regras dos FormRequests aqui, para o
+    # teste do front comparar com os schemas Zod. Só esta pasta do front é visível ao backend.
+    - ./frontend/src/schemas:/var/www/frontend/src/schemas
   depends_on:
     postgres:
       condition: service_healthy

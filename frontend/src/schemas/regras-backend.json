@@ -1,0 +1,208 @@
+{
+    "funcionario": {
+        "admitido_em": [
+            "required",
+            "date_format:Y-m-d",
+            "before_or_equal:today"
+        ],
+        "ativo": [
+            "sometimes",
+            "boolean"
+        ],
+        "cargo": [
+            "required",
+            "string",
+            "max:100"
+        ],
+        "centro_custo": [
+            "nullable",
+            "string",
+            "max:50"
+        ],
+        "cpf": [
+            "required",
+            "string",
+            "CpfValido"
+        ],
+        "desligado_em": [
+            "nullable",
+            "date_format:Y-m-d",
+            "after_or_equal:admitido_em"
+        ],
+        "nome": [
+            "required",
+            "string",
+            "min:3",
+            "max:150"
+        ]
+    },
+    "tipoLancamento": {
+        "ativo": [
+            "sometimes",
+            "boolean"
+        ],
+        "descricao": [
+            "nullable",
+            "string",
+            "max:500"
+        ],
+        "direcao": [
+            "required",
+            "in:\"CUSTO\",\"RETORNO\""
+        ],
+        "nome": [
+            "required",
+            "string",
+            "min:2",
+            "max:80"
+        ]
+    },
+    "lancamento": {
+        "data_competencia": [
+            "required",
+            "date_format:Y-m-d"
+        ],
+        "data_pagamento": [
+            "nullable",
+            "date_format:Y-m-d"
+        ],
+        "descricao": [
+            "required",
+            "string",
+            "min:1",
+            "max:255"
+        ],
+        "idempotency_key": [
+            "nullable",
+            "string",
+            "max:100"
+        ],
+        "observacao": [
+            "nullable",
+            "string",
+            "max:5000"
+        ],
+        "rateios": [
+            "present",
+            "array",
+            "list"
+        ],
+        "rateios.*": [
+            "array:funcionario_id,percentual"
+        ],
+        "rateios.*.funcionario_id": [
+            "required",
+            "integer"
+        ],
+        "rateios.*.percentual": [
+            "required",
+            "string",
+            "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+        ],
+        "tipo_id": [
+            "required",
+            "integer",
+            "exists:tipos_lancamento,id"
+        ],
+        "valor": [
+            "required",
+            "string",
+            "regex:/^\\d{1,12}(\\.\\d{1,2})?$/"
+        ]
+    },
+    "motivo": {
+        "motivo": [
+            "required",
+            "string",
+            "min:3",
+            "max:500"
+        ]
+    },
+    "aprovarDocumento": {
+        "campos": [
+            "required",
+            "array"
+        ],
+        "campos.*": [
+            "nullable",
+            "string",
+            "max:255"
+        ],
+        "campos.valor_total": [
+            "required",
+            "string",
+            "regex:/^\\d{1,12}(\\.\\d{1,2})?$/"
+        ],
+        "ignorados": [
+            "sometimes",
+            "array",
+            "list"
+        ],
+        "ignorados.*.indice": [
+            "required",
+            "integer",
+            "min:0"
+        ],
+        "ignorados.*.motivo": [
+            "required",
+            "string",
+            "min:3",
+            "max:200"
+        ],
+        "lancamentos": [
+            "required",
+            "array",
+            "list",
+            "min:1",
+            "max:200"
+        ],
+        "lancamentos.*.data_competencia": [
+            "required",
+            "date_format:Y-m-d"
+        ],
+        "lancamentos.*.descricao": [
+            "required",
+            "string",
+            "min:1",
+            "max:255"
+        ],
+        "lancamentos.*.itens_indices": [
+            "sometimes",
+            "array",
+            "list"
+        ],
+        "lancamentos.*.itens_indices.*": [
+            "integer",
+            "min:0"
+        ],
+        "lancamentos.*.rateios": [
+            "present",
+            "array",
+            "list"
+        ],
+        "lancamentos.*.rateios.*.funcionario_id": [
+            "required",
+            "integer"
+        ],
+        "lancamentos.*.rateios.*.percentual": [
+            "required",
+            "string",
+            "regex:/^\\d{1,3}(\\.\\d{1,2})?$/"
+        ],
+        "lancamentos.*.tipo_id": [
+            "required",
+            "integer",
+            "exists:tipos_lancamento,id"
+        ],
+        "lancamentos.*.valor": [
+            "required",
+            "string",
+            "regex:/^\\d{1,12}(\\.\\d{1,2})?$/"
+        ],
+        "version": [
+            "required",
+            "integer",
+            "min:1"
+        ]
+    }
+}

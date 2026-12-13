@@ -33,7 +33,7 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 | CRUD de recorrências | ✅ | ❌ (lê) | ❌ (lê) |
 | Fechar mês | ✅ | ❌ | ❌ |
 | Gerenciar usuários | ✅ | ❌ | ❌ |
-| Gerar token MCP próprio | ✅ | ✅ | ✅ (Spec 12) |
+| Gerar/trocar o token MCP | quem administra a máquina, pelo comando `mcp:gerar-token` (Spec 12 RN-03b); não é uma permissão da aplicação | | |
 | Ver auditoria | ✅ | ❌ | ❌ |
 
 ## 4. Regras de negócio
@@ -42,10 +42,10 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 - **RN-03:** Não existe cadastro público. Só `admin` cria usuários. O primeiro admin é criado pelo comando `php artisan usuarios:criar-admin` (interativo, sem senha em argumento para não ficar no histórico do shell).
 - **RN-04:** Cada usuário tem exatamente um papel (`PapelUsuario` Enum: `admin`, `revisor`, `consulta`).
 - **RN-05:** Toda autorização passa por Policy (backend). O front esconde botões por papel só por conforto; quem decide é o backend (403).
-- **RN-06:** Usuário desativado (`ativo = false`) não consegue logar e suas sessões e tokens MCP são revogados na hora.
+- **RN-06:** Usuário desativado (`ativo = false`) não consegue logar e suas sessões são revogadas na hora; se ele for o usuário do MCP, o MCP recusa as chamadas (Spec 12 RN-03c).
 - **RN-07:** O sistema não deixa desativar ou rebaixar o **último admin ativo** (409).
 - **RN-08:** Limite de tentativas de login: 5 por minuto por e-mail + IP (429).
-- **RN-09:** Auditoria registra: login, logout, falha de login, criação/edição/exclusão de funcionário, tipo, usuário e recorrência; criação, aprovação, rejeição e ajuste de lançamento; envio, aprovação e rejeição de documento; fechamento de mês; geração e revogação de token MCP. Cada registro tem `causer` (usuário), ação, alvo, antes/depois (sem CPF e sem conteúdo de documento) e `created_at` (`timestamptz`).
+- **RN-09:** Auditoria registra: login, logout, falha de login, criação/edição/exclusão de funcionário, tipo, usuário e recorrência; criação, aprovação, rejeição e ajuste de lançamento; envio, aprovação e rejeição de documento; fechamento de mês; geração de token MCP (`mcp.token_gerado`, sem o token). Cada registro tem `causer` (usuário), ação, alvo, antes/depois (sem CPF e sem conteúdo de documento) e `created_at` (`timestamptz`).
 - **RN-10:** Registros de auditoria não podem ser editados nem apagados pela aplicação (não existe rota para isso).
 - **RN-11:** Valores antes/depois gravados na auditoria passam pelo `PiiMasker` (Spec 11).
 - **RN-12:** Não existe "esqueci a senha" na v1 (não há servidor de e-mail). O admin redefine a senha de um usuário na tela de Usuários; a redefinição é auditada.
@@ -53,7 +53,7 @@ Matriz oficial. Toda Policy do backend e todo `meta.papeis` de rota do front seg
 
 ## 5. Invariantes envolvidas
 - **I1** depende desta spec: `aprovado_por` é sempre o usuário autenticado que clicou em aprovar, nunca o sistema.
-- **I2**: o token MCP herda o papel do usuário, mas as tools MCP não expõem aprovação (Spec 12).
+- **I2**: o MCP age com o papel do usuário de `MCP_USUARIO_EMAIL`, mas as tools MCP não expõem aprovação (Spec 12).
 
 ## 6. Modelo de dados
 - `users`: `id`, `name`, `email UNIQUE`, `password`, `papel` (string + `CHECK papel IN ('admin','revisor','consulta')` — protege contra papel inválido gravado por SQL direto), `ativo BOOLEAN DEFAULT true`, `remember_token`, `created_at/updated_at timestamptz`.
@@ -117,3 +117,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: RN-01 a RN-04, RN-06 e RN-08 implementadas e testadas (Pest + E2E). Policies, gestão de usuários, auditoria e tela de Auditoria ficam para a F1 | Implementação da F0 |
 | 2026-12-13 | F1: Policies (matriz inteira testada por dataset), API de usuários (último admin 409, desativar → 401, redefinir senha) e auditoria (tabela `auditoria`, eventos `recurso.acao`, chaves sensíveis removidas, sem edição/exclusão). `/me` mantém `{id, name, email, papel}`; a lista de usuários usa `UsuarioAdminResource` (com `ativo`). PiiMasker em texto livre (RN-11) e telas ficam para F6/F2 | Implementação da F1 |
+| 2026-12-13 | Token MCP: sai da matriz como permissão de papel; passa a ser configurado no `.env` (Spec 12, Q12.4) | Resposta do usuário |

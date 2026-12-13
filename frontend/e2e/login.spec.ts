@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test'
 
-const SENHA_DEV = 'senha-dev-123'
+import { SENHA_DEV } from './apoio'
 
 test('entra, vê o próprio nome, recarrega a página continuando logado e sai', async ({ page }) => {
   await page.goto('/')

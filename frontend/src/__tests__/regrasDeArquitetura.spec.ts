@@ -23,9 +23,9 @@ useAuthStore()
 
 describe('regras de arquitetura do lint', () => {
   it('RN-02: componente base que importa store quebra o lint', async () => {
-    expect(await regrasVioladas(componenteComStore, 'src/components/base/BaseExemplo.vue')).toContain(
-      'no-restricted-imports',
-    )
+    expect(
+      await regrasVioladas(componenteComStore, 'src/components/base/BaseExemplo.vue'),
+    ).toContain('no-restricted-imports')
   })
 
   it('RN-02: o mesmo import num layout é permitido', async () => {
@@ -41,6 +41,19 @@ describe('regras de arquitetura do lint', () => {
     )
     expect(await regrasVioladas(codigo, 'src/services/api/exemplo.ts')).not.toContain(
       'no-restricted-imports',
+    )
+  })
+  it('RN-09/I5: parseFloat e toFixed quebram o lint nos arquivos de dinheiro', async () => {
+    const comParseFloat = 'export const x = parseFloat("1.5")\n'
+    const comToFixed = 'export const y = (1.5).toFixed(2)\n'
+    expect(await regrasVioladas(comParseFloat, 'src/utils/dinheiro.ts')).toContain(
+      'no-restricted-globals',
+    )
+    expect(await regrasVioladas(comToFixed, 'src/utils/dinheiro.ts')).toContain(
+      'no-restricted-properties',
+    )
+    expect(await regrasVioladas(comParseFloat, 'src/utils/outro.ts')).not.toContain(
+      'no-restricted-globals',
     )
   })
 })
