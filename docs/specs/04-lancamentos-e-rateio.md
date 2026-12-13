@@ -1,0 +1,145 @@
+# Spec 04: Lançamentos e rateio
+
+| Campo | Valor |
+|---|---|
+| Status | Aprovada |
+| Fase | F1 (API), F2 (telas) |
+| Depende de | Spec 01, 02, 03 |
+| ADRs relacionados | ADR 1 (proposta vs. fato), ADR 7 (fechamento e ajustes) |
+
+## 1. Objetivo
+Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais funcionários (o **rateio**), separando o que é proposta (`RASCUNHO`) do que é fato (`APROVADO`).
+
+## 2. Escopo
+- **Dentro:** criar, editar, aprovar, rejeitar e excluir lançamentos; rateio; lançamento de `AJUSTE`; idempotência; lista com filtros; `RateioEditor`; comando `invariantes:verificar` (as consultas de I1, I3, I4, I5).
+- **Fora:** lançamentos vindos de documento (Spec 08), de recorrência (Spec 09), de MCP (Spec 12) — todos **chamam as mesmas Actions** desta spec. Fechamento de mês (Spec 10).
+
+## 3. Atores e permissões
+- `admin`, `revisor`: criar, editar rascunho, aprovar (inclusive o que criaram), rejeitar, excluir rascunho.
+- `admin`: desaprovar lançamento de mês aberto (RN-17).
+- `consulta`: leitura.
+- Cliente MCP: só cria `RASCUNHO` (Spec 12).
+- Sistema (Job/comando): só cria `RASCUNHO` (Specs 08, 09).
+
+## 4. Regras de negócio
+**Campos e estados**
+- **RN-01:** Campos: `tipo_id` (ativo), `descricao` (1–255), `valor` (decimal > 0, no máximo 2 casas, até 999.999.999.999,99), `data_competencia` (data; o mês ao qual o valor pertence), `data_pagamento` (opcional), `observacao` (opcional, texto livre), `documento_id` (opcional), `origem`, `idempotency_key` (opcional).
+- **RN-02:** `origem` ∈ `FORM`, `DOCUMENTO`, `MCP`, `RECORRENTE`, `AJUSTE`, definida pela Action que cria, nunca pelo cliente.
+- **RN-03:** Estados: `RASCUNHO → APROVADO`, `RASCUNHO → REJEITADO` e `APROVADO → RASCUNHO` (desaprovar, só em mês aberto, RN-17). Não há outras transições. `REJEITADO` é final.
+- **RN-04:** Só uma pessoa autenticada aprova. A Action `AprovarLancamento` exige um `User` com papel `admin` ou `revisor` e grava `aprovado_por` e `aprovado_em` (agora, `timestamptz`) na mesma transação que muda o status.
+- **RN-05:** Rejeitar exige `motivo` (3–500 caracteres), gravado em `motivo_rejeicao`, e registra `rejeitado_por`/`rejeitado_em`.
+- **RN-06:** Só `RASCUNHO` pode ser editado ou excluído. Para corrigir um aprovado: em mês **aberto**, o admin desaprova (RN-17) e o lançamento é editado como rascunho; em mês **fechado**, a correção é um `AJUSTE` (RN-14).
+
+**Rateio**
+- **RN-07:** Rateio = lista de `{funcionario_id, percentual}`; percentual com até 2 casas, `0 < p ≤ 100`; um funcionário aparece no máximo uma vez por lançamento.
+- **RN-08:** [Invariante I3] Se um lançamento tem rateio, a soma dos percentuais é **exatamente 100,00** (comparação em centésimos inteiros, sem `float`).
+- **RN-09:** [Invariante I4] Aprovar sem rateio é recusado (422).
+- **RN-10:** Rascunho pode ser salvo sem rateio (ex.: vindo do MCP). Se tiver rateio, ele já precisa somar 100 (RN-08).
+- **RN-11:** Valor atribuído a cada funcionário (usado em relatórios) = `valor × percentual / 100`, arredondado a centavos; a sobra de centavos do arredondamento vai para a linha de **maior percentual** (empate: menor `funcionario_id`), para que Σ partes = valor.
+
+**Dinheiro**
+- **RN-12:** [Invariante I5] `valor` é `NUMERIC(14,2)` no banco (positivo; negativo só em `AJUSTE`, RN-14), `Brick\Money\Money` (BRL) no PHP e string decimal (`"123.45"`) no JSON; o front converte para centavos inteiros.
+
+**Idempotência**
+- **RN-13:** Se `idempotency_key` vier e já existir, a Action devolve o lançamento existente (200, não 201) sem criar outro, **desde que** o conteúdo seja igual; com conteúdo diferente → 409.
+
+**Ajuste**
+- **RN-14:** `AJUSTE` corrige um lançamento aprovado de **mês fechado**: cria um lançamento novo com `origem = AJUSTE`, `ajusta_lancamento_id` apontando para o original, **mesmo tipo**, `data_competencia` = primeiro dia do **mês corrente** e o próprio rateio. O `valor` é a **diferença** (final − original): positivo aumenta, negativo reduz, nunca zero. Nasce `RASCUNHO` e passa pela aprovação humana. Original de mês aberto → 409 "use Desaprovar".
+- **RN-15:** Data de competência em mês fechado → 409 na criação, edição e aprovação de qualquer lançamento não-AJUSTE (Spec 10, I7).
+
+**Lista**
+- **RN-17:** Desaprovar (`DesaprovarLancamento`): só `admin`, só se a competência estiver em mês **aberto**, exige `motivo` (3–500). Volta para `RASCUNHO`, limpa `aprovado_por`/`aprovado_em` e registra `desaprovado_por`, `desaprovado_em` e `motivo_desaprovacao` (o último ciclo; o histórico completo fica na auditoria). Se o lançamento veio de um documento, **só o lançamento** volta; o documento continua `APROVADO` e a tela dele mostra o aviso "um lançamento desta nota foi reaberto".
+- **RN-16:** Filtros: funcionário, tipo, direção, status, origem, período de competência (`de`/`ate`), texto na descrição. Ordenação padrão: `data_competencia DESC, id DESC`.
+
+## 5. Invariantes envolvidas
+- **I1:** `CHECK (status <> 'APROVADO' OR (aprovado_por IS NOT NULL AND aprovado_em IS NOT NULL))` + RN-04 + teste.
+- **I3:** RN-08 na Action + consulta no `invariantes:verificar` (`GROUP BY lancamento_id HAVING SUM(percentual) <> 100`). Não há constraint de banco para somas entre linhas; um trigger foi descartado por ser difícil de ensinar e testar (ver Q04.5).
+- **I4:** RN-09 + consulta (`APROVADO` sem linhas em `rateios`).
+- **I5:** RN-12 + consulta no catálogo do Postgres que falha se alguma coluna de dinheiro não for `numeric` + regra do PHPStan/ESLint proibindo `float` em classes de dinheiro (Spec 14).
+- **I7:** RN-15 (detalhe na Spec 10).
+
+## 6. Modelo de dados
+`lancamentos`:
+| Coluna | Tipo | Constraint e porquê |
+|---|---|---|
+| `id` | bigint PK | |
+| `tipo_id` | FK `tipos_lancamento` `ON DELETE RESTRICT` | Tipo usado não pode sumir |
+| `documento_id` | FK `documentos` NULL | |
+| `descricao` | varchar(255) | |
+| `valor` | `NUMERIC(14,2)` `CHECK (valor > 0 OR (origem = 'AJUSTE' AND valor <> 0))` | I5; comentário: "só ajuste pode ser negativo, para reduzir um valor de mês fechado (RN-14)" |
+| `data_competencia` | date | Base dos relatórios |
+| `data_pagamento` | date NULL | |
+| `origem` | varchar(12) `CHECK IN (...)` | |
+| `status` | varchar(10) `CHECK IN ('RASCUNHO','APROVADO','REJEITADO')` | |
+| `observacao` | text NULL | Para o RAG futuro (Spec 15) |
+| `criado_por` | FK users NULL | NULL quando criado pelo sistema (recorrência) |
+| `aprovado_por`, `aprovado_em` | FK users NULL, timestamptz NULL | `CHECK` da I1 |
+| `desaprovado_por`, `desaprovado_em`, `motivo_desaprovacao` | NULL | RN-17 |
+| `rejeitado_por`, `rejeitado_em`, `motivo_rejeicao` | NULL | `CHECK (status <> 'REJEITADO' OR motivo_rejeicao IS NOT NULL)` |
+| `ajusta_lancamento_id` | FK lancamentos NULL | `CHECK ((origem = 'AJUSTE') = (ajusta_lancamento_id IS NOT NULL))`: todo ajuste aponta para o original e só ajuste aponta |
+| `idempotency_key` | varchar(100) `UNIQUE` NULL | RN-13 |
+| `recorrencia_id` | FK NULL | Spec 09 |
+| timestamps | timestamptz | |
+
+Índices: `(data_competencia, status)`, `(tipo_id)`, `(documento_id)`.
+
+`rateios`: `lancamento_id` FK `ON DELETE CASCADE`, `funcionario_id` FK `RESTRICT`, `percentual NUMERIC(5,2) CHECK (percentual > 0 AND percentual <= 100)`, **PK (lancamento_id, funcionario_id)** — comentário: "um funcionário aparece uma vez por lançamento (RN-07)".
+
+## 7. Contratos
+- **API** (`/api/v1/lancamentos`):
+  - `GET /` filtros da RN-16, paginado → `LancamentoResource` (com `tipo`, `rateios[]`, `valor` string).
+  - `POST /` `{tipo_id, descricao, valor:"123.45", data_competencia, data_pagamento?, observacao?, rateios:[{funcionario_id, percentual:"50.00"}], idempotency_key?}` → 201 · 200 (idempotente) · 409 (chave com conteúdo diferente; mês fechado) · 422.
+  - `PATCH /{id}` (só rascunho) → 200 · 409 · 422.
+  - `POST /{id}/aprovar` → 200 · 409 (não é rascunho; mês fechado) · 422 (sem rateio / Σ≠100).
+  - `POST /{id}/rejeitar` `{motivo}` → 200 · 409 · 422.
+  - `POST /{id}/desaprovar` `{motivo}` (admin) → 200 · 403 · 409 (não aprovado; mês fechado) · 422.
+  - `POST /{id}/ajustar` `{valor_final, descricao, rateios?}` → 201 (cria rascunho AJUSTE com a diferença) · 409 se o original não for aprovado, se for de mês aberto ou se a diferença for zero.
+  - `DELETE /{id}` (só rascunho) → 204 · 409.
+  - Aprovação em lote: `POST /api/v1/lancamentos/aprovar-lote {ids:[]}` → 200 `{aprovados:[], falhas:[{id, motivo}]}` (usada pela Spec 09).
+- **MCP:** `consultar_lancamentos`, `criar_rascunho_lancamento` (Spec 12).
+- **Actions:** `CriarRascunhoLancamento`, `AtualizarRascunhoLancamento`, `AprovarLancamento`, `RejeitarLancamento`, `DesaprovarLancamento`, `CriarAjusteLancamento`, `ExcluirRascunhoLancamento`, `ValidarRateio`.
+
+## 8. Interface
+- **Lista** (`LancamentosView` em `KeepAlive`): filtros na URL; `BaseDataTable<Lancamento>` com `shallowRef`/`v-memo` para listas grandes; badges de status e origem; ações por linha conforme papel.
+- **Formulário**: tipo (agrupado por direção), descrição, `MoneyInput` (centavos), datas, observação e `RateioEditor`.
+- **`RateioEditor`** (`defineModel`): linhas funcionário + percentual; soma ao vivo (`computed`); aviso quando Σ ≠ 100 (`watch`); botão "Dividir igualmente" (resto de centésimos na primeira linha); mostra o valor em R$ de cada parte (mesma regra da RN-11).
+- Estados: vazio, carregando, erro, 422 mapeado nos campos, 409 com mensagem ("Mês fechado: use Ajustar"), sem permissão.
+- Botões: "Salvar rascunho" e "Salvar e aprovar" (este último = duas chamadas, criar + aprovar, feitas pelo humano).
+
+## 9. Casos de borda e modos de falha
+- Dois revisores aprovam o mesmo rascunho ao mesmo tempo → `SELECT ... FOR UPDATE` na Action; o segundo recebe 409.
+- Percentuais 33,33 + 33,33 + 33,33 = 99,99 → 422; o "Dividir igualmente" gera 33,34 + 33,33 + 33,33.
+- Funcionário desativado depois do rascunho criado → aprovação ainda é permitida (o rateio já existia).
+- `valor` enviado como número JSON (`123.45`) em vez de string → 422 (evita `float` na desserialização).
+
+## 10. Critérios de aceite
+- **RN-04/I1:** Dado um rascunho com rateio válido, quando um revisor aprova, então status `APROVADO`, `aprovado_por` = revisor e `aprovado_em` preenchido; e um `UPDATE` SQL direto para `APROVADO` sem `aprovado_por` falha no banco.
+- **RN-08/I3:** Dado rateio 60 + 30, quando se salva, então 422 "A soma do rateio deve ser 100%".
+- **RN-09/I4:** Dado rascunho sem rateio, quando se aprova, então 422.
+- **RN-06:** Dado um lançamento aprovado, quando se tenta `PATCH`, então 409.
+- **RN-11:** Dado R$ 100,00 rateado 33,34/33,33/33,33, quando o relatório soma as partes, então dá exatamente R$ 100,00.
+- **RN-12/I5:** Dado `valor: 0.1 + 0.2` enviado como número, então 422; dado `"0.30"`, então gravado `0.30`.
+- **RN-13:** Dada a mesma `idempotency_key` 3 vezes com o mesmo conteúdo, então existe 1 lançamento.
+- **RN-14:** Dado um aprovado de R$ 500 em mês fechado, quando se ajusta para R$ 450, então nasce um `RASCUNHO` com `origem = AJUSTE`, valor `-50.00`, competência no mês corrente e o original intacto; e um `INSERT` com valor negativo e `origem = FORM` falha no banco.
+- **RN-17:** Dado um aprovado em mês aberto, quando o admin desaprova com motivo, então ele volta a `RASCUNHO` sem `aprovado_por`; quando um `revisor` tenta, então 403; em mês fechado, então 409.
+
+## 11. Testes planejados
+- Unitário: `ValidarRateio` (soma, duplicado, limites); distribuição de centavos (RN-11) com dataset.
+- Feature: cada RN acima; Policies por papel; aprovação concorrente; constraint I1 via SQL direto.
+- Comando: `invariantes:verificar` sai com 0 no banco limpo e ≠ 0 quando se insere à força um rateio que soma 90.
+- Vitest: `RateioEditor` (soma, aviso, dividir igualmente), `MoneyInput`.
+
+## 12. Perguntas em aberto
+Nenhuma. Decisões tomadas:
+- **Q04.1:** rascunho pode ficar sem rateio; aprovar exige (RN-09, RN-10).
+- **Q04.2:** a sobra de centavos vai para a maior parte (RN-11).
+- **Q04.3:** em mês aberto, o admin pode desaprovar (RN-17); o AJUSTE fica só para mês fechado.
+- **Q04.4:** valor negativo permitido **só** em `origem = AJUSTE`. **Isso muda o PROMPT** (`valor > 0`); o ADR 7 registra a mudança.
+- **Q04.5:** sem trigger para Σ = 100; garantido por Action + `invariantes:verificar` no CI.
+
+## 13. Histórico
+| Data | Mudança | Motivo |
+|---|---|---|
+| 2026-12-12 | Criação | Fase S |
+| 2026-12-12 | Q04.1–Q04.5 decididas: desaprovar em mês aberto (RN-17), ajuste com valor negativo pela diferença | Respostas do usuário |
+| 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |

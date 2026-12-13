@@ -1,0 +1,15 @@
+# Segredos e ambiente local: nunca vão para o git (CLAUDE.md, "Privacidade e dados").
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependências e artefatos de build (são recriados pelo `make setup`).
+node_modules/
+vendor/
+
+# Sistema operacional e editores.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

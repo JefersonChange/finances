@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": ".cursor/hooks/gitroute-reminder.sh"
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": ".cursor/hooks/gitroute-reminder.sh",
+        "matcher": "UserPromptSubmit"
+      }
+    ]
+  }
+}

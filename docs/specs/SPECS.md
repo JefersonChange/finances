@@ -1,0 +1,116 @@
+# Índice de especificações
+
+> **O que é:** a lista de todas as specs do sistema, com status, fase e dependências.
+> **Por que existe:** nenhuma linha de código é escrita antes de a spec correspondente estar `Aprovada` (PROMPT.md, seção 0.1).
+> **Como ler:** comece pela [Spec 00](00-visao-geral.md). Cada spec segue o [_TEMPLATE.md](_TEMPLATE.md).
+
+## Status possíveis
+`Rascunho` → `Em revisão` → `Aprovada` (só o usuário aprova) → `Implementada` (ao fim da fase).
+
+## Specs
+
+| # | Spec | Status | Fase | Depende de |
+|---|---|---|---|---|
+| 00 | [Visão geral](00-visao-geral.md) | Aprovada | F0 | — |
+| 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Aprovada | F0, F1 | 00 |
+| 02 | [Funcionários](02-funcionarios.md) | Aprovada | F1, F2 | 01 |
+| 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Aprovada | F1, F2 | 01 |
+| 04 | [Lançamentos e rateio](04-lancamentos-e-rateio.md) | Aprovada | F1, F2 | 01, 02, 03 |
+| 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Aprovada | F3 | 01, 04 |
+| 06 | [Extração determinística](06-extracao-deterministica.md) | Aprovada | F3 | 05 |
+| 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Aprovada | F4 | 05, 06 |
+| 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Aprovada | F3 | 04, 05, 06 |
+| 09 | [Recorrências](09-recorrencias.md) | Aprovada | F5 | 02, 03, 04, 10 |
+| 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5 | 02, 03, 04 |
+| 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
+| 12 | [Servidor MCP](12-servidor-mcp.md) | Em revisão | F6 | 01, 02, 03, 04, 10, 11 |
+| 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
+| 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
+| 15 | [Preparação para o RAG](15-preparacao-rag.md) | Aprovada | F7 | 04, 05, 10, 12, 14 |
+
+## Fases e specs (PROMPT.md, seção 14)
+
+| Fase | Specs que precisam estar `Aprovada` |
+|---|---|
+| F0 Fundação | 00, 01, 13 (parte F0), 14 |
+| F1 Domínio | 02, 03, 04 |
+| F2 Front base | 13 (+ telas de 02, 03, 04) |
+| F3 Documentos | 05, 06, 08 |
+| F4 Modelo local | 07 |
+| F5 Relatórios | 09, 10 |
+| F6 MCP | 11, 12 |
+| F7 Acabamento | 15 |
+
+## ADRs previstos (`docs/adr/`)
+
+| ADR | Arquivo | Escrito na fase |
+|---|---|---|
+| 1 | `0001-proposta-vs-fato.md` | F0 |
+| 2 | `0002-modelo-local-cpu.md` | F4 |
+| 3 | `0003-masker-php-vs-presidio.md` | F6 |
+| 4 | `0004-extracao-em-cascata.md` | F3 |
+| 5 | `0005-numeros-via-sql.md` | F0 |
+| 6 | `0006-rag-adiado.md` | F7 |
+| 7 | `0007-fechamento-e-ajustes.md` | F5 |
+| 8 | `0008-spa-sanctum-cookie.md` | F0 |
+| 9 | `0009-sem-markitdown.md` | F6 |
+| 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
+
+---
+
+## Mudanças em relação ao PROMPT.md (aprovadas pelo usuário em 2026-12-12)
+
+Cada uma é registrada no ADR indicado quando ele for escrito.
+
+1. **Sem leitura de QR Code** (Spec 06, Q06.1): os dados vêm só do próprio documento, sem acessar nada externo. O `NfceQrCodeExtractor` sai da v1; a cascata fica XML → texto do PDF → modelo local, e **a primeira com sucesso vence** (ADR 4).
+2. **Ajuste pode ser negativo** (Spec 04, Q04.4): `CHECK (valor > 0 OR (origem = 'AJUSTE' AND valor <> 0))`. O ajuste guarda a diferença (ADR 7).
+3. **Desaprovar em mês aberto** (Spec 04 RN-17): o admin pode voltar um aprovado para rascunho enquanto o mês está aberto; o AJUSTE fica para mês fechado (ADR 7).
+4. **Pseudônimos no MCP** (Specs 11 e 12): funcionário aparece como primeiro nome + id + cargo (`Ana (#12)`), e não pelo nome completo (ADR 3).
+5. **Unicidade de tipo por nome normalizado** (Spec 03 RN-02): `UNIQUE(nome_normalizado, direcao)`.
+6. **OAuth no MCP** (Spec 12): o cliente é o conector do Claude.ai, que exige OAuth → `laravel/passport`.
+
+## Perguntas em aberto
+
+- **Q12.4 — Como expor o `/mcp` em HTTPS público** para o Claude.ai: túnel só para `/mcp` ou servidor na nuvem. **Decidir antes da F6.** Não bloqueia as fases F0 a F5.
+
+## Decisões tomadas (resumo)
+
+| Pergunta | Decisão |
+|---|---|
+| Q00.1 | Uma empresa por instalação |
+| Q00.2 | `git init` + repositório privado no GitHub via `gh` (confirmado antes de rodar) |
+| Q01.1 | Só admin gerencia funcionários, tipos e recorrências |
+| Q01.2 | Só admin vê CPF completo |
+| Q01.3 | `consulta` vê todos os valores, inclusive salários |
+| Q01.4 | Sem "esqueci a senha"; admin redefine |
+| Q01.5 | Quem cria pode aprovar (auditado) |
+| Q02.1–Q02.3 | Centro de custo texto livre; `desligado_em`; `unaccent` |
+| Q04.1 | Rascunho pode ficar sem rateio; aprovar exige |
+| Q04.2 | Sobra de centavos vai para a maior parte |
+| Q04.3 | Admin desaprova em mês aberto; AJUSTE só em mês fechado |
+| Q04.4 | Negativo só em AJUSTE |
+| Q04.5 | Sem trigger para Σ = 100 |
+| Q05.1 | 20 MB, 20 arquivos, 30 páginas |
+| Q05.2 | Retenção indefinida na v1 |
+| Q05.3 | Reenvio bloqueado; admin reabre rejeitado |
+| Q05.4 | `consulta` não abre arquivos |
+| Q06.1 | Sem QR Code; primeira estratégia com sucesso vence |
+| Q06.2 | Sem XML de NFS-e na v1 |
+| Q07.1 | Um modelo só; se o GLM-OCR não estruturar, troca-se o modelo (com benchmark) |
+| Q07.2 | Sintéticos no repo + pasta real opcional fora do git |
+| Q07.3 / Q07.4 | Até 5 páginas; Ollama com 8 CPUs / 6 GB |
+| Q08.1 / Q08.2 | Pode lançar menos que a nota (itens ignorados com motivo); competência padrão = data de emissão |
+| Q09.1 / Q09.2 | Primeira geração se `inicio ≤ data de geração`; 06:00 |
+| Q10.1–Q10.4 | Não fecha com pendências; nunca reabre; ordem livre; trigger para I7 |
+| Q11.1 / Q11.2 | `[CPF]`/`[CNPJ]`; pseudônimos no MCP |
+| Q12.1–Q12.3 | Cada usuário autoriza o próprio acesso; HTTP + stdio dev; OAuth (Claude.ai) |
+| Q13.1 / Q13.2 | Zod à mão + teste de comparação; sem tema escuro |
+| Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
+| Q15.1 | Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias |
+
+## Histórico
+| Data | Mudança | Motivo |
+|---|---|---|
+| 2026-12-12 | Criação do índice e das specs 00–15 | Fase S |
+| 2026-12-12 | Specs 00–11 e 13–15 aprovadas; 12 aguarda Q12.4 | Aprovação explícita do usuário |
+| 2026-12-12 | Perguntas respondidas; mudanças em relação ao PROMPT listadas; só Q12.4 aberta (para a F6) | Respostas do usuário |
