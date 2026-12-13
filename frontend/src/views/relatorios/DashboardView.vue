@@ -165,6 +165,7 @@ const taxaGeral = computed(() => {
         </h2>
         <BaseDataTable
           :colunas="colunasRanking"
+          :chave-linha="(l) => l.funcionario_id"
           :linhas="dados?.ranking ?? []"
           legenda="Ranking de ROI do mês"
           :carregando="carregando && !dados"
