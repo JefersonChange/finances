@@ -69,7 +69,9 @@ Mudou um FormRequest? Rode `docker compose exec backend php artisan schemas:expo
 - **Playwright** (`make e2e`): roda num container com a imagem oficial do Playwright (sem instalar bibliotecas do Chromium na máquina) contra a API de desenvolvimento. `e2e/dominio.spec.ts` faz o CRUD da F2 (tipo → funcionários → lançamento com rateio → aprovar).
 
 ## Revisão de documento (F3)
-A tela mais complexa do front, em `views/documentos/RevisaoView.vue`, é dividida em peças pequenas:
+**Alvo (ADR 11):** conferir o anexo de um lançamento já cadastrado; tipo só leitura; não cria lançamento. O código da F3 ainda gera lançamentos ao aprovar o documento.
+
+A tela, em `views/documentos/RevisaoView.vue`, é dividida em peças pequenas:
 
 - **`useRevisaoForm`**: guarda o estado do formulário e as regras dos três modos (nota inteira, por item, agrupado). Também valida com `schemaAprovacao` e monta o corpo da API. É testado sem navegador.
 - **`DocumentViewer`**: desenha as imagens das páginas, geradas pelo backend, num `canvas`. Por cima fica um `svg` com os `bbox` dos campos. É carregado com `defineAsyncComponent` dentro de `<Suspense>`. Não usa pdf.js ([ADR 4](../adr/0004-extracao-em-cascata.md)).

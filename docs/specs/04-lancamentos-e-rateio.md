@@ -5,26 +5,26 @@
 | Status | Implementada |
 | Fase | F1 (API), F2 (telas) |
 | Depende de | Spec 01, 02, 03 |
-| ADRs relacionados | ADR 1 (proposta vs. fato), ADR 7 (fechamento e ajustes) |
+| ADRs relacionados | ADR 1 (proposta vs. fato), ADR 7 (fechamento e ajustes), ADR 11 (documento anexo) |
 
 ## 1. Objetivo
 Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais funcionários (o **rateio**), separando o que é proposta (`RASCUNHO`) do que é fato (`APROVADO`).
 
 ## 2. Escopo
 - **Dentro:** criar, editar, aprovar, rejeitar e excluir lançamentos; rateio; lançamento de `AJUSTE`; idempotência; lista com filtros; `RateioEditor`; comando `invariantes:verificar` (as consultas de I1, I3, I4, I5).
-- **Fora:** lançamentos vindos de documento (Spec 08), de recorrência (Spec 09), de MCP (Spec 12) — todos **chamam as mesmas Actions** desta spec. Fechamento de mês (Spec 10).
+- **Fora:** conferência do anexo (Spec 08), recorrência (Spec 09), MCP (Spec 12) — todos **chamam as mesmas Actions** desta spec. Fechamento de mês (Spec 10). Documento não cria lançamento ([ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 
 ## 3. Atores e permissões
 - `admin`, `revisor`: criar, editar rascunho, aprovar (inclusive o que criaram), rejeitar, excluir rascunho.
 - `admin`: desaprovar lançamento de mês aberto (RN-17).
 - `consulta`: leitura.
 - Cliente MCP: só cria `RASCUNHO` (Spec 12).
-- Sistema (Job/comando): só cria `RASCUNHO` (Specs 08, 09).
+- Sistema (Job/comando): só cria `RASCUNHO` (Spec 09). Extração (Spec 08) não cria lançamento.
 
 ## 4. Regras de negócio
 **Campos e estados**
-- **RN-01:** Campos: `tipo_id` (ativo), `descricao` (1–255), `valor` (decimal > 0, no máximo 2 casas, até 999.999.999.999,99), `data_competencia` (data; o mês ao qual o valor pertence), `data_pagamento` (opcional), `observacao` (opcional, texto livre), `documento_id` (opcional), `origem`, `idempotency_key` (opcional).
-- **RN-02:** `origem` ∈ `FORM`, `DOCUMENTO`, `MCP`, `RECORRENTE`, `AJUSTE`, definida pela Action que cria, nunca pelo cliente.
+- **RN-01:** Campos: `tipo_id` (ativo, **obrigatório**; escolhido pela pessoa; gasto ou retorno conforme a direção do tipo), `descricao` (1–255), `valor` (decimal > 0, no máximo 2 casas, até 999.999.999.999,99), `data_competencia` (data; o mês ao qual o valor pertence), `data_pagamento` (opcional), `observacao` (opcional, texto livre), `origem`, `idempotency_key` (opcional). Comprovantes ficam em `documentos.lancamento_id` (N anexos por lançamento), não em `lancamentos.documento_id`.
+- **RN-02:** `origem` ∈ `FORM`, `MCP`, `RECORRENTE`, `AJUSTE`, definida pela Action que cria, nunca pelo cliente. **Não existe** `DOCUMENTO`: anexo não muda a origem. Lançamento da tela, com ou sem arquivo, é `FORM`.
 - **RN-03:** Estados: `RASCUNHO → APROVADO`, `RASCUNHO → REJEITADO` e `APROVADO → RASCUNHO` (desaprovar, só em mês aberto, RN-17). Não há outras transições. `REJEITADO` é final.
 - **RN-04:** Só uma pessoa autenticada aprova. A Action `AprovarLancamento` exige um `User` com papel `admin` ou `revisor` e grava `aprovado_por` e `aprovado_em` (agora, `timestamptz`) na mesma transação que muda o status.
 - **RN-05:** Rejeitar exige `motivo` (3–500 caracteres), gravado em `motivo_rejeicao`, e registra `rejeitado_por`/`rejeitado_em`.
@@ -48,7 +48,8 @@ Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais
 - **RN-15:** Data de competência em mês fechado → 409 na criação, edição e aprovação de qualquer lançamento não-AJUSTE (Spec 10, I7).
 
 **Lista**
-- **RN-17:** Desaprovar (`DesaprovarLancamento`): só `admin`, só se a competência estiver em mês **aberto**, exige `motivo` (3–500). Volta para `RASCUNHO`, limpa `aprovado_por`/`aprovado_em` e registra `desaprovado_por`, `desaprovado_em` e `motivo_desaprovacao` (o último ciclo; o histórico completo fica na auditoria). Se o lançamento veio de um documento, **só o lançamento** volta; o documento continua `APROVADO` e a tela dele mostra o aviso "um lançamento desta nota foi reaberto".
+- **RN-17:** Desaprovar (`DesaprovarLancamento`): só `admin`, só se a competência estiver em mês **aberto**, exige `motivo` (3–500). Volta para `RASCUNHO`, limpa `aprovado_por`/`aprovado_em` e registra `desaprovado_por`, `desaprovado_em` e `motivo_desaprovacao` (o último ciclo; o histórico completo fica na auditoria). Os anexos permanecem; um documento `APROVADO` (conferido) não volta de status.
+- **RN-18:** Anexos só entram **depois** do rascunho existir (`POST /lancamentos/{id}/documentos`). Sem `lancamento_id` o upload é 422. Conferir ou rejeitar anexo **não** cria, aprova nem apaga o lançamento (Spec 08). Extração pode **sugerir** valor e data no rascunho; nunca altera `tipo_id`.
 - **RN-16:** Filtros: funcionário, tipo, direção, status, origem, período de competência (`de`/`ate`), texto na descrição. Ordenação padrão: `data_competencia DESC, id DESC`.
 
 ## 5. Invariantes envolvidas
@@ -64,7 +65,7 @@ Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais
 |---|---|---|
 | `id` | bigint PK | |
 | `tipo_id` | FK `tipos_lancamento` `ON DELETE RESTRICT` | Tipo usado não pode sumir |
-| `documento_id` | FK `documentos` NULL | |
+| ~~`documento_id`~~ | removido da v1 alvo | O anexo aponta para o lançamento (`documentos.lancamento_id`, Spec 05), não o contrário |
 | `descricao` | varchar(255) | |
 | `valor` | `NUMERIC(14,2)` `CHECK (valor > 0 OR (origem = 'AJUSTE' AND valor <> 0))` | I5; comentário: "só ajuste pode ser negativo, para reduzir um valor de mês fechado (RN-14)" |
 | `data_competencia` | date | Base dos relatórios |
@@ -81,7 +82,7 @@ Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais
 | `recorrencia_id` | FK NULL | Spec 09 |
 | timestamps | timestamptz | |
 
-Índices: `(data_competencia, status)`, `(tipo_id)`, `(documento_id)`.
+Índices: `(data_competencia, status)`, `(tipo_id)`.
 
 `rateios`: `lancamento_id` FK `ON DELETE CASCADE`, `funcionario_id` FK `RESTRICT`, `percentual NUMERIC(5,2) CHECK (percentual > 0 AND percentual <= 100)`, **PK (lancamento_id, funcionario_id)** — comentário: "um funcionário aparece uma vez por lançamento (RN-07)".
 
@@ -101,7 +102,7 @@ Registrar cada gasto ou retorno (o **lançamento**) e dividi-lo entre um ou mais
 
 ## 8. Interface
 - **Lista** (`LancamentosView` em `KeepAlive`): filtros na URL; `BaseDataTable<Lancamento>` com `shallowRef`/`v-memo` para listas grandes; badges de status e origem; ações por linha conforme papel.
-- **Formulário**: tipo (agrupado por direção), descrição, `MoneyInput` (centavos), datas, observação e `RateioEditor`.
+- **Formulário**: tipo (agrupado por direção, obrigatório), descrição, `MoneyInput` (centavos), datas, observação, `RateioEditor` e zona de **anexos** (depois de salvar o rascunho): arrastar arquivos, progresso, status da extração, link para conferir (Spec 08). Sem tipo o envio é 422.
 - **`RateioEditor`** (`defineModel`): linhas funcionário + percentual; soma ao vivo (`computed`); aviso quando Σ ≠ 100 (`watch`); botão "Dividir igualmente" (resto de centésimos na primeira linha); mostra o valor em R$ de cada parte (mesma regra da RN-11).
 - Estados: vazio, carregando, erro, 422 mapeado nos campos, 409 com mensagem ("Mês fechado: use Ajustar"), sem permissão.
 - Botões: "Salvar rascunho" e "Salvar e aprovar" (este último = duas chamadas, criar + aprovar, feitas pelo humano).
@@ -145,3 +146,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F1: API completa (RN-01 a RN-17, lote) com testes. Decisões: RN-11 calculada na view SQL `partes_rateio` (ADR 5); `periodos_fechados` criada já na F1 com o schema da Spec 10, para RN-14/15/17; `documento_id` e `recorrencia_id` sem FK até F3/F5; PATCH recebe o lançamento completo; `valor_final` do ajuste pode ser 0; Actions de apoio `GarantirCompetenciaAberta`, `ValidarMotivo`, `AprovarLancamentosEmLote` | Implementação da F1 (decisões aprovadas pelo usuário) |
 | 2026-12-13 | F2: LancamentosView (filtros na URL, ações por papel e status, modal de motivo), LancamentoFormView com RateioEditor e "Salvar e aprovar" (duas chamadas). "Ajustar" (mês fechado) ganha tela na F5 junto com o fechamento. Status → Implementada | Fim da F2 |
+| 2026-12-13 | RN-01/02/18: anexo no lançamento; sem `origem = DOCUMENTO`; tipo só no cadastro (ADR 11). Código ainda não segue | Pedido do usuário |

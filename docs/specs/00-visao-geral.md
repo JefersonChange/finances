@@ -5,7 +5,7 @@
 | Status | Aprovada |
 | Fase | F0 |
 | Depende de | nenhuma |
-| ADRs relacionados | ADR 1, ADR 5, ADR 8 |
+| ADRs relacionados | ADR 1, ADR 5, ADR 8, ADR 11 |
 
 ## 1. Objetivo
 Dar a qualquer pessoa (principalmente um desenvolvedor iniciante) o mapa do sistema: que problema ele resolve, quais são as peças, como os dados fluem e quais regras nunca podem ser quebradas. As outras specs detalham cada peça; esta só as liga.
@@ -28,8 +28,9 @@ Esta spec não cria regras próprias. Ela registra as regras que atravessam o si
 
 - **RN-01:** Toda entrada (formulário, documento, MCP, recorrência) vira primeiro um **rascunho** (`RASCUNHO`). Só um humano transforma rascunho em fato (`APROVADO`). Ver [ADR 1](../adr/0001-proposta-vs-fato.md).
 - **RN-02:** Todo número mostrado em tela, relatório ou resposta MCP sai de uma consulta SQL sobre lançamentos aprovados. Nunca de texto gerado por modelo. Ver [ADR 5](../adr/0005-numeros-via-sql.md).
-- **RN-03:** O modelo de IA roda localmente, em CPU, e só é usado para extrair dados de documentos (Spec 07).
-- **RN-04:** O sistema não sugere categorias. Os tipos de lançamento são definidos pelo usuário (Spec 03).
+- **RN-03:** O modelo de IA roda localmente, em CPU, e só é usado para extrair **dados fiscais** de documentos anexos (valor, data, emitente, itens). Nunca tipo nem direção (Spec 07, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
+- **RN-04:** O sistema não sugere categorias. Os tipos de lançamento são definidos e escolhidos pelo usuário no cadastro do lançamento (Spec 03). O comprovante não classifica o lançamento.
+- **RN-05:** Documento é **anexo** de um lançamento já cadastrado (um lançamento, N documentos). Não existe envio avulso. Conferir o anexo não cria nem aprova lançamento (Specs 04, 05, 08).
 
 ## 5. Invariantes envolvidas
 Todas. A tabela abaixo é a referência oficial; cada spec diz quais toca.
@@ -56,7 +57,7 @@ Visão de alto nível (detalhes nas specs 02, 03, 04, 05, 09, 10, 12):
 erDiagram
     users ||--o{ lancamentos : "cria / aprova"
     tipos_lancamento ||--o{ lancamentos : classifica
-    documentos ||--o{ lancamentos : origina
+    lancamentos ||--o{ documentos : anexa
     lancamentos ||--|{ rateios : "divide entre"
     funcionarios ||--o{ rateios : recebe
     lancamentos ||--o| lancamentos : "ajusta"
@@ -80,8 +81,8 @@ Mapa de telas (detalhe em cada spec):
 | Funcionários | 02 |
 | Tipos de lançamento | 03 |
 | Lançamentos | 04 |
-| Documentos: envio e fila | 05 |
-| Revisão lado a lado | 08 |
+| Documentos: anexos no lançamento e fila de extração | 05 |
+| Revisão lado a lado (conferir anexo) | 08 |
 | Recorrências | 09 |
 | Relatórios e fechamento | 10 |
 | Configurações MCP | 12 |
@@ -109,3 +110,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q00.1 e Q00.2 respondidas; cliente MCP definido (Claude.ai) | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: repositório, README, glossário e ADRs 1, 5 e 8 criados | Implementação da F0 |
+| 2026-12-13 | RN-03 a RN-05: documento anexo; tipo só no lançamento (ADR 11) | Pedido do usuário |

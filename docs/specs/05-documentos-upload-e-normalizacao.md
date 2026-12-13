@@ -5,14 +5,14 @@
 | Status | Implementada |
 | Fase | F3 |
 | Depende de | Spec 01, 04 |
-| ADRs relacionados | ADR 4 (extração em cascata) |
+| ADRs relacionados | ADR 4 (extração em cascata), ADR 11 (documento anexo) |
 
 ## 1. Objetivo
-Receber comprovantes (cupom, NF-e, NFS-e, manuscrito) em vários formatos, barrar duplicatas o quanto antes, deixar os arquivos num formato que as estratégias de extração entendem e controlar o ciclo de vida de cada documento por uma máquina de estados única.
+Receber comprovantes **já ligados a um lançamento** (cupom, NF-e, NFS-e, manuscrito), barrar duplicatas o quanto antes, deixar os arquivos num formato que as estratégias de extração entendem e controlar o ciclo de vida de cada documento por uma máquina de estados única. O documento **não** carrega tipo de lançamento.
 
 ## 2. Escopo
-- **Dentro:** upload múltiplo, validação de formato/tamanho, `sha256`, armazenamento privado, URL assinada para visualizar, Job `NormalizarDocumento`, máquina de estados, tela de envio e tela de fila.
-- **Fora:** as estratégias de extração (Specs 06, 07), a tela de revisão e a aprovação (Spec 08).
+- **Dentro:** upload a partir do lançamento, validação de formato/tamanho, `sha256`, armazenamento privado, URL assinada, Job `NormalizarDocumento`, máquina de estados, fila de extração.
+- **Fora:** as estratégias de extração (Specs 06, 07), a conferência do anexo (Spec 08), escolha de tipo (Spec 03/04). Envio avulso sem `lancamento_id` fica fora da v1.
 
 ## 3. Atores e permissões
 - `admin`, `revisor`: enviar, ver, reprocessar.
@@ -47,7 +47,10 @@ Receber comprovantes (cupom, NF-e, NFS-e, manuscrito) em vários formatos, barra
 - **RN-10:** Texto extraído do documento é **dado, nunca instrução**: nenhum código decide ação, status ou permissão com base nele.
 - **RN-11:** Como o mesmo arquivo nunca entra duas vezes (I6), nem depois de rejeitado, o `admin` pode **reabrir** um documento `REJEITADO` (rejeição por engano). Exige motivo, é auditado e limpa `motivo_rejeicao`.
 - **RN-12:** Os arquivos são guardados por tempo indeterminado na v1 (comprovante fiscal costuma ser guardado por 5 anos). Política de expurgo (LGPD) fica para uma versão futura.
-- **RN-13:** Se um lançamento de um documento `APROVADO` for desaprovado (Spec 04 RN-17), o documento continua `APROVADO` e o detalhe mostra o aviso "um lançamento desta nota foi reaberto".
+- **RN-13:** Se o lançamento dono do anexo for desaprovado (Spec 04 RN-17), os documentos continuam no status em que estavam; conferir o anexo e aprovar o lançamento são atos separados (I1).
+- **RN-14:** Todo documento tem `lancamento_id` (FK, `ON DELETE RESTRICT` enquanto existir arquivo). Upload sem lançamento → 422. Um lançamento pode ter N documentos.
+- **RN-15:** Documento não tem `tipo_id` nem direção. Extração não classifica gasto/retorno ([ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
+- **RN-16:** `APROVADO` no documento significa **comprovante conferido**, não lançamento aprovado. Jobs nunca chegam a `APROVADO`/`REJEITADO`.
 
 ## 5. Invariantes envolvidas
 - **I6:** `UNIQUE(sha256)` e `UNIQUE(chave_acesso)` (parcial, só não nulos) + RN-03/RN-04 + testes.
@@ -70,6 +73,7 @@ Receber comprovantes (cupom, NF-e, NFS-e, manuscrito) em vários formatos, barra
 | `erro` | jsonb NULL | `{codigo, mensagem}` |
 | `version` | integer default 1 | Lock otimista |
 | `revisando_por` | FK users NULL; `revisando_desde` timestamptz NULL | Aviso de revisão (Spec 08) |
+| `lancamento_id` | FK `lancamentos` NOT NULL | Anexo de um lançamento já cadastrado (ADR 11) |
 | `enviado_por` | FK users | |
 | `motivo_rejeicao` | text NULL | |
 | timestamps | timestamptz | |
@@ -78,7 +82,7 @@ Receber comprovantes (cupom, NF-e, NFS-e, manuscrito) em vários formatos, barra
 
 ## 7. Contratos
 - **API:**
-  - `POST /api/v1/documentos` multipart (um arquivo por requisição; o front envia em paralelo para ter progresso individual) → 201 `DocumentoResource` · 409 `{message, documento_id}` (duplicado) · 422 (formato/tamanho).
+  - `POST /api/v1/lancamentos/{id}/documentos` multipart (um arquivo por requisição; o front envia em paralelo) → 201 `DocumentoResource` · 409 `{message, documento_id}` (duplicado) · 422 (formato/tamanho; lançamento inexistente ou não editável). Sem `lancamento_id` não há rota de envio.
   - `GET /api/v1/documentos?status=&enviado_por=&de=&ate=&page=` → lista paginada.
   - `GET /api/v1/documentos/status?ids=1,2,3` → `[{id, status, version, revisando_por}]` (leve, para polling).
   - `GET /api/v1/documentos/{id}` → detalhe com páginas e URLs assinadas.
@@ -88,8 +92,8 @@ Receber comprovantes (cupom, NF-e, NFS-e, manuscrito) em vários formatos, barra
 - **Jobs:** `NormalizarDocumento` (fila `default`, 3 tentativas) → dispara `ExtrairDocumento` (fila `extracao`, Spec 06/07).
 
 ## 8. Interface
-- **Envio** (`DocumentosEnvioView`): área de arrastar e soltar + botão "Escolher arquivos" (acessível por teclado); pré-visualização (miniatura para imagem, ícone para PDF/XML); barra de progresso por arquivo (`onUploadProgress` do Axios); resultado por arquivo: enviado, duplicado (link para o original), erro.
-- **Fila** (`DocumentosFilaView`): tabela com status em tempo real via `useExtractionStatus` (polling a cada 3 s só dos documentos não finais; para quando a aba fica oculta); coluna "Revisando" com nome de quem está revisando; ações "Revisar" e "Reprocessar".
+- **Envio:** zona de anexos no **formulário do lançamento** (Spec 04), não uma tela avulsa. Arrastar e soltar + "Escolher arquivos"; pré-visualização; progresso por arquivo; resultado: enviado, duplicado (link para o original e o lançamento dele), erro.
+- **Fila** (`DocumentosFilaView`): tabela com lançamento (tipo, descrição), status da extração via `useExtractionStatus`; coluna "Revisando"; ações "Conferir" e "Reprocessar".
 - Estados: vazio ("Nenhum documento na fila"), carregando, erro de rede no polling (aviso discreto e nova tentativa com espera crescente), sem permissão.
 
 ## 9. Casos de borda e modos de falha
@@ -129,3 +133,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q05.1–Q05.4 decididas; transição "Reabrir"; aviso de lançamento reaberto | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F3). Formato detectado pelo conteúdo (finfo), páginas do PDF contadas com `pdfinfo` no envio; XML ilegível/com DOCTYPE → FALHA `ARQUIVO_ILEGIVEL` | Fim da F3 |
+| 2026-12-13 | RN-14 a RN-16: anexo do lançamento; sem tipo no documento (ADR 11). Código F3 ainda envia avulso | Pedido do usuário |

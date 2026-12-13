@@ -55,6 +55,7 @@
 | 8 | `0008-spa-sanctum-cookie.md` | F0 |
 | 9 | `0009-sem-markitdown.md` | F6 |
 | 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
+| 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 (docs; código da F3 ainda não ajustado) |
 
 ---
 
@@ -70,6 +71,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 6. ~~OAuth no MCP~~ → **MCP só local** (Spec 12, Q12.4, 2026-12-13): token fixo com o hash no `.env`, cliente local na mesma máquina, sem `laravel/passport` e sem exposição pública. O PROMPT pedia tokens por usuário numa tela de Configurações; isso foi trocado por um token só, gerado por comando.
 7. **MCP hospedado como observação da F7** (Spec 12 seção 13): o roteiro para subir o MCP num servidor (HTTPS, OAuth, Claude.ai) entra na fase final.
 8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
+9. **Documento é anexo do lançamento** (Specs 00, 03, 04, 05, 07, 08, 2026-12-13): o usuário cadastra o lançamento, escolhe o tipo (gasto ou retorno) e anexa os comprovantes. A extração e o modelo **não** classificam tipo. `AprovarDocumento` não cria lançamento. `origem = DOCUMENTO` sai da v1. O código da F3 ainda segue o fluxo antigo até um pedido de implementação ([ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 
 ## Perguntas em aberto
 
@@ -110,10 +112,12 @@ Nenhuma.
 | Q13.1 / Q13.2 | Zod à mão + teste de comparação; sem tema escuro |
 | Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
 | Q15.1 | Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias |
+| Q16.1 | Documento anexo do lançamento; tipo só no cadastro; extração sem tipo (ADR 11) |
 
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | Mudança 9 / Q16.1: documento anexo do lançamento; tipo só o humano escolhe; ADR 11 | Pedido do usuário (docs; sem código) |
 | 2026-12-13 | F4 entregue: spec 07 → Implementada; ADR 2 escrito; `glm-ocr` confirmado com benchmark | Fim da F4 |
 | 2026-12-13 | F3 entregue: specs 05, 06 e 08 → Implementada; ADR 4 escrito; mudança 8 (visualizador sem pdf.js) | Fim da F3 |
 | 2026-12-13 | F2 entregue: specs 02, 03 e 04 → Implementada; ADR 10 escrito | Fim da F2 |

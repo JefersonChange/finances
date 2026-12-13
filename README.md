@@ -1,6 +1,6 @@
 # Finances: investimento e retorno por funcionário
 
-Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**. Ele recebe comprovantes (NF-e, cupom, PDF, foto), propõe lançamentos, deixa uma pessoa conferir e aprovar, e gera relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL).
+Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**. A pessoa cadastra o lançamento (escolhe se é gasto ou retorno), anexa comprovantes (NF-e, cupom, PDF, foto), confere a extração fiscal e aprova o lançamento. Relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL). O modelo **não** classifica tipo de lançamento ([ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md)).
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
@@ -56,7 +56,7 @@ make ajuda        # todos os alvos
 |---|---|
 | [PROMPT.md](PROMPT.md) | Especificação original do projeto |
 | [docs/specs/](docs/specs/SPECS.md) | **Specs**: o contrato do que é construído, por área, com regras numeradas (RN) |
-| [docs/adr/](docs/adr/) | Decisões técnicas e por quê (ADR 1, 5 e 8 na F0) |
+| [docs/adr/](docs/adr/) | Decisões técnicas e por quê (inclui [ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md): documento é anexo) |
 | [docs/glossario.md](docs/glossario.md) | Termos do domínio: lançamento, rateio, competência... |
 | [docs/backend/ARQUITETURA.md](docs/backend/ARQUITETURA.md) | Camadas do Laravel e onde cada coisa vai |
 | [docs/frontend/ARQUITETURA.md](docs/frontend/ARQUITETURA.md) | Camadas do Vue e regras de dependência |
@@ -72,7 +72,7 @@ Versão da F0; o roteiro completo chega na F7.
 5. Login no front: `frontend/src/main.ts` → `router/index.ts` → `views/LoginView.vue` → `stores/auth.ts` → `services/api/cliente.ts`.
 6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos-e-rateio.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
 7. Front base (F2): [ADR 10](docs/adr/0010-componentes-base-proprios.md) → `frontend/src/utils/dinheiro.ts` (dinheiro sem float) → `components/base/MoneyInput.vue` → `components/base/BaseDataTable.vue` (genérico + scoped slots) → `components/lancamentos/RateioEditor.vue` → `views/lancamentos/LancamentoFormView.vue` → `e2e/dominio.spec.ts`.
-8. Documentos (F3): [ADR 4](docs/adr/0004-extracao-em-cascata.md) → `backend/app/Actions/Documentos/DocumentoStateMachine.php` (máquina de estados) → `backend/app/Extracao/OrquestradorExtracao.php` (cascata) → `backend/app/Extracao/Extratores/NfeXmlExtractor.php` (XML seguro) → `backend/app/Actions/Revisao/AprovarDocumento.php` (transação única) → `frontend/src/composables/useRevisaoForm.ts` → `frontend/src/views/documentos/RevisaoView.vue` → `frontend/e2e/documentos.spec.ts`.
+8. Documentos (F3): [ADR 4](docs/adr/0004-extracao-em-cascata.md) e [ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md) (alvo: anexo do lançamento; o código da F3 ainda cria lançamento ao conferir o documento) → `backend/app/Actions/Documentos/DocumentoStateMachine.php` → `backend/app/Extracao/OrquestradorExtracao.php` → `backend/app/Extracao/Extratores/NfeXmlExtractor.php` → `backend/app/Actions/Revisao/AprovarDocumento.php` → `frontend/src/views/documentos/RevisaoView.vue`.
 9. Modelo local (F4): [ADR 2](docs/adr/0002-modelo-local-cpu.md) → `backend/config/extracao.php` → `backend/app/Extracao/Ollama/OllamaClient.php` → `backend/app/Extracao/Extratores/LocalVisionExtractor.php` (prompt fixo, schema, tentativas) → `backend/tests/Feature/Extracao/LocalVisionExtractorTest.php` (`Http::fake`) → `php artisan extracao:benchmark tests/fixtures/benchmark`.
 10. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
 11. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.

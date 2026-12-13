@@ -121,23 +121,23 @@ Data, mudança e motivo.
 Hoje, saber **quanto cada funcionário custa e quanto ele traz de retorno** exige juntar comprovantes soltos (cupom fiscal, NF-e, NFS-e, papel escrito à mão), digitar tudo à mão e montar planilhas. Isso é lento, gera erros de digitação e não permite fazer perguntas sobre os dados.
 
 O sistema:
-- cadastra funcionários e os **tipos** de gasto e de retorno que o usuário quer acompanhar (o usuário define os tipos; o sistema não sugere categorias);
-- recebe comprovantes em vários formatos e transforma cada um num **rascunho de lançamento**;
-- mostra o **anexo lado a lado com o formulário**, para um humano conferir, corrigir e aprovar;
+- cadastra funcionários e os **tipos** de gasto e de retorno que o usuário quer acompanhar (o usuário define os tipos **e os escolhe no cadastro do lançamento**; o sistema e o modelo não sugerem categorias);
+- no cadastro do lançamento, recebe comprovantes em vários formatos como **anexo** (a extração lê valor, data e emitente; **não** lê tipo);
+- mostra o **anexo lado a lado com os dados fiscais extraídos**, para um humano conferir o comprovante; aprovar o lançamento é outro passo;
 - gera **relatórios mensais de investimento e retorno por funcionário** (ROI);
 - expõe um **servidor MCP** para que um modelo externo (de um cliente MCP) faça perguntas e crie rascunhos sem preencher formulários.
 
 ### Fluxo resumido
 
 ```
-Entradas                    Proposta        Humano no loop           Saídas
-─────────                   ────────        ──────────────           ──────
-Anexo (cupom/NF-e/manusc.) ─► Extração ─┐
-Formulário Vue ─────────────────────────┼─► RASCUNHO ─► Revisão lado ─► Lançamento ─► Relatórios (SQL)
-Pedido via MCP ─► Mascaramento ─────────┘   (pode errar)  a lado        APROVADO       │
-                                                          (só humano)                  ▼
-                                                                              Respostas MCP
-                                                                              (números do SQL)
+Entradas                         Proposta              Humano no loop              Saídas
+─────────                        ────────              ──────────────              ──────
+Formulário Vue (escolhe o tipo) ─────────────────────┐
+Pedido via MCP ─► Mascaramento ──────────────────────┼─► RASCUNHO ─► Aprova        ─► Lançamento ─► Relatórios (SQL)
+Recorrência ─────────────────────────────────────────┘   (só humano)   lançamento      APROVADO       │
+                                        │                                                              ▼
+                                        └─► anexa comprovante ─► Extração ─► Confere anexo            Respostas MCP
+                                             (cupom/NF-e/manusc.)              (não cria lançamento)  (números do SQL)
 ```
 
 ---
@@ -275,8 +275,8 @@ Crie as migrations com comentários explicando cada constraint. Tabelas mínimas
 - `users`: com papel (`admin`, `revisor`, `consulta`) via Enum.
 - `funcionarios`: `nome`, `cpf` (criptografado com cast `encrypted`; guardar também um hash para busca e unicidade), `cargo`, `centro_custo`, `ativo`, `admitido_em`.
 - `tipos_lancamento`: `nome`, `direcao` (`CUSTO`|`RETORNO`), `descricao`, `ativo`; `UNIQUE(nome, direcao)`.
-- `documentos`: `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, para o RAG futuro), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`.
-- `lancamentos`: `tipo_id`, `documento_id NULL`, `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|DOCUMENTO|MCP|RECORRENTE|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, para o RAG futuro), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1.
+- `documentos`: `lancamento_id` (FK, anexo de um lançamento já cadastrado), `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, para o RAG futuro), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`. Sem `tipo_id`.
+- `lancamentos`: `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|RECORRENTE|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, para o RAG futuro), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
 - `rateios`: `lancamento_id`, `funcionario_id`, `percentual NUMERIC(5,2) CHECK (>0 AND <=100)`; PK composta.
 - `lancamentos_recorrentes`: `funcionario_id`, `tipo_id`, `valor`, `dia_do_mes`, `inicio`, `fim NULL`, `ativo`.
 - `periodos_fechados`: `competencia DATE PK` (primeiro dia do mês), `fechado_por`, `fechado_em`, `snapshot JSONB` (relatório completo), `snapshot_hash CHAR(64)`.
@@ -340,9 +340,10 @@ Ordem de tentativa (a primeira que suportar e tiver sucesso vence; documente o p
 
 ### 6.6 Revisão e aprovação
 
+- O lançamento nasce no **formulário** (ou MCP/recorrência), já com `tipo_id`. O comprovante é anexo (`documentos.lancamento_id`). Ver ADR 11.
 - `IniciarRevisao` marca `revisando_por`/`revisando_desde` (com expiração de 15 min) para avisar outros revisores.
-- `AprovarDocumento` recebe os campos finais, compara com `version` (lock otimista: retorna 409 se mudou), cria o(s) lançamento(s) `APROVADO` com rateio e guarda em `extracao` o valor extraído **e** o valor final de cada campo. Isso vira a métrica de "taxa de correção humana".
-- Uma nota pode gerar **vários lançamentos** (um por item ou agrupado) e cada lançamento pode ser **rateado entre vários funcionários**.
+- `AprovarDocumento` recebe os campos fiscais finais, compara com `version` (lock otimista: retorna 409 se mudou), marca o **anexo** como conferido e guarda em `extracao` o valor extraído **e** o valor final de cada campo. Isso vira a métrica de "taxa de correção humana". **Não** cria nem aprova lançamento.
+- Extração e modelo **não** têm tipo, direção nem categoria. Rateio e tipo ficam só no lançamento (Spec 04). Uma nota **não** vira vários lançamentos por item; fatiar valor é outro cadastro.
 
 ### 6.7 Recorrências (salário etc.)
 
@@ -439,15 +440,15 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 2. **Dashboard**: cards (investimento, retorno, saldo e ROI do mês), gráfico de evolução, ranking de ROI, contador de "documentos aguardando revisão".
 3. **Funcionários**: lista com filtros; detalhe com linha do tempo de lançamentos e gráfico próprio.
 4. **Tipos de lançamento**: CRUD separado em abas Gasto e Retorno.
-5. **Lançamentos**: lista com filtros (funcionário, tipo, direção, status, período, origem) e formulário com `RateioEditor`.
-6. **Documentos, envio**: arrastar e soltar vários arquivos, pré-visualização e progresso do upload.
-7. **Documentos, fila**: status em tempo real (polling com `useExtractionStatus`) e quem está revisando.
-8. **Revisão lado a lado** (tela principal, capriche):
-   - Esquerda: `DocumentViewer` (imagem ou PDF via pdf.js) com zoom, pan, rotação, troca de página e **sobreposição SVG** com os `bbox`.
-   - Direita: formulário com os campos pré-preenchidos. Cada campo mostra a **fonte** (XML/QR/PDF/Modelo) e um indicador de confiança (verde ≥ 0,9; amarelo 0,6 a 0,9; vermelho < 0,6).
-   - Itens da nota editáveis, cada um com tipo e rateio; validação ao vivo de Σ itens = total e Σ rateio = 100.
-   - Atalhos: `Ctrl+Enter` aprova, `Esc` cancela, `Alt+↑/↓` navega entre campos.
-   - Botões: Aprovar, Rejeitar (com motivo), Salvar rascunho.
+5. **Lançamentos**: lista com filtros (funcionário, tipo, direção, status, período, origem) e formulário com tipo (obrigatório), `RateioEditor` e zona de anexos (depois de salvar o rascunho).
+6. **Documentos, envio**: não é tela avulsa na v1; o upload é a zona de anexos do lançamento.
+7. **Documentos, fila**: status da extração em tempo real (polling com `useExtractionStatus`), lançamento dono e quem está conferindo.
+8. **Revisão lado a lado** (conferência do anexo):
+   - Esquerda: `DocumentViewer` (imagem gerada pelo backend em `canvas`) com zoom, pan, rotação, troca de página e **sobreposição SVG** com os `bbox`.
+   - Direita: tipo do lançamento **somente leitura**; campos fiscais pré-preenchidos. Cada campo mostra a **fonte** (XML/PDF/Modelo) e um indicador de confiança (verde ≥ 0,9; amarelo 0,6 a 0,9; vermelho < 0,6).
+   - Itens da nota para conferir o total, **sem** tipo nem rateio.
+   - Atalhos: `Ctrl+Enter` confere o anexo, `Esc` cancela, `Alt+↑/↓` navega entre campos.
+   - Botões: Conferir anexo, Rejeitar anexo (com motivo), Salvar rascunho da conferência. Aprovar o lançamento é na tela de lançamentos.
    - Trata o 409 (outro revisor alterou) com uma mensagem clara.
    - Layout responsivo: em telas estreitas, vira abas (Documento | Formulário).
 9. **Recorrências**: CRUD + aprovação em lote dos rascunhos gerados.

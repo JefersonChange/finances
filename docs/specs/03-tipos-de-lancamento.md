@@ -5,14 +5,14 @@
 | Status | Implementada |
 | Fase | F1 (API), F2 (tela) |
 | Depende de | Spec 01 |
-| ADRs relacionados | — |
+| ADRs relacionados | ADR 11 (documento anexo; extração sem tipo) |
 
 ## 1. Objetivo
-Deixar o usuário definir **as próprias categorias** de gasto (CUSTO) e de retorno (RETORNO). O sistema nunca sugere categorias.
+Deixar o usuário definir **as próprias categorias** de gasto (CUSTO) e de retorno (RETORNO) e escolhê-las **no cadastro do lançamento**. O sistema e o modelo de extração nunca sugerem nem inferem tipo.
 
 ## 2. Escopo
 - **Dentro:** CRUD de tipos, separação por direção, ativação/desativação.
-- **Fora:** sugestão automática de tipo (fora da v1), hierarquia de tipos (subcategorias).
+- **Fora:** sugestão automática de tipo (fora da v1 e **proibida** na extração, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)), hierarquia de tipos (subcategorias). O comprovante não carrega tipo.
 
 ## 3. Atores e permissões
 - `admin`: CRUD.
@@ -27,6 +27,7 @@ Deixar o usuário definir **as próprias categorias** de gasto (CUSTO) e de reto
 - **RN-05:** Tipo inativo não aparece em novos lançamentos e recorrências, mas continua nos relatórios.
 - **RN-06:** A direção de um lançamento é **sempre** a do seu tipo. Não existe coluna `direcao` em `lancamentos` (evita duas fontes da verdade).
 - **RN-07:** Nenhum tipo é criado automaticamente em produção. Os seeders de desenvolvimento criam tipos fictícios.
+- **RN-08:** Extração, JSON Schema do modelo e tela de revisão de documento **não** têm campo de tipo nem de direção. O `tipo_id` só existe no lançamento, preenchido pela pessoa no formulário (Spec 04).
 
 ## 5. Invariantes envolvidas
 Nenhuma diretamente. Base para I10 (ROI depende da direção correta).
@@ -55,6 +56,7 @@ Nenhuma diretamente. Base para I10 (ROI depende da direção correta).
 - **RN-03:** Dado um tipo com lançamento, quando se muda a direção, então 409.
 - **RN-04:** Dado um tipo com lançamento, quando se exclui, então 409.
 - **RN-05:** Dado um tipo inativo, quando se cria lançamento com ele, então 422.
+- **RN-08:** Dado um documento extraído, quando se lê `extracao.campos`, então não existe chave `tipo`, `tipo_id` nem `direcao`.
 
 ## 11. Testes planejados
 - Feature: CRUD, unicidade normalizada, mudança de direção bloqueada, exclusão bloqueada, inativo.
@@ -71,3 +73,4 @@ Nenhuma.
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F1: API completa (RN-01 a RN-06) com testes; RN-03/RN-04 conferem lançamentos (recorrências entram na F5) | Implementação da F1 |
 | 2026-12-13 | F2: TiposView com abas Gasto/Retorno na URL, modal de criar/editar, useTiposStore como cache. Status → Implementada | Fim da F2 |
+| 2026-12-13 | RN-08: extração e revisão não escolhem tipo (ADR 11) | Pedido do usuário |
