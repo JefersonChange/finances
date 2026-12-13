@@ -6,8 +6,10 @@ namespace App\Console\Commands;
 
 use App\Http\Requests\Documentos\AprovarDocumentoRequest;
 use App\Http\Requests\Funcionarios\SalvarFuncionarioRequest;
+use App\Http\Requests\Lancamentos\AjustarLancamentoRequest;
 use App\Http\Requests\Lancamentos\MotivoRequest;
 use App\Http\Requests\Lancamentos\SalvarLancamentoRequest;
+use App\Http\Requests\Recorrencias\SalvarRecorrenciaRequest;
 use App\Http\Requests\TiposLancamento\SalvarTipoLancamentoRequest;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -39,6 +41,8 @@ final class ExportarRegrasValidacao extends Command
         'lancamento' => SalvarLancamentoRequest::class,
         'motivo' => MotivoRequest::class,
         'aprovarDocumento' => AprovarDocumentoRequest::class,
+        'ajuste' => AjustarLancamentoRequest::class,
+        'recorrencia' => SalvarRecorrenciaRequest::class,
     ];
 
     public function handle(): int

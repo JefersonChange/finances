@@ -55,10 +55,29 @@ it('I5: coluna de dinheiro em float → exit 1', function (): void {
     $this->artisan('invariantes:verificar')->assertExitCode(1);
 });
 
+it('I7 [Spec 10 RN-14]: valor de mês fechado mudado por fora (trigger desligado) → hash não bate, exit 1', function (): void {
+    $mes = now()->subMonths(2)->startOfMonth();
+    $lancamento = Lancamento::factory()->competencia($mes->toDateString())->valor('100.00')->aprovado()->rateioInteiro()->create();
+    fecharMes($mes->toDateString());
+
+    $this->artisan('invariantes:verificar')->assertExitCode(0);
+
+    // Simula alguém com acesso ao banco desligando o trigger (desfeito no fim do teste).
+    DB::statement('ALTER TABLE lancamentos DISABLE TRIGGER lancamentos_bloquear_mes_fechado');
+    DB::table('lancamentos')->where('id', $lancamento->id)->update(['valor' => '90.00']);
+
+    $this->artisan('invariantes:verificar')
+        ->expectsTable(
+            ['#', 'Invariante', 'Resultado', 'Linhas quebradas'],
+            linhasEsperadas(['I7' => [$mes->format('Y-m')]]),
+        )
+        ->assertExitCode(1);
+});
+
 /**
  * Linhas da tabela do comando com as quantidades informadas (as outras OK com 0).
  *
- * @param  array<string, int>  $quebradas
+ * @param  array<string, int|list<string>>  $quebradas
  * @return list<list<string>>
  */
 function linhasEsperadas(array $quebradas): array
@@ -68,18 +87,26 @@ function linhasEsperadas(array $quebradas): array
         'I3' => 'A soma dos percentuais do rateio de cada lançamento é 100',
         'I4' => 'Todo lançamento APROVADO tem ao menos uma linha de rateio',
         'I5' => 'Toda coluna de dinheiro (valor*) é NUMERIC, nunca float',
+        'I6' => 'Nenhum arquivo (sha256) nem nota (chave de acesso) aprovado duas vezes',
     ];
 
     $linhas = [];
     foreach ($descricoes as $codigo => $descricao) {
-        $n = $quebradas[$codigo] ?? 0;
+        $n = (int) ($quebradas[$codigo] ?? 0);
         $linhas[] = [$codigo, $descricao, $n === 0 ? '<fg=green>OK</>' : '<fg=red>FALHOU</>', (string) $n];
     }
 
+    /** @var list<string> $meses */
+    $meses = $quebradas['I7'] ?? [];
+    $linhas[] = [
+        'I7',
+        'Mês fechado não mudou: o hash do snapshot recalculado bate com o gravado',
+        $meses === [] ? '<fg=green>OK</>' : '<fg=red>FALHOU</> ('.implode(', ', $meses).')',
+        (string) count($meses),
+    ];
+
     foreach ([
         'I2' => 'Nenhuma tool MCP aprova: garantida por testes (F6)',
-        'I6' => 'Documento duplicado não entra duas vezes: consulta entra na F3 (tabela documentos)',
-        'I7' => 'Mês fechado não muda: consulta do hash dos snapshots entra na F5',
         'I8' => 'Números do MCP vêm de SQL: garantida por testes (F6)',
         'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por testes (F6)',
         'I10' => 'ROI com investimento zero é null: garantida por teste (tests/Feature/Reports/RoiTest.php)',

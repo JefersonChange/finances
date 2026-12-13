@@ -18,6 +18,11 @@ namespace App\Reports;
  */
 final class Roi
 {
+    /**
+     * @param  literal-string  $retorno
+     * @param  literal-string  $investimento
+     * @return literal-string
+     */
     public static function expressao(string $retorno, string $investimento): string
     {
         return "round(({$retorno} - {$investimento}) / NULLIF({$investimento}, 0), 4)";

@@ -8,6 +8,8 @@
     - [Vue] useFilters: filtros na URL; useApi com shallowRef (lista grande, ver useApi.ts).
     - [Vue] v-memo no BaseDataTable: só a linha alterada é redesenhada após aprovar.
     - 409 (conflito: já aprovado por outra pessoa, mês fechado) → mensagem do backend.
+    - [Spec 10 RN-16] aprovado de mês ABERTO: admin "Desaprovar"; de mês FECHADO: admin/revisor
+      "Ajustar" (ModalAjuste cria o rascunho AJUSTE no mês corrente, Spec 04 RN-14).
   VEJA TAMBÉM: docs/specs/04-lancamentos-e-rateio.md, services/api/lancamentos.ts.
 -->
 <script setup lang="ts">
@@ -17,6 +19,7 @@ import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTabl
 import BaseInput from '@/components/base/BaseInput.vue'
 import BasePaginacao from '@/components/base/BasePaginacao.vue'
 import BaseSelect, { type OpcaoSelect } from '@/components/base/BaseSelect.vue'
+import ModalAjuste from '@/components/lancamentos/ModalAjuste.vue'
 import ModalMotivo from '@/components/lancamentos/ModalMotivo.vue'
 import StatusLancamentoBadge from '@/components/lancamentos/StatusLancamentoBadge.vue'
 import { useApi } from '@/composables/useApi'
@@ -24,6 +27,7 @@ import { useFilters } from '@/composables/useFilters'
 import { usePagination } from '@/composables/usePagination'
 import { extrairErros422, mensagemDoErro } from '@/services/api/erros'
 import {
+  ajustarLancamento,
   aprovarLancamento,
   desaprovarLancamento,
   excluirLancamento,
@@ -43,6 +47,7 @@ import {
   type OrigemLancamento,
   type StatusLancamento,
 } from '@/types/lancamento'
+import type { DadosAjusteApi } from '@/schemas/ajuste'
 import { formatarData, formatarMoeda } from '@/utils/formatar'
 
 const auth = useAuthStore()
@@ -191,6 +196,41 @@ async function confirmarMotivo(texto: string): Promise<void> {
   if (ok) motivo.value = null
 }
 
+// ---- Ajuste (mês fechado) ----
+const emAjuste = ref<Lancamento | null>(null)
+const erroAjuste = ref('')
+const modalAjusteAberto = computed({
+  get: () => emAjuste.value !== null,
+  set: (aberto) => {
+    if (!aberto) emAjuste.value = null
+  },
+})
+function abrirAjuste(l: Lancamento): void {
+  erroAjuste.value = ''
+  emAjuste.value = l
+}
+async function confirmarAjuste(dados: DadosAjusteApi): Promise<void> {
+  if (!emAjuste.value) return
+  const original = emAjuste.value
+  emAcao.value = original.id
+  erroAjuste.value = ''
+  try {
+    await ajustarLancamento(original.id, dados)
+    notificacoes.sucesso(
+      'Ajuste criado como rascunho no mês corrente. Ele ainda precisa ser aprovado.',
+    )
+    emAjuste.value = null
+    await recarregar()
+  } catch (e) {
+    const campos = extrairErros422(e)
+    erroAjuste.value = campos
+      ? Object.values(campos).join(' ')
+      : mensagemDoErro(e, 'Não foi possível criar o ajuste.')
+  } finally {
+    emAcao.value = null
+  }
+}
+
 const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefined && v !== ''))
 </script>
 
@@ -299,6 +339,15 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
             </button>
           </template>
           <button
+            v-else-if="linha.status === 'APROVADO' && linha.mes_fechado"
+            type="button"
+            class="text-blue-800 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`Ajustar ${linha.descricao}`"
+            @click="abrirAjuste(linha)"
+          >
+            Ajustar
+          </button>
+          <button
             v-else-if="linha.status === 'APROVADO' && ehAdmin"
             type="button"
             class="text-amber-800 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
@@ -312,6 +361,14 @@ const temFiltro = computed(() => Object.values(filtros).some((v) => v !== undefi
     </BaseDataTable>
 
     <BasePaginacao v-if="dados" v-model="pagina" :ultima-pagina="ultimaPagina" :resumo="resumo" />
+
+    <ModalAjuste
+      v-model:aberto="modalAjusteAberto"
+      :lancamento="emAjuste"
+      :enviando="emAcao !== null"
+      :erro-api="erroAjuste"
+      @confirmar="confirmarAjuste"
+    />
 
     <ModalMotivo
       v-model:aberto="modalMotivoAberto"

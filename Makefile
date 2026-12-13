@@ -11,7 +11,9 @@ PHP_RUN := $(COMPOSE) run --rm --no-deps backend
 NODE_RUN := $(COMPOSE) run --rm --no-deps frontend
 
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check invariantes e2e shell modelo
+# Pasta padrão do `make benchmark` (relativa ao backend, dentro do container).
+PASTA ?= tests/fixtures/benchmark
+.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check invariantes e2e shell modelo benchmark
 
 ajuda: ## Lista os alvos disponíveis
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-15s %s\n", $$1, $$2}'
@@ -40,6 +42,9 @@ modelo: ## Baixa o modelo do Ollama definido em OLLAMA_MODEL (pode levar alguns 
 	echo "Baixando o modelo $$modelo no Ollama (só na primeira vez)..."; \
 	$(COMPOSE) exec -T ollama ollama pull $$modelo || \
 		echo "AVISO: não foi possível baixar o modelo agora. Rode 'make modelo' depois. O resto do sistema funciona."
+
+benchmark: ## Mede a extração no conjunto sintético (Spec 07 RN-14); outra pasta: make benchmark PASTA=/caminho
+	$(ARTISAN) extracao:benchmark $(PASTA)
 
 up: ## Sobe os serviços
 	$(COMPOSE) up -d

@@ -7,6 +7,7 @@ declare(strict_types=1);
  * VEJA TAMBÉM: docs/adr/0008-spa-sanctum-cookie.md, docs/backend/ARQUITETURA.md.
  */
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -29,4 +30,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // [Invariante I7] [Spec 10 RN-15] O trigger `bloquear_mes_fechado` recusou a mudança
+        // (SQLSTATE P0007). Acontece quando o mês fechou ENTRE a checagem da Action e a gravação:
+        // para quem chamou é o mesmo 409 que a Action daria.
+        $exceptions->render(function (QueryException $e, Request $request) {
+            if ($e->getCode() !== 'P0007') {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'O mês de competência está fechado. Para corrigir, use Ajustar no lançamento original.',
+            ], 409);
+        });
     })->create();

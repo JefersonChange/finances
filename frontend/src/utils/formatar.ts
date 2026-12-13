@@ -63,3 +63,41 @@ export function formatarPercentual(decimal: string): string {
 export function hojeIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
+
+const percentualUmaCasa = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+/**
+ * [Spec 10 RN-05] ROI "0.2500" (texto, 4 casas) → "25,0%"; null → "—" (sem investimento).
+ * A conta é feita em INTEIROS (décimos de milésimo); a divisão final só alimenta o Intl.
+ */
+export function formatarRoi(roi: string | null): string {
+  if (roi === null) return '—'
+  const negativo = roi.startsWith('-')
+  const [inteira = '0', fracao = ''] = roi.replace('-', '').split('.')
+  const dezMilesimos = Number(inteira) * 10000 + Number(fracao.padEnd(4, '0').slice(0, 4))
+  // dezMilesimos / 10 = décimos de ponto percentual; arredonda meio para cima.
+  const decimosDePercento = Math.round(dezMilesimos / 10) * (negativo ? -1 : 1)
+  return `${percentualUmaCasa.format(decimosDePercento / 10)}%`
+}
+
+/** "2026-03" → "março de 2026". */
+export function formatarCompetencia(mes: string): string {
+  return formatarMesAno(`${mes}-01`)
+}
+
+/** Mês corrente em São Paulo, "AAAA-MM". */
+export function mesAtual(): string {
+  return hojeIso().slice(0, 7)
+}
+
+/** "2026-03" + (-2) → "2026-01". Só inteiros: sem Date, sem fuso. */
+export function somarMeses(mes: string, quantidade: number): string {
+  const [ano = 1970, numero = 1] = mes.split('-').map(Number)
+  const total = ano * 12 + (numero - 1) + quantidade
+  const novoAno = Math.floor(total / 12)
+  const novoMes = (total % 12) + 1
+  return `${novoAno}-${String(novoMes).padStart(2, '0')}`
+}

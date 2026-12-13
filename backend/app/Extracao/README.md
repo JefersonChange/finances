@@ -11,6 +11,8 @@
 | `DocumentExtractor.php` | Interface de toda estratégia: `nome()`, `supports()`, `extract()` |
 | `Extratores/NfeXmlExtractor.php` | Lê o XML da NF-e. Recusa `DOCTYPE` (proteção contra XXE), usa `LIBXML_NONET` e aceita no máximo 5 MB |
 | `Extratores/PdfTextLayerExtractor.php` | Roda `pdftotext` e procura o total, o CNPJ, a chave e a data com expressões regulares. Também calcula o `bbox` (posição na página) de cada campo |
+| `Extratores/LocalVisionExtractor.php` | (F4) Manda até 5 páginas para o modelo de visão local (Ollama). O prompt é fixo e versionado, a saída é JSON Schema, há até 2 novas tentativas, e `OLLAMA_MODEL` vazio desliga a estratégia |
+| `Ollama/OllamaClient.php` | Único lugar que fala HTTP com o Ollama (`/api/chat` com `format`) |
 | `OrquestradorExtracao.php` | Roda as estratégias na ordem de `config/finances.php`. A **primeira com sucesso vence** (sucesso = `valor_total` preenchido) |
 | `CalculadoraConfianca.php` | Calcula a confiança por regras: uma base pela fonte mais bônus por validação. Nunca usa a opinião do modelo |
 | `ExtractionResult.php`, `CampoExtraido.php` | Formato do resultado, gravado em `documentos.extracao` |

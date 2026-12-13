@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Lancamento;
 use App\Models\ParteRateio;
+use App\Models\PeriodoFechado;
 use App\Models\Rateio;
 use App\Support\Dinheiro;
 use Illuminate\Http\Request;
@@ -40,6 +41,8 @@ final class LancamentoResource extends JsonResource
             'observacao' => $this->observacao,
             'origem' => $this->origem->value,
             'status' => $this->status->value,
+            // [Spec 10 RN-16] A tela decide entre "Desaprovar" (mês aberto) e "Ajustar" (fechado).
+            'mes_fechado' => $this->mesFechado($request),
             'documento_id' => $this->documento_id,
             'ajusta_lancamento_id' => $this->ajusta_lancamento_id,
             'criado_por' => $this->criado_por,
@@ -78,5 +81,23 @@ final class LancamentoResource extends JsonResource
                 ];
             })
             ->all());
+    }
+
+    /**
+     * O mês de competência está fechado? A lista de meses fechados é lida UMA vez por requisição
+     * (guardada nos atributos do Request): uma página com 100 lançamentos faz 1 consulta, não 100.
+     */
+    private function mesFechado(Request $request): bool
+    {
+        $fechados = $request->attributes->get('meses_fechados');
+
+        if (! is_array($fechados)) {
+            $fechados = PeriodoFechado::query()->toBase()->pluck('competencia')
+                ->map(fn (mixed $data): string => substr(is_string($data) ? $data : '', 0, 7))
+                ->all();
+            $request->attributes->set('meses_fechados', $fechados);
+        }
+
+        return in_array($this->data_competencia->format('Y-m'), $fechados, true);
     }
 }

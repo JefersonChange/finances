@@ -6,10 +6,12 @@ namespace Database\Seeders;
 
 use App\Actions\Funcionarios\CriarFuncionario;
 use App\Actions\Lancamentos\CriarRascunhoLancamento;
+use App\Actions\Recorrencias\CriarRecorrencia;
 use App\Actions\TiposLancamento\CriarTipoLancamento;
 use App\Actions\Usuarios\CriarUsuario;
 use App\Data\DadosFuncionario;
 use App\Data\DadosLancamento;
+use App\Data\DadosRecorrencia;
 use App\Data\DadosTipoLancamento;
 use App\Data\LinhaRateio;
 use App\Enums\DirecaoLancamento;
@@ -44,6 +46,7 @@ final class DatabaseSeeder extends Seeder
         CriarTipoLancamento $criarTipo,
         CriarFuncionario $criarFuncionario,
         CriarRascunhoLancamento $criarRascunho,
+        CriarRecorrencia $criarRecorrencia,
     ): void {
         if (! app()->environment(['local', 'testing'])) {
             $this->command?->warn('Seeder de desenvolvimento ignorado: APP_ENV não é local. Use usuarios:criar-admin.');
@@ -128,6 +131,17 @@ final class DatabaseSeeder extends Seeder
             ), OrigemLancamento::Form, $admin);
         }
 
-        $this->command?->info('Tipos, funcionários e lançamentos fictícios criados (todos os lançamentos como RASCUNHO).');
+        // [Spec 09] Uma recorrência de exemplo. Os rascunhos dela aparecem quando o agendador roda
+        // (ou com `php artisan recorrencias:gerar`): o seeder não gera nada sozinho.
+        $criarRecorrencia->executar(new DadosRecorrencia(
+            funcionarioId: $carla->id,
+            tipoId: $tipos['Salário']->id,
+            descricao: 'Salário',
+            valor: Dinheiro::de('3200.00'),
+            diaDoMes: 5,
+            inicio: $mes,
+        ), $admin);
+
+        $this->command?->info('Tipos, funcionários, lançamentos (todos RASCUNHO) e 1 recorrência fictícios criados.');
     }
 }

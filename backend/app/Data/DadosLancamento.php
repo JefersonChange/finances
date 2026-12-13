@@ -32,5 +32,7 @@ final readonly class DadosLancamento
         public array $rateios = [],
         public ?string $idempotencyKey = null,
         public ?int $documentoId = null,
+        // [Spec 09 RN-04] Só o gerador de recorrências preenche: liga o rascunho à recorrência.
+        public ?int $recorrenciaId = null,
     ) {}
 }

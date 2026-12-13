@@ -4,7 +4,7 @@ Sistema que responde **quanto cada funcionário custa e quanto traz de retorno**
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **Fase F3 (Documentos determinísticos)**: envio de comprovantes (XML de NF-e, PDF, fotos), fila com status ao vivo, extração em cascata sem IA (XML → texto do PDF) e revisão lado a lado que cria os lançamentos aprovados por uma pessoa. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **Fase F4 (Modelo local)**: envio de comprovantes (XML de NF-e, PDF, fotos), fila com status ao vivo, extração em cascata (XML → texto do PDF → modelo de visão local `glm-ocr` em CPU, via Ollama) e revisão lado a lado que cria os lançamentos aprovados por uma pessoa. Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -46,6 +46,7 @@ make check        # lint + análise estática + testes + invariantes (rode antes
 make invariantes  # confere as invariantes I1–I10 no banco de desenvolvimento
 make e2e          # testes ponta a ponta (Playwright em container)
 make modelo       # (re)baixa o modelo do Ollama
+make benchmark    # mede acerto e tempo da extração (obrigatório antes de trocar OLLAMA_MODEL)
 make ajuda        # todos os alvos
 ```
 
@@ -72,12 +73,14 @@ Versão da F0; o roteiro completo chega na F7.
 6. Domínio (F1): [Spec 04](docs/specs/04-lancamentos-e-rateio.md) → `backend/app/Actions/Lancamentos/CriarRascunhoLancamento.php` → `AprovarLancamento.php` → `database/migrations/*_create_lancamentos_table.php` (as constraints) → `tests/Feature/Lancamentos/TransicoesDeStatusTest.php`.
 7. Front base (F2): [ADR 10](docs/adr/0010-componentes-base-proprios.md) → `frontend/src/utils/dinheiro.ts` (dinheiro sem float) → `components/base/MoneyInput.vue` → `components/base/BaseDataTable.vue` (genérico + scoped slots) → `components/lancamentos/RateioEditor.vue` → `views/lancamentos/LancamentoFormView.vue` → `e2e/dominio.spec.ts`.
 8. Documentos (F3): [ADR 4](docs/adr/0004-extracao-em-cascata.md) → `backend/app/Actions/Documentos/DocumentoStateMachine.php` (máquina de estados) → `backend/app/Extracao/OrquestradorExtracao.php` (cascata) → `backend/app/Extracao/Extratores/NfeXmlExtractor.php` (XML seguro) → `backend/app/Actions/Revisao/AprovarDocumento.php` (transação única) → `frontend/src/composables/useRevisaoForm.ts` → `frontend/src/views/documentos/RevisaoView.vue` → `frontend/e2e/documentos.spec.ts`.
-8. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
-9. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
+9. Modelo local (F4): [ADR 2](docs/adr/0002-modelo-local-cpu.md) → `backend/config/extracao.php` → `backend/app/Extracao/Ollama/OllamaClient.php` → `backend/app/Extracao/Extratores/LocalVisionExtractor.php` (prompt fixo, schema, tentativas) → `backend/tests/Feature/Extracao/LocalVisionExtractorTest.php` (`Http::fake`) → `php artisan extracao:benchmark tests/fixtures/benchmark`.
+10. `grep -rn "\[Invariante I" backend` mostra onde cada invariante é protegida.
+11. `grep -rn "\[Vue\]" frontend/src` e `grep -rn "\[Laravel\]" backend/app` para ver cada conceito num uso real.
 
 ## Problemas comuns
 
 - **Porta ocupada** (ex.: outro Ollama na 11434): mude `*_PORT` no `.env` da raiz e rode `make up`.
 - **WSL com pouca memória**: aumente `memory` no `%UserProfile%\.wslconfig` ou reduza `OLLAMA_MEM_LIMIT`.
 - **Download do modelo falhou**: o resto funciona; rode `make modelo` depois.
+- **Foto em `FALHA` com `MODELO_INDISPONIVEL`**: o Ollama está parado ou o modelo não foi baixado. Rode `make modelo` e depois clique em "Reprocessar" na fila. Para desligar o modelo, deixe `OLLAMA_MODEL=` vazio no `backend/.env`; as fotos passam a ir direto para revisão manual.
 - **Guarde `backend/.env`**: a `APP_KEY` cifra os CPFs e a `CPF_HASH_KEY` gera o hash de busca. Perder uma delas deixa os CPFs ilegíveis.

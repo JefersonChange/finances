@@ -37,6 +37,8 @@ export interface Lancamento {
   observacao: string | null
   origem: OrigemLancamento
   status: StatusLancamento
+  /** [Spec 10 RN-16] mês aberto → Desaprovar; mês fechado → Ajustar. */
+  mes_fechado: boolean
   documento_id: number | null
   ajusta_lancamento_id: number | null
   criado_por: number | null
