@@ -54,4 +54,29 @@ describe('BaseDataTable', () => {
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('tentarDeNovo')).toHaveLength(1)
   })
+
+  it('aceita linhas sem id (relatórios) usando chaveLinha', () => {
+    const wrapper = mount(BaseDataTable<{ mes: string; total: string }>, {
+      props: {
+        colunas: [
+          { chave: 'mes', titulo: 'Mês' },
+          { chave: 'total', titulo: 'Total' },
+        ],
+        linhas: [
+          { mes: '2026-01', total: '10.00' },
+          { mes: '2026-02', total: '20.00' },
+        ],
+        legenda: 'Resumo',
+        chaveLinha: (l: { mes: string }) => l.mes,
+      },
+    })
+    const celulas = wrapper
+      .findAll('tr')
+      .filter((tr) => tr.findAll('td').length > 0)
+      .map((tr) => tr.findAll('td').map((td) => td.text()))
+    expect(celulas).toEqual([
+      ['2026-01', '10.00'],
+      ['2026-02', '20.00'],
+    ])
+  })
 })

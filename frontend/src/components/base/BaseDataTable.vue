@@ -12,9 +12,11 @@
     - [Vue] TransitionGroup: linhas que entram e saem são animadas (ex.: depois de excluir).
     - [Vue] v-memo: a linha só é redesenhada se ela mesma (o objeto) mudar. Em listas grandes, isso
       evita refazer centenas de linhas quando só o estado "carregando" ou outra linha mudou.
+    - Chave de cada linha (`:key`): o `id` da linha. Linhas de relatório não têm `id` (são somas por
+      funcionário e mês); nelas a tela passa `chaveLinha`, ex.: `(l) => \`${l.mes}-${l.funcionario_id}\``.
   REGRA: componente base não importa store nem service (Spec 13 RN-02).
 -->
-<script setup lang="ts" generic="T extends { id: number | string }">
+<script setup lang="ts" generic="T extends object">
 import BaseSkeleton from './BaseSkeleton.vue'
 
 export interface ColunaTabela<L> {
@@ -37,8 +39,15 @@ const props = withDefaults(
     carregando?: boolean
     erro?: string | null
     mensagemVazio?: string
+    /** Chave única da linha quando ela não tem `id` (ver cabeçalho). */
+    chaveLinha?: (linha: T) => number | string
   }>(),
-  { carregando: false, erro: null, mensagemVazio: 'Nenhum registro encontrado.' },
+  {
+    carregando: false,
+    erro: null,
+    mensagemVazio: 'Nenhum registro encontrado.',
+    chaveLinha: undefined,
+  },
 )
 
 const emit = defineEmits<{ tentarDeNovo: [] }>()
@@ -48,6 +57,13 @@ const classesAlinhamento = {
   direita: 'text-right',
   centro: 'text-center',
 } as const
+
+function chaveDe(linha: T, indice: number): number | string {
+  if (props.chaveLinha) return props.chaveLinha(linha)
+  const id = (linha as { id?: unknown }).id
+  // Sem id nem chaveLinha, a posição serve (a lista não reordena linhas sem identidade).
+  return typeof id === 'number' || typeof id === 'string' ? id : indice
+}
 
 function valorPadrao(linha: T, coluna: ColunaTabela<T>): string {
   if (coluna.formatar) {
@@ -122,8 +138,8 @@ function valorPadrao(linha: T, coluna: ColunaTabela<T>): string {
       >
         <!-- [Vue] v-memo: redesenha a linha só quando o objeto da linha muda. -->
         <tr
-          v-for="linha in props.linhas"
-          :key="linha.id"
+          v-for="(linha, indice) in props.linhas"
+          :key="chaveDe(linha, indice)"
           v-memo="[linha, props.colunas]"
           class="border-t border-slate-100 hover:bg-slate-50"
         >

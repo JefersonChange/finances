@@ -89,6 +89,7 @@ function tentarDeNovo(): void {
     <BaseDataTable
       v-else-if="comoTabela || erro"
       :colunas="colunas"
+      :chave-linha="(p) => p.mes"
       :linhas="pontos"
       legenda="Evolução mensal"
       :carregando="carregando && !dados"
