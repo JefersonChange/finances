@@ -20,12 +20,21 @@ const lancamentoId = computed(() => {
 <template>
   <div class="space-y-4">
     <h1 class="text-2xl font-semibold text-slate-900">Anexar comprovantes</h1>
-    <p v-if="lancamentoId === null" class="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900">
+    <p
+      v-if="lancamentoId === null"
+      class="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900"
+    >
       O comprovante entra primeiro no
       <RouterLink :to="{ name: 'funcionarios' }" class="underline">Funcionários</RouterLink>
       (a extração preenche o formulário). Para anexar mais arquivos a um rascunho já salvo, abra o
       lançamento.
     </p>
-    <AnexosLancamento v-else :lancamento-id="lancamentoId" :somente-leitura="false" />
+    <!-- Lançamento já salvo = já tem tipo (ADR 11): o envio fica liberado. -->
+    <AnexosLancamento
+      v-else
+      :lancamento-id="lancamentoId"
+      :somente-leitura="false"
+      envio-liberado
+    />
   </div>
 </template>
