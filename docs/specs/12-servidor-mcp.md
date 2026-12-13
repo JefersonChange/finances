@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F6 |
 | Depende de | Spec 01, 02, 03, 04, 10, 11 |
 | ADRs relacionados | ADR 1, ADR 3, ADR 5, [ADR 12](../adr/0012-controle-financeiro-por-item.md) |
@@ -120,3 +120,4 @@ Fora da v1, registrado para a F7 deixar o caminho pronto (roteiro no README e ne
 | 2026-12-13 | Q12.4 decidida: MCP só local, token fixo com hash no `.env` (RN-03 a RN-03c), sem Passport nem tela de tokens; Q12.1 e Q12.3 substituídas; seção 13 com a evolução para MCP hospedado na F7 | Resposta do usuário |
 | 2026-12-13 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | **Itens no lugar de funcionários** (ADR 12): `listar_itens`, `resumo_item`, `item_id` em `consultar_lancamentos` e obrigatório em `criar_rascunho_lancamento`; sem rateio na saída; RN-13/RN-14 (pseudônimos) removidas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

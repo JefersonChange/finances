@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F5; FI (por item) |
 | Depende de | Spec 02, 03, 04 |
 | ADRs relacionados | ADR 5 (números via SQL), ADR 7 (fechamento e ajustes), [ADR 12](../adr/0012-controle-financeiro-por-item.md) (item) |
@@ -107,3 +107,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F1: tabela `periodos_fechados` criada com o schema da seção 6 (usada para consultar se um mês está fechado). Fechar mês, snapshot, hash e trigger da I7 continuam na F5. `App\Reports\Roi::expressao()` (RN-05/I10) já existe e é testada | Antecipação aprovada pelo usuário na F1 |
 | 2026-12-13 | **Por item** (ADR 12): consultas por item (`ResumoPorItemMes`, `EvolucaoItem`), valor inteiro (sem rateio), trigger só em `lancamentos`, snapshot com item. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

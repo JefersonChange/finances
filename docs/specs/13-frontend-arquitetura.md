@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F0 (projeto criado, login), F2 (camadas, componentes base, telas de cadastro), F7 (tabela 8.3 completa) |
 | Depende de | Spec 01 |
 | ADRs relacionados | ADR 8 (SPA + Sanctum), ADR 10 (componentes base próprios) |
@@ -112,3 +112,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F2: componentes base (RN-11) com testes, utils de dinheiro/percentual sem float + regra de lint (RN-09), `aplicarErros422` (RN-07), toasts para 403/5xx/rede (RN-06), `schemas:exportar` + teste de espelho (RN-08), composables, diretivas, KeepAlive, ErrorBoundary; ADR 10. Pasta de componentes de negócio por assunto (`components/lancamentos/`) em vez de `components/domain/` | Fim da F2 |
 | 2026-12-13 | `pdfjs-dist` retirado do RN-01: o visualizador da revisão desenha as imagens das páginas geradas pelo backend (ADR 4) | F3 |
 | 2026-12-13 | Exemplos e tabela 8.3 sem `RateioEditor` nem funcionário (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

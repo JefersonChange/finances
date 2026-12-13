@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F0 (base); cada fase acrescenta o que precisa |
 | Depende de | Spec 00 |
 | ADRs relacionados | ADR 2 (modelo em CPU), ADR 8 |
@@ -84,3 +84,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F1: `invariantes:verificar` implementado (I1, I3, I4, I5; I6 e I7 listadas para F3/F5) e ligado ao `make check` e ao CI; `brick/money` e `spatie/laravel-activitylog` instalados; RN-10 com teste que lê os tokens do PHP (o `arch()` do Pest não enxerga tipos) | Implementação da F1 |
 | 2026-12-13 | Q12.4: sem `laravel/passport` na v1; porta da API publicada só em 127.0.0.1 a partir da F6 (Spec 12 RN-03a) | Resposta do usuário |
 | 2026-12-13 | Exemplo do `invariantes:verificar` sem rateio (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

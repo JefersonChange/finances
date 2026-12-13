@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F0 (login), F1 (Policies e auditoria) |
 | Depende de | Spec 00 |
 | ADRs relacionados | ADR 8 (SPA com Sanctum cookie) |
@@ -118,3 +118,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F1: Policies (matriz inteira testada por dataset), API de usuários (último admin 409, desativar → 401, redefinir senha) e auditoria (tabela `auditoria`, eventos `recurso.acao`, chaves sensíveis removidas, sem edição/exclusão). `/me` mantém `{id, name, email, papel}`; a lista de usuários usa `UsuarioAdminResource` (com `ativo`). PiiMasker em texto livre (RN-11) e telas ficam para F6/F2 | Implementação da F1 |
 | 2026-12-13 | Token MCP: sai da matriz como permissão de papel; passa a ser configurado no `.env` (Spec 12, Q12.4) | Resposta do usuário |
 | 2026-12-13 | Matriz: funcionários → itens; linha de CPF removida; auditoria sem recorrência (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

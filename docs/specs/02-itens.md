@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | FI (substitui Funcionários, implementada em F1/F2) |
 | Depende de | Spec 01 |
 | ADRs relacionados | [ADR 12](../adr/0012-controle-financeiro-por-item.md) |
@@ -127,3 +127,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F1: API de funcionários com testes | Implementação da F1 |
 | 2026-12-13 | F2: telas de funcionários. Status → Implementada | Fim da F2 |
 | 2026-12-13 | **Funcionários → Itens** (ADR 12): controle financeiro genérico para pessoa física ou jurídica; sem CPF, cargo nem datas; nome único normalizado; plano de saída das tabelas antigas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

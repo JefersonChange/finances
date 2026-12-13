@@ -2,7 +2,7 @@
 
 Sistema de **controle financeiro por item**, para **pessoa física** ou **pessoa jurídica**. A pessoa cadastra o que quer controlar (um cartão de crédito, um curso de inglês, um carro, um contrato) e responde **quanto cada item custa e quanto traz de retorno**. Em cada item ela cadastra o lançamento (escolhe se é gasto ou retorno), anexa comprovantes (NF-e, cupom, PDF, foto), confere a extração fiscal e aprova o lançamento. Relatórios mensais de ROI. Um modelo de IA externo pode fazer perguntas pelo **MCP**, mas os números sempre vêm do banco (SQL). O modelo **não** classifica tipo de lançamento ([ADR 11](docs/adr/0011-documento-anexo-do-lancamento.md)).
 
-> **Mudança de escopo (2026-12-13):** até a F5 o sistema era "investimento e retorno por **funcionário**", com rateio. A documentação já descreve o produto por item ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)); o código ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). As specs afetadas estão `Em revisão`.
+> **Mudança de escopo (2026-12-13):** até a F5 o sistema era "investimento e retorno por **funcionário**", com rateio. A documentação já descreve o produto por item ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)); o código ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). As specs afetadas já estão aprovadas.
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 

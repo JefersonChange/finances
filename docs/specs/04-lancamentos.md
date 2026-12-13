@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F1 (API), F2 (telas); FI (item no lugar do rateio) |
 | Depende de | Spec 01, 02, 03 |
 | ADRs relacionados | ADR 1 (proposta vs. fato), ADR 7 (fechamento e ajustes), ADR 11 (documento anexo), [ADR 12](../adr/0012-controle-financeiro-por-item.md) (item) |
@@ -158,3 +158,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | RN-01/02/18: anexo no lançamento; sem `origem = DOCUMENTO`; tipo só no cadastro (ADR 11) | Pedido do usuário |
 | 2026-12-13 | RN-19: competência sugerida com a data de hoje (antes: dia 1 do mês); emissão do comprovante substitui; pagamento vazio | Pedido do usuário |
 | 2026-12-13 | **Rateio → item** (ADR 12): `item_id` obrigatório (I3 redefinida), I4 retirada, RN-09 a RN-11 removidas, rotas `/itens/:id/custos\|retornos`, sem `RateioEditor`. Arquivo renomeado de `04-lancamentos-e-rateio.md`. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

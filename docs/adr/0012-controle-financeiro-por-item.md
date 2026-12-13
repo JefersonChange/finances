@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto (aguarda aprovação das specs em revisão) |
+| Status | Aceito (specs aprovadas em 2026-12-13) |
 | Data | 2026-12-13 |
 | Specs | 00, 01, 02, 04, 10, 11, 12, 13, 14 |
 

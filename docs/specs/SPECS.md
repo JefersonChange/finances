@@ -11,21 +11,21 @@
 
 | # | Spec | Status | Fase | Depende de |
 |---|---|---|---|---|
-| 00 | [Visão geral](00-visao-geral.md) | Em revisão | F0 | — |
-| 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Em revisão | F0, F1 | 00 |
-| 02 | [Itens](02-itens.md) (antes: Funcionários) | Em revisão | FI | 01 |
+| 00 | [Visão geral](00-visao-geral.md) | Aprovada | F0 | — |
+| 01 | [Autenticação, papéis e auditoria](01-autenticacao-e-papeis.md) | Aprovada | F0, F1 | 00 |
+| 02 | [Itens](02-itens.md) (antes: Funcionários) | Aprovada | FI | 01 |
 | 03 | [Tipos de lançamento](03-tipos-de-lancamento.md) | Implementada | F1, F2 | 01 |
-| 04 | [Lançamentos](04-lancamentos.md) (antes: e rateio) | Em revisão | F1, F2, FI | 01, 02, 03 |
+| 04 | [Lançamentos](04-lancamentos.md) (antes: e rateio) | Aprovada | F1, F2, FI | 01, 02, 03 |
 | 05 | [Documentos: upload, normalização e estados](05-documentos-upload-e-normalizacao.md) | Implementada | F3 | 01, 04 |
 | 06 | [Extração determinística](06-extracao-deterministica.md) | Implementada | F3 | 05 |
 | 07 | [Extração com modelo local](07-extracao-modelo-local.md) | Implementada | F4 | 05, 06 |
 | 08 | [Revisão lado a lado](08-revisao-lado-a-lado.md) | Implementada | F3 | 04, 05, 06 |
 | 09 | [Recorrências](09-recorrencias.md) | Removida | — | — |
-| 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Em revisão | F5, FI | 02, 03, 04 |
-| 11 | [Privacidade: masker](11-privacidade-masker.md) | Em revisão | F6 | 06 |
-| 12 | [Servidor MCP](12-servidor-mcp.md) | Em revisão | F6 | 01, 02, 03, 04, 10, 11 |
-| 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Em revisão | F0, F2, F7 | 01 |
-| 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Em revisão | F0 | 00 |
+| 10 | [Relatórios e fechamento](10-relatorios-e-fechamento.md) | Aprovada | F5, FI | 02, 03, 04 |
+| 11 | [Privacidade: masker](11-privacidade-masker.md) | Aprovada | F6 | 06 |
+| 12 | [Servidor MCP](12-servidor-mcp.md) | Aprovada | F6 | 01, 02, 03, 04, 10, 11 |
+| 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
+| 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
 | 15 | [Preparação para o RAG](15-preparacao-rag.md) | Aprovada | F7 | 04, 05, 10, 12, 14 |
 
 ## Fases e specs (PROMPT.md, seção 14)
@@ -78,7 +78,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 
 ## Perguntas em aberto
 
-Nenhuma. **Aguardando aprovação:** as specs 00, 01, 02, 04, 10, 11, 12, 13 e 14 estão `Em revisão` pela mudança 10.
+Nenhuma.
 
 ## Decisões tomadas (resumo)
 
@@ -122,6 +122,7 @@ Nenhuma. **Aguardando aprovação:** as specs 00, 01, 02, 04, 10, 11, 12, 13 e 1
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-13 | Specs da mudança 10 → Aprovada; fase FI liberada | Aprovação explícita do usuário |
 | 2026-12-13 | Mudança 10 / ADR 12: controle financeiro por item (PF ou PJ); fase FI; specs 00, 01, 02, 04, 10–14 → Em revisão; specs 02 e 04 renomeadas | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Gastos e retornos por funcionário; dropdown de tipo separado por direção | Pedido do usuário |
 | 2026-12-13 | ADR 11: comprovante primeiro; extração preenche o formulário; `lancamento_id` null até o save | Pedido do usuário |

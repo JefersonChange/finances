@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F6 (masker completo); F1 já usa a interface nos logs com implementação básica |
 | Depende de | Spec 06 (`ValidacoesFiscais`) |
 | ADRs relacionados | ADR 3 (masker em PHP em vez do Presidio) |
@@ -68,3 +68,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Q11.1 decidida; Q11.2: pseudônimos no MCP, RN-07 reescrita | Respostas do usuário |
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | RN-07 e Q11.2 revistas: sem funcionários, sem pseudônimos (ADR 12). O masker continua igual: CPF/CNPJ aparecem em comprovantes e textos livres | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Em revisão |
+| Status | Aprovada |
 | Fase | F0 |
 | Depende de | nenhuma |
 | ADRs relacionados | ADR 1, ADR 5, ADR 8, ADR 11, ADR 12 |
@@ -109,3 +109,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | F0: repositório, README, glossário e ADRs 1, 5 e 8 criados | Implementação da F0 |
 | 2026-12-13 | RN-03 a RN-05: comprovante primeiro; extração preenche o formulário; tipo só o humano (ADR 11) | Pedido do usuário |
 | 2026-12-13 | **Controle financeiro por item** (ADR 12): funcionários → itens, PF ou PJ; RN-06; I3 redefinida, I4 retirada; diagrama sem rateio e sem recorrência. Status → Em revisão | Pedido do usuário (mudança de escopo) |
+| 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
