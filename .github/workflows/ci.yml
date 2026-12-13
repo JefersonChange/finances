@@ -2,7 +2,7 @@
 # POR QUE EXISTE: [Spec 14 RN-09] todo push e PR roda lint, análise estática e testes.
 #   Se algo quebrar, o PR mostra em vermelho antes do merge.
 # JOBS:
-#   - backend:  Pint, Larastan, Pest (Postgres e Redis de verdade como "services").
+#   - backend:  Pint, Larastan, Pest e invariantes:verificar (Postgres e Redis de verdade como "services").
 #   - frontend: ESLint/Oxlint, vue-tsc, Vitest.
 #   - e2e:      sobe o docker-compose e roda o Playwright (em PR para main e manualmente).
 # VEJA TAMBÉM: Makefile (os mesmos comandos rodam localmente com `make check` e `make e2e`).
@@ -67,7 +67,16 @@ jobs:
         run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - name: Pest (testes)
         run: php artisan test
-      # A partir da F1: - run: php artisan invariantes:verificar
+      # [Spec 14 RN-08] Banco recriado do zero com o seed de desenvolvimento, e as invariantes
+      # conferidas nele. APP_ENV=local porque o seeder só roda em local/testing.
+      - name: Invariantes (invariantes:verificar)
+        env:
+          APP_ENV: local
+          DB_DATABASE: finances_testing
+          CPF_HASH_KEY: chave-ficticia-somente-para-o-ci-00000000000000000
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan invariantes:verificar
 
   frontend:
     runs-on: ubuntu-latest
@@ -101,6 +110,8 @@ jobs:
           cp .env.example .env
           sed -i "s/^UID=.*/UID=$(id -u)/; s/^GID=.*/GID=$(id -g)/" .env
           cp backend/.env.example backend/.env
+          # O seed cria funcionários, e o hash do CPF exige uma chave (Spec 02 RN-03).
+          sed -i "s/^CPF_HASH_KEY=.*/CPF_HASH_KEY=$(openssl rand -hex 32)/" backend/.env
       - run: docker compose build backend
       - run: docker compose run --rm --no-deps backend composer install --no-interaction --no-progress
       - run: docker compose run --rm --no-deps backend php artisan key:generate --force

@@ -11,7 +11,7 @@ PHP_RUN := $(COMPOSE) run --rm --no-deps backend
 NODE_RUN := $(COMPOSE) run --rm --no-deps frontend
 
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check e2e shell modelo
+.PHONY: ajuda setup up down logs migrate seed test test-backend test-frontend lint check invariantes e2e shell modelo
 
 ajuda: ## Lista os alvos disponíveis
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-15s %s\n", $$1, $$2}'
@@ -73,8 +73,10 @@ lint: ## Pint + PHPStan + ESLint + vue-tsc
 	$(NODE_RUN) npm run lint
 	$(NODE_RUN) npx vue-tsc --build
 
-check: lint test ## Checagem completa exigida antes de dizer "terminei" (CLAUDE.md)
-	@echo "invariantes:verificar: comando criado na F1 (ainda não existe na F0)."
+check: lint test invariantes ## Checagem completa exigida antes de dizer "terminei" (CLAUDE.md)
+
+invariantes: ## Confere as invariantes no banco de desenvolvimento (Spec 14 RN-08)
+	$(ARTISAN) invariantes:verificar
 
 e2e: ## Testes ponta a ponta (Playwright em container; precisa do `make up` + `make seed`)
 	$(COMPOSE) run --rm e2e
