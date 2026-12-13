@@ -1,0 +1,17 @@
+# O QUE É: configuração do Larastan (PHPStan com regras que entendem o Laravel).
+# POR QUE "max": Spec 14 RN-06 pede o nível mais alto sem `ignoreErrors` genérico.
+#   Se algum dia for preciso ignorar um erro, ele entra aqui com um comentário explicando o porquê.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - app
+        - bootstrap/app.php
+        - config
+        - database
+        - routes
+    # [Decisão] tests/ fica fora: o Pest liga `$this` às closures dos testes em tempo de execução,
+    # e o PHPStan não consegue ver isso (todo `$this->...` vira "mixed"). Os testes já são
+    # verificados ao rodar; analisar o código de produção no nível máximo é o que importa aqui.

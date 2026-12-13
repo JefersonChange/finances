@@ -1,0 +1,124 @@
+# O QUE É: todos os serviços do ambiente local, sobem com `make up` (ou `make setup` na primeira vez).
+# POR QUE EXISTE: o sistema precisa de Postgres, Redis, Ollama, API, workers, agendador e Vite.
+#   Com containers, "funciona na minha máquina" vira "funciona em qualquer máquina com Docker" (Spec 14).
+# QUEM USA: Makefile, README e você no dia a dia.
+# CONCEITOS: `depends_on` + `healthcheck` = um serviço só sobe quando o outro está pronto de verdade.
+# VEJA TAMBÉM: docs/specs/14-infraestrutura-e-qualidade.md, .env.example (variáveis deste arquivo).
+
+name: finances
+
+# Bloco reutilizado pelos três serviços PHP (API, Horizon e agendador usam a mesma imagem).
+x-backend: &backend
+  build:
+    context: docker/backend
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: finances-backend:dev
+  volumes:
+    - ./backend:/var/www/backend
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  # Banco. A imagem do pgvector deixa a extensão `vector` DISPONÍVEL sem usá-la (Spec 15 RN-01).
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg19
+    environment:
+      POSTGRES_DB: finances
+      POSTGRES_USER: finances
+      POSTGRES_PASSWORD: finances
+      TZ: America/Sao_Paulo
+    volumes:
+      # Postgres 18+ guarda os dados em uma subpasta por versão dentro de /var/lib/postgresql.
+      - postgres-data:/var/lib/postgresql
+      # Cria o banco `finances_testing` usado pelos testes (só roda quando o volume está vazio).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finances -d finances"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Fila, cache e sessões.
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Modelo de IA local, só CPU (ADR 2). Os limites evitam que o modelo trave a máquina (Spec 07, Q07.4).
+  ollama:
+    image: ollama/ollama:0.40.22
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      # Porta no seu computador só para depuração; o backend usa a rede interna (http://ollama:11434).
+      # Padrão 11435 para não brigar com outro Ollama já instalado na máquina (que costuma usar 11434).
+      - "${OLLAMA_PORT:-11435}:11434"
+    cpus: ${OLLAMA_CPUS:-8}
+    mem_limit: ${OLLAMA_MEM_LIMIT:-6g}
+
+  # API Laravel. Em dev usamos o servidor embutido (`artisan serve`): simples e suficiente para 1 pessoa.
+  backend:
+    <<: *backend
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
+  # Workers da fila. O Horizon cria um supervisor por fila; a fila `extracao` tem 1 processo (config/horizon.php).
+  horizon:
+    <<: *backend
+    command: php artisan horizon
+
+  # Agendador: roda `schedule:work`, que dispara os comandos agendados (ex.: recorrencias:gerar, F5).
+  scheduler:
+    <<: *backend
+    command: php artisan schedule:work
+
+  # SPA Vue (Vite dev server). O Vite repassa /api e /sanctum para o serviço `backend` (proxy).
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      VITE_API_PROXY: http://backend:8000
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - backend
+
+  # Testes E2E (Playwright) com o navegador da imagem oficial: não exige instalar bibliotecas
+  # do Chromium na sua máquina. Só sobe com `make e2e` (perfil "e2e").
+  # A versão da imagem PRECISA ser a mesma do @playwright/test em frontend/package.json.
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    profiles: ["e2e"]
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    command: npx playwright test
+    environment:
+      HOME: /tmp
+      # O Playwright sobe um Vite próprio dentro deste container, que repassa /api para o backend.
+      VITE_API_PROXY: http://backend:8000
+      CI: ${CI:-}
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - backend
+
+volumes:
+  postgres-data:
+  ollama-models:
