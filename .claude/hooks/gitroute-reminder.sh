@@ -1,0 +1,2 @@
+#!/bin/bash
+echo '{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "Se este pedido for mudar arquivos do repositório ou registrar um bug, ideia ou tarefa, use a skill gitroute antes de começar e abra a resposta com o bloco 🧭 Rota:. Se for só uma pergunta, ignore este lembrete."}}'
