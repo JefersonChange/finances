@@ -45,11 +45,7 @@ final class NormalizarArquivoDocumento
         }
 
         try {
-            $paginas = match ($documento->formato) {
-                FormatoDocumento::Imagem => $this->normalizarImagem($documento),
-                FormatoDocumento::Pdf => $this->normalizarPdf($documento),
-                FormatoDocumento::NfeXml => 0,
-            };
+            $paginas = $this->gerarPaginas($documento);
         } catch (ErroExtracao $e) {
             $this->maquina->peloSistema($documento, StatusDocumento::Falha, [
                 'erro' => ['codigo' => $e->codigo, 'mensagem' => $e->getMessage()],
@@ -67,6 +63,22 @@ final class NormalizarArquivoDocumento
 
         $this->maquina->peloSistema($documento, StatusDocumento::Extraindo, ['paginas' => $paginas ?: null]);
         ExtrairDocumento::dispatch($documento->id);
+    }
+
+    /**
+     * Gera as imagens das páginas sem mexer no status (também usado pelo extracao:benchmark).
+     *
+     * @return int quantidade de páginas geradas (0 para XML)
+     *
+     * @throws ErroExtracao
+     */
+    public function gerarPaginas(Documento $documento): int
+    {
+        return match ($documento->formato) {
+            FormatoDocumento::Imagem => $this->normalizarImagem($documento),
+            FormatoDocumento::Pdf => $this->normalizarPdf($documento),
+            FormatoDocumento::NfeXml => 0,
+        };
     }
 
     private function normalizarImagem(Documento $documento): int
