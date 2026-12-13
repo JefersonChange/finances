@@ -2,7 +2,7 @@
  * O QUE É: filtros de uma lista sincronizados com a query string da URL.
  * POR QUE EXISTE: [Spec 02/04 seção 8] filtros na URL permitem recarregar a página, voltar com o
  *   botão do navegador e mandar o link filtrado para outra pessoa, sem perder nada.
- * QUEM USA: FuncionariosView, LancamentosView.
+ * QUEM USA: ItensView, ItemLancamentosView, DocumentosFilaView, RelatoriosView.
  * CONCEITOS:
  *   - [Vue] reactive: objeto reativo com todos os filtros; `filtros.nome = 'Ana'` já atualiza a tela.
  *   - [Vue] watch (deep): quando qualquer filtro muda, grava na URL e chama `aoMudar` (recarregar).

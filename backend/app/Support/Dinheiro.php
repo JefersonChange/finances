@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * CONCEITOS:
  *   - Brick\Money: guarda o valor como número decimal exato + moeda (BRL).
  *   - No JSON, dinheiro é STRING ("123.45"), nunca número: um parser JSON pode virar float.
- * VEJA TAMBÉM: app/Casts/DinheiroCast.php, docs/specs/04-lancamentos-e-rateio.md (RN-12).
+ * VEJA TAMBÉM: app/Casts/DinheiroCast.php, docs/specs/04-lancamentos.md (RN-12).
  */
 final class Dinheiro
 {

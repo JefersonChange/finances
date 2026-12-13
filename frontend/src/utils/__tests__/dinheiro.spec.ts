@@ -1,13 +1,11 @@
 /**
- * PROVA: [Invariante I5] [Spec 13 RN-09] conversões de dinheiro são exatas (sem float) e a prévia
- *   do rateio segue a mesma regra da view partes_rateio (Spec 04 RN-11).
+ * PROVA: [Invariante I5] [Spec 13 RN-09] conversões de dinheiro são exatas (sem float).
  */
 import { describe, expect, it } from 'vitest'
 import {
   centavos,
   centavosParaDecimal,
   decimalParaCentavos,
-  dividirPorPercentual,
   textoBrParaCentavos,
 } from '../dinheiro'
 
@@ -40,23 +38,5 @@ describe('utils/dinheiro', () => {
     expect(() => decimalParaCentavos('1,50')).toThrow(RangeError)
     expect(() => decimalParaCentavos('1.234')).toThrow(RangeError)
     expect(() => centavos(1.5)).toThrow(RangeError)
-  })
-
-  it('RN-11: R$ 10,00 em 33,34/33,33/33,33 dá 3,34 + 3,33 + 3,33', () => {
-    const partes = dividirPorPercentual(centavos(1000), [
-      { chave: 1, centesimos: 3334 },
-      { chave: 2, centesimos: 3333 },
-      { chave: 3, centesimos: 3333 },
-    ])
-    expect([...partes.values()]).toEqual([334, 333, 333])
-  })
-
-  it('RN-11: R$ 0,05 em 50/50 dá 0,02 + 0,03 (igual à view do banco)', () => {
-    const partes = dividirPorPercentual(centavos(5), [
-      { chave: 1, centesimos: 5000 },
-      { chave: 2, centesimos: 5000 },
-    ])
-    expect(partes.get(1)).toBe(2)
-    expect(partes.get(2)).toBe(3)
   })
 })

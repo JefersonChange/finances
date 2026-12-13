@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * O QUE É: cast do Eloquent que transforma a coluna NUMERIC(14,2) em Brick\Money\Money e volta.
  * POR QUE EXISTE: [Invariante I5] o PDO do Postgres entrega NUMERIC como string ("123.45"), e
  *   este cast leva essa string direto para Money, sem passar por float em nenhum momento.
- * QUEM USA: Lancamento::$valor, ParteRateio::$valor_parte.
+ * QUEM USA: Lancamento::$valor.
  * CONCEITOS:
  *   - [Laravel] Custom cast: `get()` roda ao LER o atributo, `set()` ao GRAVAR.
  * VEJA TAMBÉM: app/Support/Dinheiro.php.

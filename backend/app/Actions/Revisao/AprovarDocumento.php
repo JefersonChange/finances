@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * QUEM USA: RevisaoDocumentoController::aprovar.
  * CONCEITOS:
  *   - `extracao.final` guarda extraído vs. conferido: taxa de correção humana (RN-14).
- *   - Tipo e rateio ficam no lançamento dono; esta Action não os toca.
+ *   - Tipo e item ficam no lançamento dono; esta Action não os toca.
  */
 final class AprovarDocumento
 {

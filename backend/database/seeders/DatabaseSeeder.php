@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Actions\Funcionarios\CriarFuncionario;
+use App\Actions\Itens\CriarItem;
 use App\Actions\Lancamentos\CriarRascunhoLancamento;
 use App\Actions\TiposLancamento\CriarTipoLancamento;
 use App\Actions\Usuarios\CriarUsuario;
-use App\Data\DadosFuncionario;
+use App\Data\DadosItem;
 use App\Data\DadosLancamento;
 use App\Data\DadosTipoLancamento;
-use App\Data\LinhaRateio;
 use App\Enums\DirecaoLancamento;
 use App\Enums\OrigemLancamento;
 use App\Enums\PapelUsuario;
+use App\Models\Item;
 use App\Models\TipoLancamento;
 use App\Models\User;
-use App\Support\Cpf;
 use App\Support\Dinheiro;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -42,7 +41,7 @@ final class DatabaseSeeder extends Seeder
     public function run(
         CriarUsuario $criarUsuario,
         CriarTipoLancamento $criarTipo,
-        CriarFuncionario $criarFuncionario,
+        CriarItem $criarItem,
         CriarRascunhoLancamento $criarRascunho,
     ): void {
         if (! app()->environment(['local', 'testing'])) {
@@ -80,54 +79,47 @@ final class DatabaseSeeder extends Seeder
         /** @var array<string, TipoLancamento> $tipos */
         $tipos = [];
         foreach ([
-            ['Salário', DirecaoLancamento::Custo, 'Salário bruto mensal'],
-            ['Curso e treinamento', DirecaoLancamento::Custo, null],
-            ['Equipamento', DirecaoLancamento::Custo, null],
-            ['Vendas', DirecaoLancamento::Retorno, 'Receita de vendas atribuída ao funcionário'],
-            ['Contrato fechado', DirecaoLancamento::Retorno, null],
+            ['Anuidade', DirecaoLancamento::Custo, 'Taxa anual de cartão ou serviço'],
+            ['Mensalidade', DirecaoLancamento::Custo, null],
+            ['Manutenção', DirecaoLancamento::Custo, null],
+            ['Cashback', DirecaoLancamento::Retorno, 'Dinheiro devolvido pelo cartão'],
+            ['Reembolso', DirecaoLancamento::Retorno, null],
+            ['Aluguel recebido', DirecaoLancamento::Retorno, null],
         ] as [$nome, $direcao, $descricao]) {
             $tipos[$nome] = $criarTipo->executar(new DadosTipoLancamento($nome, $direcao, $descricao, true), $admin);
         }
 
-        $funcionarios = [];
+        // [ADR 12] Itens de exemplo de pessoa física e de empresa. Nomes de COISAS, nunca de pessoas.
+        /** @var array<string, Item> $itens */
+        $itens = [];
         foreach ([
-            ['Ana Exemplo', 'Vendedora', 'Comercial'],
-            ['Bruno Exemplo', 'Vendedor', 'Comercial'],
-            ['Carla Exemplo', 'Analista', 'Operações'],
-            ['Diego Exemplo', 'Desenvolvedor', 'Operações'],
-        ] as [$nome, $cargo, $centro]) {
-            $funcionarios[] = $criarFuncionario->executar(new DadosFuncionario(
-                nome: $nome,
-                cpf: Cpf::gerarFicticio(),
-                cargo: $cargo,
-                centroCusto: $centro,
-                admitidoEm: CarbonImmutable::parse('2024-02-01'),
-                desligadoEm: null,
-                ativo: true,
-            ), $admin);
+            ['Cartão de crédito', 'Cartão principal da casa'],
+            ['Curso de inglês', 'Escola de idiomas, plano anual'],
+            ['Carro', null],
+            ['Apartamento alugado', 'Imóvel alugado para terceiros'],
+        ] as [$nome, $descricao]) {
+            $itens[$nome] = $criarItem->executar(new DadosItem($nome, $descricao, true), $admin);
         }
 
-        [$ana, $bruno, $carla] = $funcionarios;
         $mes = CarbonImmutable::now()->startOfMonth();
 
         foreach ([
-            [$tipos['Salário'], 'Salário', '3500.00', [[$ana, '100.00']]],
-            [$tipos['Salário'], 'Salário', '3500.00', [[$bruno, '100.00']]],
-            [$tipos['Curso e treinamento'], 'Curso de negociação', '1200.00', [[$ana, '50.00'], [$bruno, '50.00']]],
-            [$tipos['Vendas'], 'Vendas do mês', '18000.00', [[$ana, '60.00'], [$bruno, '40.00']]],
-            [$tipos['Equipamento'], 'Notebook', '4800.00', [[$carla, '100.00']]],
-            // Sem rateio de propósito: mostra que rascunho pode ficar incompleto (Spec 04 RN-10).
-            [$tipos['Contrato fechado'], 'Contrato a confirmar', '7500.00', []],
-        ] as [$tipo, $descricao, $valor, $rateio]) {
+            [$itens['Cartão de crédito'], $tipos['Anuidade'], 'Anuidade do cartão', '480.00'],
+            [$itens['Cartão de crédito'], $tipos['Cashback'], 'Cashback da fatura', '35.90'],
+            [$itens['Curso de inglês'], $tipos['Mensalidade'], 'Mensalidade do curso', '450.00'],
+            [$itens['Curso de inglês'], $tipos['Reembolso'], 'Reembolso da empresa (50%)', '225.00'],
+            [$itens['Carro'], $tipos['Manutenção'], 'Revisão dos 30 mil km', '1200.00'],
+            [$itens['Apartamento alugado'], $tipos['Aluguel recebido'], 'Aluguel do mês', '2300.00'],
+        ] as [$item, $tipo, $descricao, $valor]) {
             $criarRascunho->executar(new DadosLancamento(
+                itemId: $item->id,
                 tipoId: $tipo->id,
                 descricao: $descricao,
                 valor: Dinheiro::de($valor),
                 dataCompetencia: $mes,
-                rateios: array_map(fn (array $l): LinhaRateio => new LinhaRateio($l[0]->id, $l[1]), $rateio),
             ), OrigemLancamento::Form, $admin);
         }
 
-        $this->command?->info('Tipos, funcionários e lançamentos (todos RASCUNHO) fictícios criados.');
+        $this->command?->info('Tipos, itens e lançamentos (todos RASCUNHO) fictícios criados.');
     }
 }

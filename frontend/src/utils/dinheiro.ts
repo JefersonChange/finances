@@ -4,7 +4,7 @@
  * POR QUE EXISTE: [Invariante I5] [Spec 13 RN-09] dinheiro nunca é `float`. 0,1 + 0,2 em float dá
  *   0,30000000000000004; em centavos inteiros dá exatamente 30. Toda conversão fica AQUI, feita
  *   só com texto e inteiros (sem parseFloat nem toFixed, proibidos pelo lint neste arquivo).
- * QUEM USA: MoneyInput, RateioEditor, formatar.ts, schemas Zod.
+ * QUEM USA: MoneyInput, formatar.ts, schemas Zod.
  * CONCEITOS:
  *   - Tipo de marca (branded type): `Centavos` é um number "carimbado"; o TypeScript não deixa
  *     passar um number qualquer onde se espera Centavos sem passar por uma função daqui.
@@ -64,41 +64,4 @@ export function textoBrParaCentavos(texto: string): Centavos | null {
   const [inteiros = '0', fracao] = limpo.replace(/\./g, '').split(',')
   const decimal = fracao === undefined ? inteiros : `${inteiros}.${fracao}`
   return REGEX_DECIMAL_COM_SINAL.test(decimal) ? decimalParaCentavos(decimal) : null
-}
-
-/**
- * Divide `total` em partes por percentual, com a MESMA regra do banco (view partes_rateio,
- * Spec 04 RN-11): cada parte é arredondada a centavos (meio centavo arredonda para longe do zero,
- * como o round() do Postgres) e a sobra vai para a maior parte (empate: menor chave).
- * Usado só para MOSTRAR a prévia; o valor oficial vem da API.
- * `centesimos`: percentual em centésimos de ponto (33.33% = 3333).
- */
-export function dividirPorPercentual(
-  total: Centavos,
-  linhas: ReadonlyArray<{ chave: number; centesimos: number }>,
-): Map<number, Centavos> {
-  const resultado = new Map<number, Centavos>()
-  let distribuido = 0
-  for (const linha of linhas) {
-    resultado.set(linha.chave, arredondarParte(total, linha.centesimos))
-    distribuido += resultado.get(linha.chave) ?? 0
-  }
-  const maior = [...linhas].sort((a, b) => b.centesimos - a.centesimos || a.chave - b.chave)[0]
-  if (maior) {
-    const atual = resultado.get(maior.chave) ?? centavos(0)
-    resultado.set(maior.chave, centavos(atual + (total - distribuido)))
-  }
-  return resultado
-}
-
-/**
- * total × centésimos ÷ 10000, arredondado. BigInt porque total × centésimos pode passar do maior
- * inteiro exato do JavaScript (2^53) com valores grandes; com BigInt a conta é sempre exata.
- */
-function arredondarParte(total: Centavos, centesimos: number): Centavos {
-  const produto = BigInt(total) * BigInt(centesimos)
-  const negativo = produto < 0n
-  const absoluto = negativo ? -produto : produto
-  const arredondado = (absoluto + 5000n) / 10000n
-  return centavos(Number(negativo ? -arredondado : arredondado))
 }

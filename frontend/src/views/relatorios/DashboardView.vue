@@ -1,6 +1,6 @@
 <!--
   O QUE É: Dashboard (página inicial): os 4 cards do mês, pendências, taxa de correção humana,
-    ranking de ROI (top 10) e a evolução de um funcionário.
+    ranking de ROI (top 10) e a evolução de um item.
   POR QUE EXISTE: [Spec 10 RN-11, seção 8] a primeira coisa que alguém vê ao entrar: "como está o
     mês e o que está esperando por mim".
   QUEM USA: rota "/" (nome `inicio`).
@@ -46,14 +46,14 @@ watch(
   { immediate: true },
 )
 
-const funcionarioEvolucao = ref<number | null>(null)
+const itemEvolucao = ref<number | null>(null)
 watch(dados, (d) => {
-  if (funcionarioEvolucao.value === null && d?.ranking[0])
-    funcionarioEvolucao.value = d.ranking[0].funcionario_id
+  if (itemEvolucao.value === null && d?.ranking[0])
+    itemEvolucao.value = d.ranking[0].item_id
 })
 const nomeEvolucao = computed(
   () =>
-    dados.value?.ranking.find((r) => r.funcionario_id === funcionarioEvolucao.value)?.funcionario,
+    dados.value?.ranking.find((r) => r.item_id === itemEvolucao.value)?.item,
 )
 
 const tom = (decimal: string) => {
@@ -63,7 +63,7 @@ const tom = (decimal: string) => {
 
 const colunasRanking: ColunaTabela<LinhaRanking>[] = [
   { chave: 'posicao', titulo: '#' },
-  { chave: 'funcionario', titulo: 'Funcionário' },
+  { chave: 'item', titulo: 'Item' },
   {
     chave: 'saldo',
     titulo: 'Saldo',
@@ -141,7 +141,7 @@ const taxaGeral = computed(() => {
       >
         <template #rodape>
           <RouterLink
-            :to="{ name: 'funcionarios' }"
+            :to="{ name: 'itens' }"
             class="mt-2 inline-block text-sm text-blue-700 underline"
             >Ver rascunhos</RouterLink
           >
@@ -165,26 +165,26 @@ const taxaGeral = computed(() => {
         </h2>
         <BaseDataTable
           :colunas="colunasRanking"
-          :chave-linha="(l) => l.funcionario_id"
+          :chave-linha="(l) => l.item_id"
           :linhas="dados?.ranking ?? []"
           legenda="Ranking de ROI do mês"
           :carregando="carregando && !dados"
           mensagem-vazio="Nenhum lançamento aprovado no período."
         >
-          <template #cell-funcionario="{ linha }">
+          <template #cell-item="{ linha }">
             <button
               type="button"
               class="text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
-              :aria-pressed="funcionarioEvolucao === linha.funcionario_id"
-              @click="funcionarioEvolucao = linha.funcionario_id"
+              :aria-pressed="itemEvolucao === linha.item_id"
+              @click="itemEvolucao = linha.item_id"
             >
-              {{ linha.funcionario }}
+              {{ linha.item }}
             </button>
           </template>
         </BaseDataTable>
       </section>
       <PainelEvolucao
-        :funcionario-id="funcionarioEvolucao"
+        :item-id="itemEvolucao"
         :de="somarMeses(mes, -11)"
         :ate="mes"
         :titulo="nomeEvolucao ? `Evolução de ${nomeEvolucao} (12 meses)` : 'Evolução (12 meses)'"

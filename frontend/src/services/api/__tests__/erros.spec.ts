@@ -13,7 +13,7 @@ import {
 describe('caminhoLaravelParaVeeValidate', () => {
   it.each([
     ['email', 'email'],
-    ['rateios.0.percentual', 'rateios[0].percentual'],
+    ['itens.0.valor_total', 'itens[0].valor_total'],
     ['itens.12', 'itens[12]'],
     ['a.b', 'a.b'],
   ])('converte %s em %s', (entrada, saida) => {
@@ -27,13 +27,13 @@ describe('extrairErros422', () => {
       message: 'dados inválidos',
       errors: {
         email: ['E-mail ou senha incorretos.', 'outra'],
-        'rateios.1.percentual': ['Soma ≠ 100'],
+        'itens.1.valor_total': ['Valor inválido.'],
       },
     })
 
     expect(extrairErros422(erro)).toEqual({
       email: 'E-mail ou senha incorretos.',
-      'rateios[1].percentual': 'Soma ≠ 100',
+      'itens[1].valor_total': 'Valor inválido.',
     })
   })
 
@@ -55,10 +55,10 @@ describe('aplicarErros422 (Spec 13 RN-07)', () => {
     const recebidos: Record<string, string>[] = []
     const ok = aplicarErros422(
       (e) => recebidos.push(e),
-      erroHttp(422, { errors: { 'rateios.1.percentual': ['Inválido.'] } }),
+      erroHttp(422, { errors: { 'itens.1.valor_total': ['Inválido.'] } }),
     )
     expect(ok).toBe(true)
-    expect(recebidos[0]).toEqual({ 'rateios[1].percentual': 'Inválido.' })
+    expect(recebidos[0]).toEqual({ 'itens[1].valor_total': 'Inválido.' })
     expect(aplicarErros422(() => undefined, erroHttp(500, {}))).toBe(false)
   })
 })

@@ -41,18 +41,18 @@ const itensMenu: ItemMenu[] = [
   { rotulo: 'Dashboard', destino: { name: 'inicio' } },
   { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
-  { rotulo: 'Funcionários', destino: { name: 'funcionarios' } },
+  { rotulo: 'Itens', destino: { name: 'itens' } },
   { rotulo: 'Tipos de lançamento', destino: { name: 'tipos' } },
 ]
 
 const menuVisivel = computed(() => itensMenu.filter((i) => !i.papeis || auth.temPapel(...i.papeis)))
 
 /** Listas guardadas pelo KeepAlive (nome do componente = nome do arquivo). */
-const listasEmCache = ['FuncionariosView', 'FuncionarioLancamentosView', 'DocumentosFilaView']
+const listasEmCache = ['ItensView', 'ItemLancamentosView', 'DocumentosFilaView']
 const rotasDeLista = new Set([
-  'funcionarios',
-  'funcionario-custos',
-  'funcionario-retornos',
+  'itens',
+  'item-custos',
+  'item-retornos',
   'documentos',
 ])
 

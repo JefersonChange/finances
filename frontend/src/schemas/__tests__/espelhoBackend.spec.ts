@@ -8,9 +8,9 @@
 import { describe, expect, it } from 'vitest'
 import { z, type ZodTypeAny } from 'zod'
 import regras from '../regras-backend.json'
-import { schemaFuncionario } from '../funcionario'
+import { schemaItem } from '../item'
 import { schemaTipoLancamento } from '../tipoLancamento'
-import { schemaLancamento, schemaLinhaRateio, schemaMotivo } from '../lancamento'
+import { schemaLancamento, schemaMotivo } from '../lancamento'
 import { schemaAprovacao } from '../revisao'
 import { schemaAjuste } from '../ajuste'
 
@@ -106,8 +106,8 @@ function diferencas(
 }
 
 describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
-  it('funcionario ↔ SalvarFuncionarioRequest', () => {
-    expect(diferencas('funcionario', objetoDe(schemaFuncionario), regras.funcionario)).toEqual([])
+  it('item ↔ SalvarItemRequest', () => {
+    expect(diferencas('item', objetoDe(schemaItem), regras.item)).toEqual([])
   })
 
   it('tipoLancamento ↔ SalvarTipoLancamentoRequest', () => {
@@ -122,15 +122,8 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
         'no formulário é Centavos (inteiro, I5); paraApi() converte para o texto que o backend valida',
       idempotency_key: 'não é campo do formulário; paraApi() acrescenta quando preciso',
       documento_ids: 'ids dos comprovantes do cadastro; paraApi() acrescenta depois do envio',
-      rateios: 'lista de linhas; as regras de cada linha são comparadas abaixo',
     })
     expect(doFormulario).toEqual([])
-    // As regras "rateios.*.campo" do backend ↔ schemaLinhaRateio.
-    const linhas: RegrasBackend = {}
-    for (const [chave, lista] of Object.entries(regras.lancamento)) {
-      if (chave.startsWith('rateios.*.')) linhas[chave.replace('rateios.*.', '')] = lista
-    }
-    expect(diferencas('lancamento.rateios[]', schemaLinhaRateio, linhas)).toEqual([])
   })
 
   it('motivo ↔ MotivoRequest', () => {
@@ -149,7 +142,6 @@ describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
     expect(
       diferencas('ajuste', schemaAjuste, regras.ajuste, {
         valor_final: 'no formulário é Centavos (inteiro, I5); paraApiAjuste() converte para texto',
-        rateios: 'a tela não troca o rateio: o backend copia o do original (Spec 04 RN-14)',
       }),
     ).toEqual([])
   })

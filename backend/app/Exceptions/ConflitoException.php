@@ -10,14 +10,14 @@ use RuntimeException;
 /**
  * O QUE É: erro de "conflito com o estado atual" (HTTP 409).
  * POR QUE EXISTE: separa dois tipos de erro que o front trata de formas diferentes:
- *   - 422: o PEDIDO está errado (campo faltando, rateio somando 90). O usuário corrige o formulário.
+ *   - 422: o PEDIDO está errado (campo faltando, item inativo). O usuário corrige o formulário.
  *   - 409: o pedido está certo, mas o ESTADO não permite (aprovar algo já aprovado, editar em mês
  *     fechado, excluir tipo em uso). O usuário precisa fazer outra coisa.
  * QUEM USA: Actions (lançam), Laravel (chama render() e devolve o JSON).
  * CONCEITOS:
  *   - [Laravel] Exceção "renderizável": se a exceção tem um método render(), o Laravel usa a
  *     resposta dele em vez da página de erro padrão.
- * VEJA TAMBÉM: docs/specs/04-lancamentos-e-rateio.md (seção 7, códigos de resposta).
+ * VEJA TAMBÉM: docs/specs/04-lancamentos.md (seção 7, códigos de resposta).
  */
 final class ConflitoException extends RuntimeException
 {

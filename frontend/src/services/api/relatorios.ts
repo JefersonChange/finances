@@ -31,11 +31,11 @@ export async function buscarResumo(
 }
 
 export async function buscarEvolucao(
-  funcionarioId: number,
+  itemId: number,
   filtros: FiltrosRelatorio,
 ): Promise<RespostaRelatorio<PontoEvolucao>> {
   const { data } = await cliente.get<RespostaRelatorio<PontoEvolucao>>(
-    `/relatorios/evolucao/${funcionarioId}`,
+    `/relatorios/evolucao/${itemId}`,
     { params: filtros },
   )
   return data

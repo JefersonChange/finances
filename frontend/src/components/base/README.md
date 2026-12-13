@@ -26,7 +26,7 @@
 ```vue
 <BaseDataTable
   :colunas="colunas"
-  :linhas="funcionarios"
+  :linhas="itens"
   legenda="Funcionários"
   :carregando="carregando"
 >

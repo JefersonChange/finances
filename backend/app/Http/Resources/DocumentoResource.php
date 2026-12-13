@@ -74,11 +74,8 @@ final class DocumentoResource extends JsonResource
                                 'direcao' => $tipo->direcao->value,
                             ]
                             : null,
-                        'funcionario_id' => ($rateio = $lancamento->relationLoaded('rateios')
-                            ? $lancamento->rateios->first()
-                            : null) !== null
-                            ? $rateio->funcionario_id
-                            : null,
+                        // A tela volta para a lista do item depois de conferir (Spec 08).
+                        'item_id' => $lancamento->item_id,
                     ];
                 },
             ),

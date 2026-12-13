@@ -1,5 +1,5 @@
 /**
- * O QUE É: formatação de moeda, data, percentual e CPF para exibir na tela.
+ * O QUE É: formatação de moeda, data, competência e ROI para exibir na tela.
  * POR QUE EXISTE: [Spec 13 RN-10] exibição só por `Intl` (pt-BR / BRL), num lugar só, para todas
  *   as telas mostrarem "R$ 1.234,56" e "01/03/2026" do mesmo jeito.
  * QUEM USA: views, componentes de domínio, MoneyInput.
@@ -52,11 +52,6 @@ export function formatarMesAno(iso: string): string {
 /** "2026-03-01T13:00:00-03:00" (timestamptz) → "01/03/2026, 13:00". */
 export function formatarDataHora(iso: string | null | undefined): string {
   return iso ? dataHora.format(new Date(iso)) : '—'
-}
-
-/** "33.33" → "33,33%". Texto puro: sem conversão para número. */
-export function formatarPercentual(decimal: string): string {
-  return `${decimal.replace('.', ',')}%`
 }
 
 /** Hoje no fuso de São Paulo, no formato "AAAA-MM-DD" (para campos de data). */

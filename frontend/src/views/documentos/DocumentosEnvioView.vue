@@ -25,7 +25,7 @@ const lancamentoId = computed(() => {
       class="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900"
     >
       O comprovante entra primeiro no
-      <RouterLink :to="{ name: 'funcionarios' }" class="underline">Funcionários</RouterLink>
+      <RouterLink :to="{ name: 'itens' }" class="underline">Itens</RouterLink>
       (a extração preenche o formulário). Para anexar mais arquivos a um rascunho já salvo, abra o
       lançamento.
     </p>

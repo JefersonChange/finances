@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * POR QUE EXISTE: [Spec 10 RN-11] uma chamada só para a tela inicial, com tudo vindo do SQL (ADR 5).
  * QUEM USA: DashboardController, (F6) tool MCP de indicadores.
  * CONCEITOS:
- *   - Os cards somam as partes de TODOS os funcionários no mês (mesma base dos relatórios, RN-01).
+ *   - Os cards somam os lançamentos de TODOS os itens no mês (mesma base dos relatórios, RN-01).
  *   - Pendências não dependem do mês: "o que está esperando alguém agora".
  *   - `fechado` diz se o mês tem selo Fechado (a tela mostra o selo e o hash curto).
  * VEJA TAMBÉM: TaxaCorrecaoHumana.php, RankingRoi.php.
@@ -35,7 +35,7 @@ final class IndicadoresDashboard
     {
         $filtro = FiltroRelatorio::doMes($mes);
 
-        $somas = ConsultaBase::partesAprovadas($filtro)
+        $somas = ConsultaBase::lancamentosAprovados($filtro)
             ->selectRaw(ConsultaBase::somaDirecao('CUSTO').' AS investimento')
             ->selectRaw(ConsultaBase::somaDirecao('RETORNO').' AS retorno');
 

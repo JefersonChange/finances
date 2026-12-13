@@ -1,6 +1,6 @@
 /**
  * O QUE É: estado da conferência do anexo: cabeçalho fiscal e itens só para conferir o total.
- * POR QUE EXISTE: [Spec 08 / ADR 11] tipo e rateio NÃO ficam nesta tela; o lançamento já existe.
+ * POR QUE EXISTE: [Spec 08 / ADR 11] tipo e item NÃO ficam nesta tela; o lançamento já existe.
  * QUEM USA: views/documentos/RevisaoView.vue.
  * VEJA TAMBÉM: schemas/revisao.ts.
  */

@@ -2,7 +2,7 @@
 
 **O que pertence aqui:** consultas SQL de leitura que produzem números para tela, CSV e MCP ([ADR 5](../../../docs/adr/0005-numeros-via-sql.md)). Uma classe por relatório, com o SQL comentado.
 
-**F1:** `Roi` (a fórmula do ROI com `NULLIF`, [Invariante I10]) e `LinhaDoTempoFuncionario`. Os relatórios mensais chegam na F5 (Spec 10) e reaproveitam `Roi::expressao()` e a view `partes_rateio`.
+**Relatórios:** `Roi` (a fórmula do ROI com `NULLIF`, [Invariante I10]), `LinhaDoTempoItem`, `ResumoPorItemMes`, `EvolucaoItem`, `RankingRoi`, `TotaisPorTipo`, `IndicadoresDashboard` e `SnapshotPeriodo` (Spec 10). Todos partem de `ConsultaBase::lancamentosAprovados()`: cada lançamento conta inteiro para o item dele ([ADR 12](../../../docs/adr/0012-controle-financeiro-por-item.md)).
 
 **O que não pertence aqui:** escrita no banco, regra de negócio de alteração (isso é `app/Actions`).
 

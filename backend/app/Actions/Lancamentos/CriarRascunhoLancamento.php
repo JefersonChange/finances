@@ -10,43 +10,40 @@ use App\Enums\OrigemLancamento;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
 use App\Models\Documento;
+use App\Models\Item;
 use App\Models\Lancamento;
-use App\Models\Rateio;
 use App\Models\TipoLancamento;
 use App\Models\User;
 use App\Support\Dinheiro;
-use App\Support\Percentual;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 /**
  * O QUE É: cria um lançamento SEMPRE como RASCUNHO (proposta).
- * POR QUE EXISTE: [ADR 1] é a porta única de entrada de lançamentos. Formulário (F1/F2), MCP (F6),
- *   recorrência (F5) e ajuste chamam esta mesma Action, mudando só a `origem`.
+ * POR QUE EXISTE: [ADR 1] é a porta única de entrada de lançamentos. Formulário, MCP (F6) e ajuste
+ *   chamam esta mesma Action, mudando só a `origem`.
  *   [ADR 11] Extração NÃO chama esta Action: o comprovante entra primeiro, preenche o formulário,
  *   e só o salvar (com `documento_ids`) cria o rascunho.
  *   Nenhum caminho cria um lançamento já aprovado.
  * QUEM USA: LancamentoController::store, CriarAjusteLancamento (e, nas próximas fases, Jobs e tools MCP).
- * REGRAS: Spec 04 RN-01, RN-02, RN-10, RN-12, RN-13, RN-15; Spec 03 RN-05.
+ * REGRAS: Spec 04 RN-01, RN-02, RN-07, RN-08, RN-12, RN-13, RN-15; Spec 03 RN-05.
  * CONCEITOS:
  *   - Idempotência (RN-13): o cliente manda uma `idempotency_key`; se ela já existe com o MESMO
  *     conteúdo, devolvemos o lançamento existente em vez de criar outro (reenvio após queda de
  *     rede, clique duplo). Com conteúdo diferente, é conflito (409).
  *     Quem chama sabe se foi criado agora por `$lancamento->wasRecentlyCreated` (201 ou 200).
- * VEJA TAMBÉM: docs/specs/04-lancamentos-e-rateio.md, docs/adr/0001-proposta-vs-fato.md.
+ * VEJA TAMBÉM: docs/specs/04-lancamentos.md, docs/adr/0001-proposta-vs-fato.md.
  */
 final class CriarRascunhoLancamento
 {
     public function __construct(
-        private readonly ValidarRateio $validarRateio,
         private readonly GarantirCompetenciaAberta $garantirCompetenciaAberta,
         private readonly RegistrarAuditoria $auditoria,
     ) {}
 
     /**
-     * @param  User|null  $criador  null só quando quem cria é o sistema (recorrência, F5)
+     * @param  User|null  $criador  null só em testes de dados antigos; toda porta atual tem um usuário
      * @param  int|null  $ajustaLancamentoId  obrigatório quando origem = AJUSTE (e só nesse caso)
      * @param  list<int>  $documentoIds  comprovantes enviados no cadastro (ainda sem lançamento)
      */
@@ -66,16 +63,16 @@ final class CriarRascunhoLancamento
 
         $this->validarValor($dados, $origem);
         $this->validarTipo($dados, $origem);
+        $this->validarItem($dados, $origem);
 
         if ($origem !== OrigemLancamento::Ajuste) {
             $this->garantirCompetenciaAberta->executar($dados->dataCompetencia);
         }
 
-        $rateios = $this->validarRateio->executar($dados->rateios);
-
         try {
-            return DB::transaction(function () use ($dados, $origem, $criador, $ajustaLancamentoId, $rateios, $documentoIds): Lancamento {
+            return DB::transaction(function () use ($dados, $origem, $criador, $ajustaLancamentoId, $documentoIds): Lancamento {
                 $lancamento = new Lancamento([
+                    'item_id' => $dados->itemId,
                     'tipo_id' => $dados->tipoId,
                     'descricao' => trim($dados->descricao),
                     'valor' => $dados->valor,
@@ -91,7 +88,6 @@ final class CriarRascunhoLancamento
                 $lancamento->ajusta_lancamento_id = $ajustaLancamentoId;
                 $lancamento->save();
 
-                $lancamento->rateios()->createMany($rateios);
                 if ($criador !== null) {
                     $this->vincularDocumentos($lancamento, $criador, $documentoIds);
                 }
@@ -168,6 +164,23 @@ final class CriarRascunhoLancamento
     }
 
     /**
+     * [Invariante I3] [Spec 04 RN-07, RN-08] O item precisa existir e, em lançamento novo, estar
+     * ativo (Spec 02 RN-05). O ajuste usa o item do original, mesmo que ele tenha sido desativado.
+     */
+    private function validarItem(DadosLancamento $dados, OrigemLancamento $origem): void
+    {
+        $item = Item::query()->find($dados->itemId);
+
+        if ($item === null) {
+            throw ValidationException::withMessages(['item_id' => 'Item não encontrado.']);
+        }
+
+        if (! $item->ativo && $origem !== OrigemLancamento::Ajuste) {
+            throw ValidationException::withMessages(['item_id' => 'Este item está inativo e não aceita lançamentos novos.']);
+        }
+    }
+
+    /**
      * [Spec 04 RN-13] Mesmo conteúdo → devolve o existente. Conteúdo diferente → 409.
      */
     private function buscarIdempotente(DadosLancamento $dados): ?Lancamento
@@ -192,44 +205,28 @@ final class CriarRascunhoLancamento
      */
     private function assinatura(DadosLancamento $dados): array
     {
-        $rateios = array_map(function ($linha): array {
-            try {
-                $percentual = Percentual::deCentesimos(Percentual::emCentesimos($linha->percentual));
-            } catch (InvalidArgumentException) {
-                $percentual = $linha->percentual; // inválido: nunca vai bater com o gravado
-            }
-
-            return [$linha->funcionarioId, $percentual];
-        }, $dados->rateios);
-        sort($rateios);
-
         return [
+            'item_id' => $dados->itemId,
             'tipo_id' => $dados->tipoId,
             'descricao' => trim($dados->descricao),
             'valor' => Dinheiro::paraString($dados->valor),
             'data_competencia' => $dados->dataCompetencia->toDateString(),
             'data_pagamento' => $dados->dataPagamento?->toDateString(),
             'observacao' => $dados->observacao,
-            'rateios' => $rateios,
         ];
     }
 
     /** @return array<string, mixed> */
     private function assinaturaDe(Lancamento $lancamento): array
     {
-        $rateios = $lancamento->rateios()->get()
-            ->map(fn (Rateio $r): array => [$r->funcionario_id, $r->percentual])
-            ->all();
-        sort($rateios);
-
         return [
+            'item_id' => $lancamento->item_id,
             'tipo_id' => $lancamento->tipo_id,
             'descricao' => $lancamento->descricao,
             'valor' => Dinheiro::paraString($lancamento->valor),
             'data_competencia' => $lancamento->data_competencia->toDateString(),
             'data_pagamento' => $lancamento->data_pagamento?->toDateString(),
             'observacao' => $lancamento->observacao,
-            'rateios' => $rateios,
         ];
     }
 }

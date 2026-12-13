@@ -32,7 +32,6 @@
         <env name="DB_DATABASE" value="finances_testing"/>
         <env name="DB_URL" value=""/>
         <!-- Chave fictícia só para os testes: o HMAC do CPF (Spec 02 RN-03) não roda com chave vazia. -->
-        <env name="CPF_HASH_KEY" value="chave-ficticia-somente-para-testes-0000000000000000"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <!-- Modelo local desligado nos testes: quem testa o LocalVisionExtractor liga e usa Http::fake(). -->

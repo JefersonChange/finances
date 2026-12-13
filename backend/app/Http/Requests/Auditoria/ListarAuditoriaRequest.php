@@ -26,7 +26,7 @@ final class ListarAuditoriaRequest extends FormRequest
         return [
             'causer' => ['nullable', 'integer'],
             'acao' => ['nullable', 'string', 'max:100'],
-            'alvo_tipo' => ['nullable', Rule::in(['usuario', 'funcionario', 'tipo_lancamento', 'lancamento'])],
+            'alvo_tipo' => ['nullable', Rule::in(['usuario', 'item', 'tipo_lancamento', 'lancamento'])],
             'de' => ['nullable', 'date_format:Y-m-d'],
             'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

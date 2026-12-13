@@ -6,12 +6,10 @@ namespace App\Actions\Revisao;
 
 use App\Actions\Lancamentos\AtualizarRascunhoLancamento;
 use App\Data\DadosLancamento;
-use App\Data\LinhaRateio;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
 use App\Exceptions\VersaoDesatualizadaException;
 use App\Models\Documento;
-use App\Models\Rateio;
 use App\Models\User;
 use App\Support\Dinheiro;
 use Carbon\CarbonImmutable;
@@ -63,19 +61,14 @@ final class CopiarCamposParaLancamento
             $competencia = $data;
         }
 
-        /** @var list<LinhaRateio> $rateios */
-        $rateios = array_values($lancamento->rateios()->get()->map(
-            fn (Rateio $r): LinhaRateio => new LinhaRateio($r->funcionario_id, (string) $r->percentual),
-        )->all());
-
         $this->atualizar->executar($lancamento, new DadosLancamento(
+            itemId: $lancamento->item_id,
             tipoId: $lancamento->tipo_id,
             descricao: $lancamento->descricao,
             valor: $valor,
             dataCompetencia: $competencia,
             dataPagamento: $lancamento->data_pagamento,
             observacao: $lancamento->observacao,
-            rateios: $rateios,
         ), $usuario);
     }
 }

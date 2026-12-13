@@ -10,23 +10,23 @@ declare(strict_types=1);
  */
 
 use App\Enums\PapelUsuario;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 
 dataset('matriz', [
-    'listar funcionários' => ['GET', fn (): string => '/api/v1/funcionarios', ['admin', 'revisor', 'consulta']],
-    'criar funcionário' => ['POST', fn (): string => '/api/v1/funcionarios', ['admin']],
-    'excluir funcionário' => ['DELETE', fn (): string => '/api/v1/funcionarios/'.Funcionario::factory()->create()->id, ['admin']],
+    'listar itens' => ['GET', fn (): string => '/api/v1/itens', ['admin', 'revisor', 'consulta']],
+    'criar item' => ['POST', fn (): string => '/api/v1/itens', ['admin']],
+    'excluir item' => ['DELETE', fn (): string => '/api/v1/itens/'.Item::factory()->create()->id, ['admin']],
     'listar tipos' => ['GET', fn (): string => '/api/v1/tipos-lancamento', ['admin', 'revisor', 'consulta']],
     'criar tipo' => ['POST', fn (): string => '/api/v1/tipos-lancamento', ['admin']],
     'listar lançamentos' => ['GET', fn (): string => '/api/v1/lancamentos', ['admin', 'revisor', 'consulta']],
     'criar lançamento' => ['POST', fn (): string => '/api/v1/lancamentos', ['admin', 'revisor']],
     'editar rascunho' => ['PATCH', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->create()->id, ['admin', 'revisor']],
-    'aprovar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->rateioInteiro()->create()->id.'/aprovar', ['admin', 'revisor']],
+    'aprovar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->create()->id.'/aprovar', ['admin', 'revisor']],
     'rejeitar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->create()->id.'/rejeitar', ['admin', 'revisor']],
-    'desaprovar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->aprovado()->rateioInteiro()->create()->id.'/desaprovar', ['admin']],
-    'ajustar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->aprovado()->rateioInteiro()->create()->id.'/ajustar', ['admin', 'revisor']],
+    'desaprovar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->aprovado()->create()->id.'/desaprovar', ['admin']],
+    'ajustar' => ['POST', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->aprovado()->create()->id.'/ajustar', ['admin', 'revisor']],
     'aprovar em lote' => ['POST', fn (): string => '/api/v1/lancamentos/aprovar-lote', ['admin', 'revisor']],
     'excluir rascunho' => ['DELETE', fn (): string => '/api/v1/lancamentos/'.Lancamento::factory()->create()->id, ['admin', 'revisor']],
     'listar usuários' => ['GET', fn (): string => '/api/v1/usuarios', ['admin']],

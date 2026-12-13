@@ -1,5 +1,5 @@
 <!--
-  O QUE É: gráfico de linhas da evolução mensal (investimento × retorno) de um funcionário.
+  O QUE É: gráfico de linhas da evolução mensal (investimento × retorno) de um item.
   POR QUE EXISTE: [Spec 10 seção 8] "gráfico de evolução (vue-chartjs, assíncrono com Suspense)".
   QUEM USA: PainelEvolucao (que o carrega com defineAsyncComponent dentro de <Suspense>).
   CONCEITOS:

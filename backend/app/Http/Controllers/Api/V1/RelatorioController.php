@@ -6,14 +6,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Relatorios\FiltroRelatorioRequest;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\PeriodoFechado;
 use App\Reports\ConsultaBase;
-use App\Reports\EvolucaoFuncionario;
+use App\Reports\EvolucaoItem;
 use App\Reports\FiltroRelatorio;
 use App\Reports\IndicadoresDashboard;
 use App\Reports\RankingRoi;
-use App\Reports\ResumoPorFuncionarioMes;
+use App\Reports\ResumoPorItemMes;
 use App\Reports\TotaisPorTipo;
 use App\Support\Csv;
 use Carbon\CarbonImmutable;
@@ -34,8 +34,8 @@ use Illuminate\Support\Facades\Gate;
  */
 final class RelatorioController extends Controller
 {
-    /** GET /relatorios/resumo?de=&ate=&funcionario_id=&base=&formato= */
-    public function resumo(FiltroRelatorioRequest $request, ResumoPorFuncionarioMes $relatorio): JsonResponse|Response
+    /** GET /relatorios/resumo?de=&ate=&item_id=&base=&formato= */
+    public function resumo(FiltroRelatorioRequest $request, ResumoPorItemMes $relatorio): JsonResponse|Response
     {
         $filtro = $request->filtro();
         $linhas = $relatorio->executar($filtro);
@@ -43,9 +43,9 @@ final class RelatorioController extends Controller
         if ($request->querCsv()) {
             return Csv::resposta(
                 "resumo-{$filtro->de->format('Y-m')}-a-{$filtro->ate->format('Y-m')}.csv",
-                ['Mês', 'Funcionário', 'Investimento', 'Retorno', 'Saldo', 'ROI'],
+                ['Mês', 'Item', 'Investimento', 'Retorno', 'Saldo', 'ROI'],
                 array_map(fn (array $l): array => [
-                    Csv::data($l['mes']), $l['funcionario'], Csv::decimal($l['investimento']),
+                    Csv::data($l['mes']), $l['item'], Csv::decimal($l['investimento']),
                     Csv::decimal($l['retorno']), Csv::decimal($l['saldo']), Csv::decimal($l['roi']),
                 ], $linhas),
             );
@@ -54,17 +54,17 @@ final class RelatorioController extends Controller
         return response()->json(['data' => $linhas, 'meta' => $this->meta($filtro)]);
     }
 
-    /** GET /relatorios/evolucao/{funcionario}?de=&ate=&formato= */
-    public function evolucao(FiltroRelatorioRequest $request, Funcionario $funcionario, EvolucaoFuncionario $relatorio): JsonResponse|Response
+    /** GET /relatorios/evolucao/{item}?de=&ate=&formato= */
+    public function evolucao(FiltroRelatorioRequest $request, Item $item, EvolucaoItem $relatorio): JsonResponse|Response
     {
-        Gate::authorize('view', $funcionario);
+        Gate::authorize('view', $item);
 
-        $filtro = $request->filtro($funcionario->id);
-        $linhas = $relatorio->executar($funcionario->id, $filtro);
+        $filtro = $request->filtro($item->id);
+        $linhas = $relatorio->executar($item->id, $filtro);
 
         if ($request->querCsv()) {
             return Csv::resposta(
-                "evolucao-{$funcionario->id}.csv",
+                "evolucao-{$item->id}.csv",
                 ['Mês', 'Investimento', 'Retorno', 'Saldo', 'ROI'],
                 array_map(fn (array $l): array => [
                     Csv::data($l['mes']), Csv::decimal($l['investimento']), Csv::decimal($l['retorno']),
@@ -75,7 +75,7 @@ final class RelatorioController extends Controller
 
         return response()->json([
             'data' => $linhas,
-            'meta' => [...$this->meta($filtro), 'funcionario' => ['id' => $funcionario->id, 'nome' => $funcionario->nome]],
+            'meta' => [...$this->meta($filtro), 'item' => ['id' => $item->id, 'nome' => $item->nome]],
         ]);
     }
 
@@ -88,9 +88,9 @@ final class RelatorioController extends Controller
         if ($request->querCsv()) {
             return Csv::resposta(
                 "ranking-roi-{$filtro->de->format('Y-m')}-a-{$filtro->ate->format('Y-m')}.csv",
-                ['Posição', 'Funcionário', 'Investimento', 'Retorno', 'Saldo', 'ROI'],
+                ['Posição', 'Item', 'Investimento', 'Retorno', 'Saldo', 'ROI'],
                 array_map(fn (array $l): array => [
-                    $l['posicao'], $l['funcionario'], Csv::decimal($l['investimento']),
+                    $l['posicao'], $l['item'], Csv::decimal($l['investimento']),
                     Csv::decimal($l['retorno']), Csv::decimal($l['saldo']), Csv::decimal($l['roi']),
                 ], $linhas),
             );

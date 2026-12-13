@@ -6,7 +6,7 @@ namespace Database\Factories;
 
 use App\Enums\OrigemLancamento;
 use App\Enums\StatusLancamento;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 use App\Models\User;
@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * O QUE É: fábrica de lançamentos fictícios para TESTES.
- * POR QUE EXISTE: montar cenários rapidamente (um aprovado em mês fechado, um rascunho sem rateio...).
+ * POR QUE EXISTE: montar cenários rapidamente (um aprovado em mês fechado, dois lançamentos do mesmo item...).
  * CONCEITOS:
- *   - Por padrão nasce RASCUNHO, sem rateio. `comRateio()` acrescenta as linhas.
+ *   - Por padrão nasce RASCUNHO, num item novo ([Invariante I3]). `doItem()` escolhe o item.
  *   - `aprovado()` grava aprovado_por/aprovado_em de um usuário revisor: a factory respeita a
  *     constraint da [Invariante I1]. Só testes usam este atalho; o seeder nunca aprova nada.
  *
@@ -31,6 +31,7 @@ final class LancamentoFactory extends Factory
     public function definition(): array
     {
         return [
+            'item_id' => Item::factory(),
             'tipo_id' => TipoLancamento::factory(),
             'descricao' => 'Lançamento de teste '.fake()->numerify('###'),
             'valor' => Dinheiro::de('100.00'),
@@ -59,28 +60,9 @@ final class LancamentoFactory extends Factory
         ]);
     }
 
-    /**
-     * Acrescenta linhas de rateio depois de criar.
-     *
-     * @param  array<int, array{Funcionario, string}>  $linhas  [[funcionario, "60.00"], ...]
-     */
-    public function comRateio(array $linhas): static
+    /** [Invariante I3] O lançamento pertence a este item (sem isso, a factory cria um item novo). */
+    public function doItem(Item $item): static
     {
-        return $this->afterCreating(function (Lancamento $lancamento) use ($linhas): void {
-            foreach ($linhas as [$funcionario, $percentual]) {
-                $lancamento->rateios()->create(['funcionario_id' => $funcionario->id, 'percentual' => $percentual]);
-            }
-        });
-    }
-
-    /** Atalho: 100% para um funcionário (criado na hora se não for informado). */
-    public function rateioInteiro(?Funcionario $funcionario = null): static
-    {
-        return $this->afterCreating(function (Lancamento $lancamento) use ($funcionario): void {
-            $lancamento->rateios()->create([
-                'funcionario_id' => ($funcionario ?? Funcionario::factory()->create())->id,
-                'percentual' => '100.00',
-            ]);
-        });
+        return $this->state(fn (): array => ['item_id' => $item->id]);
     }
 }

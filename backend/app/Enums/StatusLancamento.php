@@ -12,7 +12,7 @@ namespace App\Enums;
  *     RASCUNHO → REJEITADO  (RejeitarLancamento, humano; REJEITADO é final)
  *     APROVADO → RASCUNHO   (DesaprovarLancamento, só admin, só mês aberto)
  * QUEM USA: Lancamento (cast), Actions de lançamento, relatórios (só APROVADO).
- * VEJA TAMBÉM: docs/adr/0001-proposta-vs-fato.md, docs/specs/04-lancamentos-e-rateio.md.
+ * VEJA TAMBÉM: docs/adr/0001-proposta-vs-fato.md, docs/specs/04-lancamentos.md.
  */
 enum StatusLancamento: string
 {

@@ -8,13 +8,12 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * O QUE É: total aprovado por tipo de lançamento (e direção) no período.
- * POR QUE EXISTE: [Spec 10 RN-10] "para onde foi o dinheiro": salários × cursos × equipamentos.
+ * POR QUE EXISTE: [Spec 10 RN-10] "para onde foi o dinheiro": mensalidades × anuidades × manutenção.
  * QUEM USA: RelatorioController::totaisPorTipo, SnapshotPeriodo, (F6) MCP.
  * CONCEITOS:
- *   - Soma as PARTES (view partes_rateio), não o valor cheio do lançamento: com filtro de
- *     funcionário, o total é só a parte dele; sem filtro, a soma das partes é o valor cheio
- *     (o rateio soma 100%, I3).
- *   - `quantidade` conta lançamentos distintos (um lançamento rateado entre 3 conta 1 vez).
+ *   - Soma o valor inteiro de cada lançamento (ADR 12: sem rateio); com filtro de item, só os
+ *     lançamentos dele.
+ *   - `quantidade` conta lançamentos.
  * VEJA TAMBÉM: ConsultaBase.php.
  */
 final class TotaisPorTipo
@@ -24,11 +23,11 @@ final class TotaisPorTipo
      */
     public function executar(FiltroRelatorio $filtro, ?string $direcao = null): array
     {
-        $linhas = ConsultaBase::partesAprovadas($filtro)
+        $linhas = ConsultaBase::lancamentosAprovados($filtro)
             ->when($direcao !== null, fn (Builder $q) => $q->where('t.direcao', $direcao))
             ->selectRaw('t.id AS tipo_id, t.nome AS tipo, t.direcao')
-            ->selectRaw('count(DISTINCT l.id) AS quantidade')
-            ->selectRaw('sum(p.valor_parte)::numeric(16, 2) AS total')
+            ->selectRaw('count(l.id) AS quantidade')
+            ->selectRaw('sum(l.valor)::numeric(16, 2) AS total')
             ->groupBy('t.id', 't.nome', 't.direcao')
             ->orderBy('t.direcao')
             ->orderByDesc('total')

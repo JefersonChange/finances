@@ -6,7 +6,6 @@ import {
   formatarCompetencia,
   formatarData,
   formatarMoeda,
-  formatarPercentual,
   formatarRoi,
   somarMeses,
 } from '../formatar'
@@ -23,10 +22,6 @@ describe('utils/formatar', () => {
   it('formata DATE sem mudar o dia', () => {
     expect(formatarData('2026-03-01')).toBe('01/03/2026')
     expect(formatarData(null)).toBe('—')
-  })
-
-  it('formata percentual com vírgula', () => {
-    expect(formatarPercentual('33.33')).toBe('33,33%')
   })
 })
 

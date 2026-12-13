@@ -67,7 +67,7 @@ As mais fáceis de violar sem perceber:
 - **Dinheiro nunca é `float`.** Utilize `NUMERIC(14,2)` no banco, `brick/money` ou centavos inteiros no PHP e centavos inteiros no TypeScript.
 - **Números exibidos ou respondidos vêm de SQL**, nunca de texto gerado pelo modelo.
 - **Mês fechado não muda.** Qualquer correção deve gerar um lançamento `AJUSTE`.
-- **Todo lançamento pertence a exatamente um item** (I3; o rateio saiu, ADR 12. Até a fase FI o código ainda tem rateio somando 100: não o enfraqueça antes da migração).
+- **Todo lançamento pertence a exatamente um item** (I3: `item_id NOT NULL` + FK `RESTRICT`; o rateio saiu, ADR 12).
 - Nunca enfraqueça uma constraint, Policy ou teste para fazer algo passar.
 
 Se uma invariante impedir a implementação solicitada, pare, explique o conflito e aguarde orientação. Nunca contorne uma invariante para concluir uma tarefa.

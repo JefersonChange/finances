@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * O QUE É: as duas direções de um tipo de lançamento.
- * POR QUE EXISTE: [Spec 03 RN-01] CUSTO é dinheiro investido no funcionário; RETORNO é dinheiro
+ * POR QUE EXISTE: [Spec 03 RN-01] CUSTO é dinheiro gasto no item; RETORNO é dinheiro
  *   que ele trouxe. O ROI (Spec 10) é (RETORNO − CUSTO) ÷ CUSTO, então a direção errada inverte o sinal.
  * QUEM USA: TipoLancamento (cast), FormRequests de tipo, filtros de lançamento.
  * CONCEITOS:

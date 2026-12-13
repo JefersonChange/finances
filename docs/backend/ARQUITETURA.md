@@ -1,7 +1,5 @@
 # Arquitetura do backend (Laravel)
 
-> **Aviso (2026-12-13):** o produto passou a ser um controle financeiro **por item**, sem rateio ([ADR 12](../adr/0012-controle-financeiro-por-item.md)). Este guia descreve o código **atual**, que ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). A FI atualiza este arquivo junto com o código.
-
 > Para iniciantes: leia junto com o código. Cada arquivo tem um cabeçalho (O QUE É / POR QUE EXISTE / QUEM USA / CONCEITOS / VEJA TAMBÉM). Para um roteiro de estudo, pesquise os marcadores: `grep -rn "\[Laravel\]" backend/app`.
 
 ## Regra central: a regra de negócio mora num lugar só
@@ -50,7 +48,7 @@ sequenceDiagram
     P-->>C: sim (senão 403)
     C->>A: executar(lancamento, usuário)
     A->>DB: SELECT ... FOR UPDATE (trava a linha)
-    A->>A: é RASCUNHO? mês aberto? rateio soma 100?
+    A->>A: é RASCUNHO? mês aberto?
     A->>DB: UPDATE status=APROVADO, aprovado_por, aprovado_em
     Note over DB: CHECK da I1 confere de novo
     A->>DB: INSERT auditoria (mesma transação)
@@ -58,14 +56,14 @@ sequenceDiagram
     C-->>SPA: 200 LancamentoResource
 ```
 
-Se o estado não permite (já aprovado, mês fechado), a Action lança `ConflitoException` → **409**. Se o dado está errado (sem rateio, soma 90), lança `ValidationException` → **422**.
+Se o estado não permite (já aprovado, mês fechado), a Action lança `ConflitoException` → **409**. Se o dado está errado (item inativo, campo faltando), lança `ValidationException` → **422**.
 
 ## Pastas de `app/`
 
 | Pasta | O que pertence | O que NÃO pertence |
 |---|---|---|
-| `Actions/` | Uma operação de negócio por classe, método `executar()`. Ex.: `AprovarLancamento`, `CriarFuncionario` ([README](../../backend/app/Actions/README.md)) | Código HTTP (Request, Response) |
-| `Data/` | Objetos de entrada tipados das Actions: `DadosLancamento`, `LinhaRateio`... | Lógica |
+| `Actions/` | Uma operação de negócio por classe, método `executar()`. Ex.: `AprovarLancamento`, `CriarItem` ([README](../../backend/app/Actions/README.md)) | Código HTTP (Request, Response) |
+| `Data/` | Objetos de entrada tipados das Actions: `DadosLancamento`, `DadosItem`... | Lógica |
 | `Enums/` | Valores fixos do domínio: `PapelUsuario`, `StatusLancamento`, `OrigemLancamento`, `DirecaoLancamento`, `StatusDocumento`, `FormatoDocumento`, `FonteCampo` | Lógica |
 | `Models/` | Relações, casts e scopes (filtros) do Eloquent | Regra de negócio, validação |
 | `Casts/` | Conversões coluna ↔ PHP. Ex.: `DinheiroCast` (NUMERIC ↔ `Brick\Money\Money`) | |
@@ -78,7 +76,7 @@ Se o estado não permite (já aprovado, mês fechado), a Action lança `Conflito
 | `Http/Resources/` | Formato do JSON de saída, campo a campo | Consultas |
 | `Http/Middleware/` | Filtros de requisição. Ex.: `GarantirUsuarioAtivo` | |
 | `Console/Commands/` | Comandos Artisan. Ex.: `usuarios:criar-admin` | Regra de negócio (chamam Actions) |
-| `Reports/` | Consultas SQL de leitura: `Roi`, `LinhaDoTempoFuncionario` (F1); relatórios mensais (F5) | Escrita |
+| `Reports/` | Consultas SQL de leitura: `Roi`, `LinhaDoTempoItem`; relatórios mensais por item (F5, FI) | Escrita |
 | `Extracao/` | Cascata de extração ([ADR 4](../adr/0004-extracao-em-cascata.md)): `OrquestradorExtracao`, `CalculadoraConfianca`, `Extratores/` (`NfeXmlExtractor`, `PdfTextLayerExtractor`; `LocalVisionExtractor` na F4) ([README](../../backend/app/Extracao/README.md)) | Mudar status do documento, decidir ação a partir do texto extraído |
 | `Jobs/` | `NormalizarDocumento` (fila `default`), `ExtrairDocumento` (fila `extracao`): só chamam Actions | Regra de negócio |
 | `Privacy/` (F6) | `PiiMasker` e `SensitiveDataMasker` | |
@@ -90,18 +88,17 @@ Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas)
 | # | Banco | Action | Teste | `invariantes:verificar` |
 |---|---|---|---|---|
 | I1 | `CHECK lancamentos_aprovado_tem_aprovador` | `AprovarLancamento` (exige `User` admin/revisor) | `TransicoesDeStatusTest`, `ConstraintsDoBancoTest` | ✅ |
-| I3 | — (soma entre linhas; Q04.5) | `ValidarRateio`, `AprovarLancamento` | `LancamentoApiTest` | ✅ |
-| I4 | — | `AprovarLancamento` | `TransicoesDeStatusTest` | ✅ |
-| I5 | `NUMERIC(14,2)`, `CHECK lancamentos_valor_positivo_ou_ajuste` | `Dinheiro`, `DinheiroCast`, FormRequest (string) | `SemFloatEmDinheiroTest`, `DinheiroEPercentualTest` | ✅ (catálogo) |
+| I3 | `lancamentos.item_id NOT NULL` + FK `lancamentos_item_id_foreign` (`RESTRICT`) | `CriarRascunhoLancamento` (item existe e ativo), `AtualizarRascunhoLancamento` (item não muda) | `LancamentoApiTest`, `ConstraintsDoBancoTest`, `FuncionariosViramItensTest` | ✅ |
+| I4 | Retirada com o rateio ([ADR 12](../adr/0012-controle-financeiro-por-item.md)); o número fica reservado | — | — | — |
+| I5 | `NUMERIC(14,2)`, `CHECK lancamentos_valor_positivo_ou_ajuste` | `Dinheiro`, `DinheiroCast`, FormRequest (string) | `SemFloatEmDinheiroTest`, `DinheiroTest` | ✅ (catálogo) |
 | I7 | `periodos_fechados` (trigger na F5) | `GarantirCompetenciaAberta`, `CriarAjusteLancamento` | `TransicoesDeStatusTest` | F5 |
 | I10 | — | `Roi::expressao()` (`NULLIF`) | `RoiTest` | (teste) |
 | I1 (documentos) | — | `DocumentoStateMachine` (Jobs só pela porta `peloSistema`, que nunca chega a APROVADO/REJEITADO); `AprovarDocumento` aprova com o usuário da requisição | `DocumentoStateMachineTest`, `RevisaoDocumentoTest`, `StatusDocumentoSoPelaMaquinaTest` | — |
 | I6 | `UNIQUE documentos.sha256`, índice único parcial `documentos_chave_acesso_unica` | `EnviarDocumento` (SHA-256 antes de gravar), `ExtrairDadosDocumento` (chave) | `EnvioDocumentoTest` | — |
 
-## Dinheiro e rateio
+## Dinheiro
 - Coluna `NUMERIC(14,2)` → `DinheiroCast` → `Brick\Money\Money` → JSON `"123.45"`. Nunca `float`.
-- Percentuais somados em **centésimos inteiros** (`Percentual`): 3334 + 3333 + 3333 = 10000.
-- O valor de cada funcionário (com a sobra de centavos na maior parte, Spec 04 RN-11) vem da **view `partes_rateio`**, calculada no SQL num lugar só.
+- Cada lançamento conta **inteiro** para o item dele ([ADR 12](../adr/0012-controle-financeiro-por-item.md)). Antes da fase FI havia rateio entre funcionários (percentuais e a view `partes_rateio`); a migration `2026_12_17_100000_funcionarios_viram_itens` converteu os dados e removeu as tabelas.
 
 ## Filas
 | Fila | Conexão | Workers | Timeout | Uso |

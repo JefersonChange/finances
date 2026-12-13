@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 use App\Enums\DirecaoLancamento;
 use App\Enums\PapelUsuario;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 
@@ -64,11 +64,11 @@ it('RN-05: tipo inativo não aceita lançamento novo (422)', function (): void {
 
     entrarComo(PapelUsuario::Revisor)
         ->postJson('/api/v1/lancamentos', [
+            'item_id' => Item::factory()->create()->id,
             'tipo_id' => $tipo->id,
             'descricao' => 'Teste',
             'valor' => '10.00',
             'data_competencia' => now()->toDateString(),
-            'rateios' => [['funcionario_id' => Funcionario::factory()->create()->id, 'percentual' => '100.00']],
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['tipo_id']);

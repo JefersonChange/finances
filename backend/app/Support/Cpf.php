@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use RuntimeException;
-
 /**
- * O QUE É: funções puras sobre CPF: normalizar, validar o dígito verificador, mascarar e gerar
- *   o hash de busca.
- * POR QUE EXISTE: [Spec 02 RN-02, RN-03] o CPF é normalizado, validado, cifrado e transformado em
- *   hash sempre do mesmo jeito. Ter isso num lugar só evita que "123.456.789-09" e "12345678909"
- *   virem dois funcionários.
- * QUEM USA: App\Rules\CpfValido, Actions de funcionário, FuncionarioResource, factories.
+ * O QUE É: funções puras sobre CPF: normalizar, validar o dígito verificador, formatar, mascarar e
+ *   gerar um CPF fictício.
+ * POR QUE EXISTE: o CPF continua aparecendo em documentos (notas fiscais). Validar e mascarar do
+ *   mesmo jeito em todo lugar evita que um CPF escape inteiro de um log ou do MCP (I9).
+ * QUEM USA: testes e geradores de dados fictícios; (F6) o masker (Spec 11), que só mascara CPF com
+ *   DV válido. Desde o ADR 12 o sistema não guarda CPF de ninguém.
  * CONCEITOS:
  *   - DV (dígito verificador): os 2 últimos dígitos são calculados a partir dos 9 primeiros.
  *     Um erro de digitação quase sempre quebra a conta.
- *   - HMAC-SHA256: hash COM CHAVE. [Decisão] Um SHA-256 puro seria quebrado por força bruta em
- *     minutos (só existem ~10⁹ CPFs); sem a chave, o HMAC não pode ser recalculado.
- * VEJA TAMBÉM: config/finances.php, docs/specs/02-funcionarios.md.
+ *   - [Decisão] ADR 12: antes o sistema guardava o CPF do funcionário (cifrado, com hash de busca).
+ *     O cadastro de pessoas saiu; o hash e a chave CPF_HASH_KEY saíram junto.
+ * VEJA TAMBÉM: docs/adr/0012-controle-financeiro-por-item.md, docs/specs/11-*.md (masker).
  */
 final class Cpf
 {
@@ -87,19 +85,6 @@ final class Cpf
         return strlen($d) === 11
             ? substr($d, 0, 3).'.'.substr($d, 3, 3).'.'.substr($d, 6, 3).'-'.substr($d, 9, 2)
             : $d;
-    }
-
-    /** [Spec 02 RN-03] HMAC-SHA256 do CPF normalizado, com a chave dedicada (64 caracteres hex). */
-    public static function hash(string $cpf): string
-    {
-        $chave = config('finances.cpf_hash_key');
-
-        // Sem chave, o hash viraria um SHA-256 quebrável. Melhor falhar alto do que gravar errado.
-        if (! is_string($chave) || $chave === '') {
-            throw new RuntimeException('CPF_HASH_KEY não configurada no .env (rode `make setup`).');
-        }
-
-        return hash_hmac('sha256', self::normalizar($cpf), $chave);
     }
 
     /**

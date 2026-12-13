@@ -1,7 +1,7 @@
 /**
  * O QUE É: leitura dos erros HTTP da API: o status de um erro e os erros de campo de um 422.
  * POR QUE EXISTE: [Spec 13 RN-07] um único utilitário para todas as telas. O Laravel devolve
- *   `{ errors: { "rateios.0.percentual": ["..."] } }`; o VeeValidate espera `rateios[0].percentual`.
+ *   `{ errors: { "itens.0.valor_total": ["..."] } }`; o VeeValidate espera `itens[0].valor_total`.
  *   Fica em services/api porque só esta pasta conhece o Axios (Spec 13 RN-03): stores e views
  *   perguntam "qual o status?" sem importar o Axios.
  * QUEM USA: views com formulário (LoginView e, a partir da F2, todas as outras) e stores.
@@ -20,7 +20,7 @@ export function statusHttp(erro: unknown): number | undefined {
   return erro instanceof AxiosError ? erro.response?.status : undefined
 }
 
-/** "rateios.0.percentual" → "rateios[0].percentual" (notação de caminho do VeeValidate). */
+/** "itens.0.valor_total" → "itens[0].valor_total" (notação de caminho do VeeValidate). */
 export function caminhoLaravelParaVeeValidate(caminho: string): string {
   return caminho.replace(/\.(\d+)(?=\.|$)/g, '[$1]')
 }
@@ -50,7 +50,7 @@ export function extrairErros422(erro: unknown): Record<string, string> | null {
 /**
  * [Spec 13 RN-07] Aplica os erros de um 422 nos campos do formulário (VeeValidate `setErrors`).
  * Devolve `true` se era um 422 (já tratado) e `false` para qualquer outro erro.
- * Exemplo: `rateios.1.percentual` vira erro na SEGUNDA linha do RateioEditor.
+ * Exemplo: `itens.1.valor_total` vira erro na SEGUNDA linha dos itens da nota (revisão).
  */
 export function aplicarErros422(
   setErrors: (erros: Record<string, string>) => void,

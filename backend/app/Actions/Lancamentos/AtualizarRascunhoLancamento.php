@@ -10,7 +10,6 @@ use App\Enums\OrigemLancamento;
 use App\Enums\StatusLancamento;
 use App\Exceptions\ConflitoException;
 use App\Models\Lancamento;
-use App\Models\Rateio;
 use App\Models\TipoLancamento;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -25,13 +24,12 @@ use Illuminate\Validation\ValidationException;
  *   - `lockForUpdate()` (SELECT ... FOR UPDATE): trava a linha até o fim da transação. Se alguém
  *     aprovar o lançamento no mesmo instante, uma das duas operações espera a outra terminar e
  *     depois enxerga o status novo, em vez das duas acharem que era rascunho.
- *   - O rateio é TROCADO por inteiro: apaga as linhas antigas e grava as novas (ver Rateio.php).
+ *   - [Spec 04 RN-07] O item não muda na edição (ADR 12).
  *   - Num AJUSTE, o tipo e a competência não mudam (são definidos pela regra do ajuste, RN-14).
  */
 final class AtualizarRascunhoLancamento
 {
     public function __construct(
-        private readonly ValidarRateio $validarRateio,
         private readonly GarantirCompetenciaAberta $garantirCompetenciaAberta,
         private readonly RegistrarAuditoria $auditoria,
     ) {}
@@ -57,8 +55,10 @@ final class AtualizarRascunhoLancamento
             $this->validarValor($dados, $ehAjuste);
             $this->validarTipo($atual, $dados, $ehAjuste);
 
-            $jaNoRateio = array_values($atual->rateios()->get()->map(fn (Rateio $r): int => $r->funcionario_id)->all());
-            $rateios = $this->validarRateio->executar($dados->rateios, $jaNoRateio);
+            // [Spec 04 RN-07] O item vem da tela do item e não muda: para trocar, exclua e cadastre de novo.
+            if ($dados->itemId !== $atual->item_id) {
+                throw ValidationException::withMessages(['item_id' => 'O item de um lançamento não muda. Exclua o rascunho e cadastre no outro item.']);
+            }
 
             $antes = $atual->dadosAuditaveis();
 
@@ -70,9 +70,6 @@ final class AtualizarRascunhoLancamento
                 'data_pagamento' => $dados->dataPagamento,
                 'observacao' => $dados->observacao,
             ])->save();
-
-            $atual->rateios()->delete();
-            $atual->rateios()->createMany($rateios);
 
             $this->auditoria->executar('lancamento.atualizado', $atual, $ator, [
                 'antes' => $antes,

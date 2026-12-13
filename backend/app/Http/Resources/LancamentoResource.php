@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Lancamento;
-use App\Models\ParteRateio;
 use App\Models\PeriodoFechado;
-use App\Models\Rateio;
 use App\Support\Dinheiro;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * O QUE É: formato JSON de um lançamento, com tipo e rateio.
+ * O QUE É: formato JSON de um lançamento, com item e tipo.
  * POR QUE EXISTE: Spec 04 seção 7.
  * QUEM USA: LancamentoController.
  * CONCEITOS:
- *   - [Invariante I5] `valor` e `valor_parte` saem como STRING ("123.45"); o front converte para
- *     centavos inteiros. Percentual também é string ("33.33").
+ *   - [Invariante I5] `valor` sai como STRING ("123.45"); o front converte para centavos inteiros.
  *   - `direcao` vem do tipo (Spec 03 RN-06): repetida aqui só para a tela não precisar procurar.
- *   - `valor_parte` vem da view partes_rateio (RN-11): já com a sobra de centavos resolvida.
+ *   - `item_id` sempre sai (I3); `item` (id e nome) só quando a relação foi carregada.
  *   - [Laravel] whenLoaded(): só inclui a relação se o Controller a carregou (evita consultas extras).
  *
  * @mixin Lancamento
@@ -32,6 +29,8 @@ final class LancamentoResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'item_id' => $this->item_id,
+            'item' => $this->whenLoaded('item', fn (): array => ['id' => $this->item->id, 'nome' => $this->item->nome]),
             'tipo' => new TipoLancamentoResource($this->whenLoaded('tipo')),
             'direcao' => $this->relationLoaded('tipo') ? $this->tipo->direcao->value : null,
             'descricao' => $this->descricao,
@@ -61,33 +60,9 @@ final class LancamentoResource extends JsonResource
             'desaprovado_por' => $this->desaprovado_por,
             'desaprovado_em' => $this->desaprovado_em?->toIso8601String(),
             'motivo_desaprovacao' => $this->motivo_desaprovacao,
-            'rateios' => $this->whenLoaded('rateios', fn (): array => $this->linhasDoRateio()),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function linhasDoRateio(): array
-    {
-        $partes = $this->relationLoaded('partes')
-            ? $this->partes->keyBy('funcionario_id')
-            : collect();
-
-        return array_values($this->rateios
-            ->sortBy('funcionario_id')
-            ->map(function (Rateio $rateio) use ($partes): array {
-                /** @var ParteRateio|null $parte */
-                $parte = $partes->get($rateio->funcionario_id);
-
-                return [
-                    'funcionario_id' => $rateio->funcionario_id,
-                    'funcionario_nome' => $rateio->relationLoaded('funcionario') ? $rateio->funcionario->nome : null,
-                    'percentual' => $rateio->percentual,
-                    'valor_parte' => $parte !== null ? Dinheiro::paraString($parte->valor_parte) : null,
-                ];
-            })
-            ->all());
     }
 
     /**

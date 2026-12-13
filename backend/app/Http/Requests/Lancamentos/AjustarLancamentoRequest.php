@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Lancamentos;
 
-use App\Data\LinhaRateio;
 use App\Models\Lancamento;
 use App\Support\Dinheiro;
-use App\Support\Percentual;
 use Brick\Money\Money;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * QUEM USA: LancamentoController::ajustar.
  * CONCEITOS:
  *   - `valor_final` pode ser "0.00" (o gasto não aconteceu): o ajuste será o original negativo.
- *   - `rateios` é opcional: sem ele, o ajuste copia o rateio do original.
+ *   - O ajuste usa o tipo e o item do original (Spec 04 RN-14); o cliente não escolhe.
  */
 final class AjustarLancamentoRequest extends FormRequest
 {
@@ -34,10 +32,6 @@ final class AjustarLancamentoRequest extends FormRequest
         return [
             'valor_final' => ['required', 'string', 'regex:'.Dinheiro::REGEX_POSITIVO],
             'descricao' => ['required', 'string', 'min:1', 'max:255'],
-            'rateios' => ['nullable', 'array', 'list'],
-            'rateios.*' => ['array:funcionario_id,percentual'],
-            'rateios.*.funcionario_id' => ['required', 'integer'],
-            'rateios.*.percentual' => ['required', 'string', 'regex:'.Percentual::REGEX],
         ];
     }
 
@@ -53,11 +47,5 @@ final class AjustarLancamentoRequest extends FormRequest
     public function valorFinal(): Money
     {
         return Dinheiro::de($this->string('valor_final')->toString());
-    }
-
-    /** @return list<LinhaRateio>|null null = copiar do original */
-    public function rateios(): ?array
-    {
-        return $this->filled('rateios') ? SalvarLancamentoRequest::linhasRateio($this->input('rateios')) : null;
     }
 }

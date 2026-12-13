@@ -9,7 +9,7 @@ namespace App\Enums;
  * POR QUE EXISTE: [Spec 04 RN-02] a origem é definida pela Action que cria, NUNCA pelo cliente.
  *   Ela também decide uma regra: só AJUSTE pode ter valor negativo (RN-14).
  * QUEM USA: Lancamento (cast), CriarRascunhoLancamento, filtros da lista.
- * VEJA TAMBÉM: docs/specs/04-lancamentos-e-rateio.md.
+ * VEJA TAMBÉM: docs/specs/04-lancamentos.md.
  */
 enum OrigemLancamento: string
 {

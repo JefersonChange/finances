@@ -11,21 +11,22 @@ declare(strict_types=1);
  *     desfeito no fim da transação do teste, então o banco volta inteiro depois.
  */
 
-use App\Models\Funcionario;
 use App\Models\Lancamento;
 use Illuminate\Support\Facades\DB;
 
 it('sai com 0 e mostra OK num banco correto', function (): void {
-    Lancamento::factory()->aprovado()->rateioInteiro()->create();
-    Lancamento::factory()->create(); // rascunho sem rateio é permitido (RN-10)
+    Lancamento::factory()->aprovado()->create();
+    Lancamento::factory()->create();
 
     $this->artisan('invariantes:verificar')
         ->expectsOutputToContain('Todas as invariantes verificáveis no banco estão OK.')
         ->assertExitCode(0);
 });
 
-it('I3: rateio inserido à força somando 90 → exit 1', function (): void {
-    Lancamento::factory()->comRateio([[Funcionario::factory()->create(), '90.00']])->create();
+it('I3: lançamento apontando para item que não existe (FK removida à força) → exit 1', function (): void {
+    $lancamento = Lancamento::factory()->create();
+    DB::statement('ALTER TABLE lancamentos DROP CONSTRAINT lancamentos_item_id_foreign');
+    DB::update('UPDATE lancamentos SET item_id = 999999 WHERE id = ?', [$lancamento->id]);
 
     $this->artisan('invariantes:verificar')
         ->expectsTable(
@@ -35,15 +36,9 @@ it('I3: rateio inserido à força somando 90 → exit 1', function (): void {
         ->assertExitCode(1);
 });
 
-it('I4: aprovado sem rateio inserido à força → exit 1', function (): void {
-    Lancamento::factory()->aprovado()->create();
-
-    $this->artisan('invariantes:verificar')->assertExitCode(1);
-});
-
 it('I1: aprovado sem aprovado_por (com o CHECK removido) → exit 1', function (): void {
     DB::statement('ALTER TABLE lancamentos DROP CONSTRAINT lancamentos_aprovado_tem_aprovador');
-    $lancamento = Lancamento::factory()->rateioInteiro()->create();
+    $lancamento = Lancamento::factory()->create();
     DB::update("UPDATE lancamentos SET status = 'APROVADO' WHERE id = ?", [$lancamento->id]);
 
     $this->artisan('invariantes:verificar')->assertExitCode(1);
@@ -57,7 +52,7 @@ it('I5: coluna de dinheiro em float → exit 1', function (): void {
 
 it('I7 [Spec 10 RN-14]: valor de mês fechado mudado por fora (trigger desligado) → hash não bate, exit 1', function (): void {
     $mes = now()->subMonths(2)->startOfMonth();
-    $lancamento = Lancamento::factory()->competencia($mes->toDateString())->valor('100.00')->aprovado()->rateioInteiro()->create();
+    $lancamento = Lancamento::factory()->competencia($mes->toDateString())->valor('100.00')->aprovado()->create();
     fecharMes($mes->toDateString());
 
     $this->artisan('invariantes:verificar')->assertExitCode(0);
@@ -84,8 +79,7 @@ function linhasEsperadas(array $quebradas): array
 {
     $descricoes = [
         'I1' => 'Todo lançamento APROVADO tem aprovado_por e aprovado_em',
-        'I3' => 'A soma dos percentuais do rateio de cada lançamento é 100',
-        'I4' => 'Todo lançamento APROVADO tem ao menos uma linha de rateio',
+        'I3' => 'Todo lançamento pertence a exatamente um item existente',
         'I5' => 'Toda coluna de dinheiro (valor*) é NUMERIC, nunca float',
         'I6' => 'Nenhum arquivo (sha256) nem nota (chave de acesso) aprovado duas vezes',
     ];
@@ -107,6 +101,7 @@ function linhasEsperadas(array $quebradas): array
 
     foreach ([
         'I2' => 'Nenhuma tool MCP aprova: garantida por testes (F6)',
+        'I4' => 'Retirada (era: aprovado tem rateio). O rateio saiu com o ADR 12',
         'I8' => 'Números do MCP vêm de SQL: garantida por testes (F6)',
         'I9' => 'Nenhum CPF/CNPJ sai pelo MCP: garantida por testes (F6)',
         'I10' => 'ROI com investimento zero é null: garantida por teste (tests/Feature/Reports/RoiTest.php)',

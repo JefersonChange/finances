@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  * CONCEITOS:
  *   - Ordem das checagens: papel (403) → mês corrente/futuro (422) → já fechado (409) →
  *     pendências (409 com a lista).
- *   - `LOCK TABLE lancamentos, rateios IN SHARE MODE`: durante o fechamento ninguém grava
+ *   - `LOCK TABLE lancamentos IN SHARE MODE`: durante o fechamento ninguém grava
  *     lançamento (quem tentar espera alguns milissegundos). Sem isso, uma aprovação que
  *     começasse junto poderia entrar no mês DEPOIS do snapshot calculado e ANTES do registro
  *     gravado, e o hash não bateria mais. Fechar mês é raro; a espera curta é um preço baixo.
@@ -56,7 +56,7 @@ final class FecharPeriodo
         }
 
         return DB::transaction(function () use ($mes, $usuario): PeriodoFechado {
-            DB::statement('LOCK TABLE lancamentos, rateios IN SHARE MODE');
+            DB::statement('LOCK TABLE lancamentos IN SHARE MODE');
 
             // [Q10.2] Mês fechado não reabre e não fecha de novo.
             if (PeriodoFechado::query()->whereKey($mes->toDateString())->lockForUpdate()->exists()) {

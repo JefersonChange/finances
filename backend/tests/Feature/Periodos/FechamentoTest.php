@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 
 use App\Enums\PapelUsuario;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\PeriodoFechado;
 use App\Models\TipoLancamento;
@@ -35,7 +35,7 @@ function fecharPelaApi(string $competencia, PapelUsuario $papel = PapelUsuario::
 }
 
 it('RN-12: admin fecha mês passado → 201 com hash de 64 caracteres', function (): void {
-    Lancamento::factory()->competencia($this->mes->addDays(9)->toDateString())->valor('300.00')->aprovado()->rateioInteiro()->create();
+    Lancamento::factory()->competencia($this->mes->addDays(9)->toDateString())->valor('300.00')->aprovado()->create();
 
     $resposta = fecharPelaApi($this->competencia)
         ->assertCreated()
@@ -111,11 +111,11 @@ it('seção 9: mês sem nenhum lançamento pode ser fechado (snapshot vazio)', f
 });
 
 it('RN-14: recalcular o snapshot de um mês fechado dá o MESMO hash', function (): void {
-    $ana = Funcionario::factory()->create();
-    $bia = Funcionario::factory()->create();
-    Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->valor('1000.00')->aprovado()->comRateio([[$ana, '70.00'], [$bia, '30.00']])->create();
+    $carro = Item::factory()->create();
+    $curso = Item::factory()->create();
+    Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->valor('1000.00')->aprovado()->doItem($carro)->create();
     Lancamento::factory()->competencia($this->mes->addDays(5)->toDateString())->valor('333.33')->aprovado()
-        ->comRateio([[$ana, '33.34'], [$bia, '66.66']])->create(['tipo_id' => TipoLancamento::factory()->retorno()->create()->id]);
+        ->doItem($curso)->create(['tipo_id' => TipoLancamento::factory()->retorno()->create()->id]);
 
     $hash = fecharPelaApi($this->competencia)->assertCreated()->json('data.snapshot_hash');
 
@@ -123,12 +123,12 @@ it('RN-14: recalcular o snapshot de um mês fechado dá o MESMO hash', function 
     $this->artisan('invariantes:verificar')->assertExitCode(0);
 });
 
-it('[Decisão ADR 7] renomear funcionário ou tipo depois do fechamento não muda o hash', function (): void {
-    $ana = Funcionario::factory()->create(['nome' => 'Ana Exemplo']);
-    $lancamento = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->rateioInteiro($ana)->create();
+it('[Decisão ADR 7] renomear item ou tipo depois do fechamento não muda o hash', function (): void {
+    $carro = Item::factory()->create(['nome' => 'Carro', 'nome_normalizado' => 'carro']);
+    $lancamento = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->doItem($carro)->create();
     $hash = fecharPelaApi($this->competencia)->json('data.snapshot_hash');
 
-    $ana->update(['nome' => 'Ana Renomeada']);
+    $carro->update(['nome' => 'Carro antigo', 'nome_normalizado' => 'carro antigo']);
     TipoLancamento::query()->whereKey($lancamento->tipo_id)->update(['nome' => 'Outro nome']);
 
     expect(SnapshotPeriodo::hash(app(SnapshotPeriodo::class)->calcular($this->mes)))->toBe($hash);
@@ -141,16 +141,15 @@ it('RN-13: JSON canônico ordena as chaves em todos os níveis, sem espaços, li
 });
 
 it('RN-15/I7: trigger recusa UPDATE, DELETE e INSERT por SQL direto em mês fechado', function (): void {
-    $lancamento = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->rateioInteiro()->create();
+    $lancamento = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->create();
     fecharMes($this->mes->toDateString());
 
     $tentativas = [
         'update lançamento' => fn () => DB::table('lancamentos')->where('id', $lancamento->id)->update(['descricao' => 'mudou']),
         'delete lançamento' => fn () => DB::table('lancamentos')->where('id', $lancamento->id)->delete(),
-        'update rateio' => fn () => DB::table('rateios')->where('lancamento_id', $lancamento->id)->update(['percentual' => '100.00']),
-        'insert rateio' => fn () => DB::table('rateios')->insert(['lancamento_id' => $lancamento->id, 'funcionario_id' => Funcionario::factory()->create()->id, 'percentual' => '0.01']),
+        'trocar o item' => fn () => DB::table('lancamentos')->where('id', $lancamento->id)->update(['item_id' => Item::factory()->create()->id]),
         'insert lançamento' => fn () => DB::table('lancamentos')->insert([
-            'tipo_id' => $lancamento->tipo_id, 'descricao' => 'novo', 'valor' => '1.00',
+            'item_id' => $lancamento->item_id, 'tipo_id' => $lancamento->tipo_id, 'descricao' => 'novo', 'valor' => '1.00',
             'data_competencia' => $this->mes->addDays(3)->toDateString(), 'origem' => 'FORM', 'status' => 'RASCUNHO',
             'created_at' => now(), 'updated_at' => now(),
         ]),
@@ -181,7 +180,7 @@ it('RN-15/I7: mover um lançamento de mês aberto PARA dentro do mês fechado ta
 });
 
 it('RN-15/I7: pela API, aprovar rascunho de mês fechado → 409', function (): void {
-    $rascunho = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->rateioInteiro()->create();
+    $rascunho = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->create();
     fecharMes($this->mes->toDateString());
 
     entrarComo(PapelUsuario::Revisor)->postJson("/api/v1/lancamentos/{$rascunho->id}/aprovar")->assertConflict();
@@ -213,8 +212,8 @@ it('lista os meses fechados para todos os papéis', function (): void {
 });
 
 it('RN-16: o lançamento informa mes_fechado para a tela escolher entre Desaprovar e Ajustar', function (): void {
-    $fechado = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->rateioInteiro()->create();
-    $aberto = Lancamento::factory()->aprovado()->rateioInteiro()->create();
+    $fechado = Lancamento::factory()->competencia($this->mes->addDays(1)->toDateString())->aprovado()->create();
+    $aberto = Lancamento::factory()->aprovado()->create();
     fecharMes($this->mes->toDateString());
 
     entrarComo(PapelUsuario::Consulta)->getJson("/api/v1/lancamentos/{$fechado->id}")->assertJsonPath('data.mes_fechado', true);

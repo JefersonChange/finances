@@ -44,9 +44,9 @@ function nfeFicticia(id: string): { xml: string; chave: string } {
   return { xml, chave }
 }
 
-async function abrirNovoCusto(page: Page, funcionario = 'Ana Exemplo') {
-  await page.getByRole('link', { name: 'Funcionários' }).click()
-  await page.getByRole('link', { name: `Adicionar custo de ${funcionario}` }).click()
+async function abrirNovoCusto(page: Page, item = 'Cartão de crédito') {
+  await page.getByRole('link', { name: 'Itens' }).click()
+  await page.getByRole('link', { name: `Adicionar custo de ${item}` }).click()
   await expect(page.getByRole('heading', { name: 'Novo custo' })).toBeVisible()
   await page.getByRole('combobox', { name: 'Tipo de custo', exact: true }).selectOption({ index: 1 })
   await expect(page.getByRole('heading', { name: 'Comprovantes' })).toBeVisible()
@@ -99,8 +99,8 @@ test('XML de NF-e: rascunho → anexo → conferência; lançamento segue rascun
   await expect(page.getByText('Comprovante conferido. O lançamento continua rascunho')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Documentos' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Funcionários' }).click()
-  await page.getByRole('link', { name: 'Ana Exemplo', exact: true }).click()
+  await page.getByRole('link', { name: 'Itens' }).click()
+  await page.getByRole('link', { name: 'Cartão de crédito', exact: true }).click()
   await page.getByRole('link', { name: 'Custos' }).click()
   await page.getByLabel('Buscar na descrição').fill(`Ficticia ${id}`)
   const lancamento = page.getByRole('row', { name: new RegExp(`Papelaria Ficticia ${id}`) })

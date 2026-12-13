@@ -10,7 +10,7 @@ namespace App\Reports;
  *   ROI = (retorno − investimento) ÷ investimento, arredondado a 4 casas.
  *   Sem investimento (0), o ROI é NULL (a tela mostra "—"), nunca erro de divisão por zero nem
  *   "infinito". Quem faz isso é o NULLIF(investimento, 0): divide por NULL → resultado NULL.
- * QUEM USA: relatórios da F5 (ResumoPorFuncionarioMes, RankingRoi...) e tests/Feature/Reports/RoiTest.php.
+ * QUEM USA: relatórios da F5 (ResumoPorItemMes, RankingRoi...) e tests/Feature/Reports/RoiTest.php.
  * EXEMPLO: investimento 1000.00 e retorno 1250.00 → 0.2500 (25%). Investimento 0 → NULL.
  * CONCEITOS:
  *   - Recebe EXPRESSÕES SQL (nomes de colunas ou subconsultas), não valores do usuário.

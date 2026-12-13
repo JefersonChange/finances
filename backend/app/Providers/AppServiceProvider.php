@@ -9,7 +9,7 @@ use App\Extracao\CalculadoraConfianca;
 use App\Extracao\DocumentExtractor;
 use App\Extracao\OrquestradorExtracao;
 use App\Models\Documento;
-use App\Models\Funcionario;
+use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
 use App\Models\User;
@@ -54,7 +54,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Relation::morphMap([
             'usuario' => User::class,
-            'funcionario' => Funcionario::class,
+            'item' => Item::class,
             'tipo_lancamento' => TipoLancamento::class,
             'lancamento' => Lancamento::class,
             'documento' => Documento::class,

@@ -1,8 +1,8 @@
 <!--
-  O QUE É: painel "Evolução" de um funcionário: gráfico (carregado sob demanda) ou tabela.
+  O QUE É: painel "Evolução" de um item: gráfico (carregado sob demanda) ou tabela.
   POR QUE EXISTE: [Spec 10 seção 8] gráfico com "tabela alternativa acessível (botão ver como
     tabela)": quem usa leitor de tela, ou só quer os números, lê a tabela com os mesmos dados.
-  QUEM USA: DashboardView, FuncionarioDetalheView.
+  QUEM USA: DashboardView, ItemDetalheView.
   CONCEITOS:
     - [Vue] defineAsyncComponent + Suspense: o GraficoEvolucao (e o Chart.js) só é baixado na
       primeira vez que aparece; o slot #fallback mostra um skeleton enquanto isso.
@@ -19,7 +19,7 @@ import type { PontoEvolucao } from '@/types/relatorio'
 import { formatarCompetencia, formatarMoeda, formatarRoi } from '@/utils/formatar'
 
 const props = defineProps<{
-  funcionarioId: number | null
+  itemId: number | null
   de: string
   ate: string
   titulo?: string
@@ -29,12 +29,12 @@ const props = defineProps<{
 const GraficoEvolucao = defineAsyncComponent(() => import('./GraficoEvolucao.vue'))
 
 const { dados, carregando, erro, executar } = useEvolucao(
-  () => props.funcionarioId,
+  () => props.itemId,
   () => props.de,
   () => props.ate,
 )
 const comoTabela = ref(false)
-/** Se o Chart.js falhar (ex.: headless sem canvas), a ficha do funcionário não pode cair inteira. */
+/** Se o Chart.js falhar (ex.: headless sem canvas), a ficha do item não pode cair inteira. */
 const graficoIndisponivel = ref(false)
 onErrorCaptured(() => {
   graficoIndisponivel.value = true
@@ -66,8 +66,8 @@ const colunas: ColunaTabela<PontoEvolucao>[] = [
 ]
 
 function tentarDeNovo(): void {
-  if (props.funcionarioId !== null)
-    void executar(props.funcionarioId, { de: props.de, ate: props.ate })
+  if (props.itemId !== null)
+    void executar(props.itemId, { de: props.de, ate: props.ate })
 }
 </script>
 
@@ -89,8 +89,8 @@ function tentarDeNovo(): void {
       </BaseButton>
     </header>
 
-    <p v-if="props.funcionarioId === null" class="text-sm text-slate-600">
-      Escolha um funcionário para ver a evolução.
+    <p v-if="props.itemId === null" class="text-sm text-slate-600">
+      Escolha um item para ver a evolução.
     </p>
     <BaseDataTable
       v-else-if="comoTabela || erro || graficoIndisponivel"

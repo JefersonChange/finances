@@ -2,7 +2,7 @@
  * O QUE É: aviso de "alterações não salvas" ao sair de um formulário.
  * POR QUE EXISTE: [Spec 02 seção 8] quem preencheu metade de um lançamento e clicou noutro menu
  *   sem querer não pode perder o que digitou sem pelo menos ser perguntado.
- * QUEM USA: FuncionarioFormView, LancamentoFormView.
+ * QUEM USA: ItemFormView, LancamentoFormView.
  * CONCEITOS:
  *   - [Vue] onBeforeRouteLeave: guard de rota dentro do componente; devolver `false` cancela a
  *     navegação dentro da SPA.

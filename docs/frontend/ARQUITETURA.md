@@ -1,7 +1,5 @@
 # Arquitetura do frontend (Vue 3)
 
-> **Aviso (2026-12-13):** o produto passou a ser um controle financeiro **por item**, sem rateio ([ADR 12](../adr/0012-controle-financeiro-por-item.md)). Este guia descreve o código **atual**, que ainda usa funcionários e rateio até a fase **FI** (PROMPT seção 14). A FI atualiza este arquivo junto com o código.
-
 > Para iniciantes: cada arquivo tem um cabeçalho explicando o que é e por que existe. Os recursos do Vue estão marcados com `[Vue]`; rode `grep -rn "\[Vue\]" frontend/src` para montar seu roteiro de estudo.
 >
 > O passo a passo para criar um módulo novo, com os arquivos e os nomes reais, está em [trainee.md](./trainee.md).
@@ -33,22 +31,21 @@ flowchart LR
 | `main.ts` | Cria o app, liga Pinia, router, diretivas globais e os callbacks de erro da API | |
 | `router/` | Rotas (lazy), guard de login/papel, título da aba | `index.ts` |
 | `layouts/` | Moldura das páginas: menu por papel, `ErrorBoundary`, `KeepAlive`, `ToastHost` | `AuthLayout`, `AppLayout` |
-| `views/` | Uma página por rota, agrupadas por assunto | `funcionarios/` (detalhe, custos, retornos), `tipos/`, `lancamentos/LancamentoFormView`, `documentos/` |
+| `views/` | Uma página por rota, agrupadas por assunto | `itens/` (lista, formulário, detalhe, custos, retornos), `tipos/`, `lancamentos/LancamentoFormView`, `documentos/` |
 | `components/base/` | Componentes reutilizáveis sem estado global ([ADR 10](../adr/0010-componentes-base-proprios.md)) | `MoneyInput`, `BaseDataTable<T>`, `BaseModal` |
-| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/RateioEditor`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField` |
+| `components/<assunto>/` | Componentes de negócio (podem conhecer tipos do domínio) | `lancamentos/ModalAjuste`, `lancamentos/ModalMotivo`, `documentos/DocumentViewer`, `documentos/ExtractionField` |
 | `composables/` | Lógica reutilizável com estado, um estado por chamada | `useApi`, `useFilters`, `usePagination`, `useUnsavedChanges`, `useExtractionStatus` (polling), `useDocumentViewer`, `useKeyboardShortcuts`, `useRevisaoForm` |
 | `directives/` | Diretivas customizadas (comportamento ligado ao DOM) | `v-autofocus`, `v-click-outside`, `v-shortcut` |
 | `stores/` | Estado global (Pinia setup stores) | `useAuthStore`, `useTiposStore` (cache), `useNotificacoesStore` |
-| `services/api/` | Funções HTTP tipadas, uma por operação | `funcionarios.ts`, `lancamentos.ts`, `documentos.ts`, `erros.ts` |
-| `schemas/` | Zod, espelho dos FormRequests + `regras-backend.json` (gerado) | `funcionario.ts`, `lancamento.ts`, `revisao.ts` |
-| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `funcionario.ts`, `documento.ts` |
+| `services/api/` | Funções HTTP tipadas, uma por operação | `itens.ts`, `lancamentos.ts`, `documentos.ts`, `erros.ts` |
+| `schemas/` | Zod, espelho dos FormRequests + `regras-backend.json` (gerado) | `item.ts`, `lancamento.ts`, `revisao.ts` |
+| `types/` | Tipos do domínio, espelho dos Resources | `lancamento.ts`, `item.ts`, `documento.ts` |
 | `utils/` | Funções puras | `dinheiro.ts`, `formatar.ts`, `percentual.ts`, `cpf.ts` |
 
 ## Dinheiro no front (Invariante I5)
 - A API manda e recebe dinheiro como **texto decimal** (`"1234.56"`). Na tela, o `MoneyInput` trabalha com **centavos inteiros** (`Centavos`, um *branded type*).
 - Toda conversão passa por `utils/dinheiro.ts`, feita com texto e inteiros. `parseFloat` e `toFixed` são **proibidos pelo lint** nos arquivos de dinheiro (`app/dinheiro-sem-float` no `eslint.config.ts`).
-- Percentuais do rateio são **centésimos inteiros** (`33,33% = 3333`): "soma 100" vira "soma 10000", uma conta exata.
-- A prévia do valor de cada parte no `RateioEditor` usa a mesma regra da view `partes_rateio` do banco; o valor oficial é sempre o que a API devolve.
+- Não há divisão de valores na tela: cada lançamento pertence a um item e conta inteiro para ele ([ADR 12](../adr/0012-controle-financeiro-por-item.md)).
 
 ## Schemas espelhados (Spec 13 RN-08)
 ```mermaid
@@ -69,8 +66,8 @@ Mudou um FormRequest? Rode `docker compose exec backend php artisan schemas:expo
 4. O guard do router chama `/me` na primeira navegação para saber se já existe sessão.
 
 ## Testes
-- **Vitest** (`npm run test`): componentes base, `RateioEditor`, `useFilters`, utils de dinheiro/data, schemas (inclusive o espelho do backend), store, guard, erros 422, regras de lint.
-- **Playwright** (`make e2e`): roda num container com a imagem oficial do Playwright (sem instalar bibliotecas do Chromium na máquina) contra a API de desenvolvimento. `e2e/dominio.spec.ts` faz o CRUD da F2 (tipo → funcionários → lançamento com rateio → aprovar).
+- **Vitest** (`npm run test`): componentes base, `ItensView`, `useFilters`, utils de dinheiro/data, schemas (inclusive o espelho do backend), store, guard, erros 422, regras de lint.
+- **Playwright** (`make e2e`): roda num container com a imagem oficial do Playwright (sem instalar bibliotecas do Chromium na máquina) contra a API de desenvolvimento. `e2e/dominio.spec.ts` faz o CRUD de domínio (tipo → item → custo e retorno → aprovar → linha do tempo do item) e prova que item inativo não aceita custo novo.
 
 ## Revisão de documento (F3)
 **ADR 11:** no cadastro o comprovante entra primeiro e a extração preenche o formulário de lançamento; o humano escolhe o tipo e salva. Conferir o anexo não cria nem aprova lançamento.

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * O QUE É: exclui um lançamento que ainda é RASCUNHO.
  * POR QUE EXISTE: [Spec 04 RN-06] aprovado não é excluído (sumiria de relatórios); rejeitado
- *   também não (é histórico). As linhas de rateio vão junto (FK ON DELETE CASCADE).
+ *   também não (é histórico).
  * QUEM USA: LancamentoController::destroy.
  */
 final class ExcluirRascunhoLancamento
