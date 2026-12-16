@@ -1,0 +1,9 @@
+# O QUE É: regras do git para fim de linha dos arquivos do repositório.
+# POR QUE EXISTE: script salvo com CRLF (fim de linha do Windows) quebra no Linux.
+#   A primeira linha vira "#!/bin/bash\r" e o sistema não acha o "bash\r".
+#   Foi assim que o hook .claude/hooks/gitroute-reminder.sh parou de rodar sem avisar.
+# QUEM USA: o git, ao gravar e ao fazer checkout dos arquivos (vale também no Windows/WSL).
+# VEJA TAMBÉM: .claude/settings.json (registra o hook).
+
+# Scripts de shell sempre com LF, em qualquer sistema.
+*.sh text eol=lf
