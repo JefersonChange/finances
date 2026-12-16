@@ -28,7 +28,7 @@ Só o sistema (Job na fila `extracao`). Nenhum humano chama extratores diretamen
 - **RN-05:** Ordem: `NfeXmlExtractor` → `PdfTextLayerExtractor` → `LocalVisionExtractor` (Spec 07). [Decisão] Vai do mais barato e mais confiável para o mais caro e menos confiável ([ADR 4](../adr/0004-extracao-em-cascata.md)).
 - **RN-06:** Para cada estratégia, na ordem: se `supports` for falso, pula. Se for verdadeiro, roda `extract`. Há **sucesso** quando o resultado tem `valor_total` preenchido e normalizável. No primeiro sucesso, a cascata **para** e o resultado dessa estratégia é usado **inteiro**: as estratégias não se combinam (Q06.1). Os resultados das tentativas sem sucesso são descartados, mas ficam listados em `estrategias` com o motivo.
 - **RN-07:** Se nenhuma estratégia tiver sucesso, o documento vai para `AGUARDANDO_REVISAO` com o aviso `EXTRACAO_INCOMPLETA`, e o formulário usa o resultado parcial da **última** estratégia que rodou (ou fica vazio). `FALHA` é só para erro técnico: arquivo ilegível, timeout, dependência ausente ou duplicata.
-- **RN-08:** `documentos.texto_extraido` recebe o texto da estratégia vencedora; se ela não produz texto, recebe a camada de texto do PDF, quando existir (Spec 15).
+- **RN-08:** `documentos.texto_extraido` recebe o texto da estratégia vencedora; se ela não produz texto, recebe a camada de texto do PDF, quando existir.
 
 **NfeXmlExtractor**
 - **RN-09:** Suporta XML cuja raiz é `nfeProc` ou `NFe` no namespace `http://www.portalfiscal.inf.br/nfe`. Lê `infNFe/@Id` (chave), `emit/CNPJ`, `emit/xNome`, `ide/dhEmi`, `ide/mod`, `ide/serie`, `ide/nNF`, `total/ICMSTot/vNF`, `vDesc`, `vFrete` e cada `det/prod` (`xProd`, `qCom`, `vUnCom`, `vProd`). Fonte `XML`; `bbox = null`.

@@ -162,7 +162,7 @@ final class NfeXmlExtractor implements DocumentExtractor
         }
     }
 
-    /** Texto para busca futura (Spec 15): emitente e descrições dos itens, sem o XML cru. */
+    /** Texto para documentos.texto_extraido (Spec 06 RN-08): emitente e descrições dos itens, sem o XML cru. */
     private function textoLegivel(ExtractionResult $r): string
     {
         $linhas = [($r->valor('emitente_nome') ?? '')];

@@ -23,5 +23,5 @@ Todo número mostrado em tela, exportado em CSV ou devolvido por uma tool MCP sa
 
 ## Consequências
 - Um teste compara a saída de cada tool MCP com a consulta SQL direta (I8).
-- Uma pergunta que as tools não cobrem não é respondida "no chute": o modelo chama `registrar_lacuna`, e as lacunas mostram o que falta construir (Spec 15).
+- Uma pergunta que as tools não cobrem não é respondida "no chute": o modelo chama `registrar_lacuna`, e as lacunas mostram o que falta construir (Spec 12 RN-09).
 - Quem lê o código encontra todas as fórmulas de negócio em `app/Reports/`, num lugar só.

@@ -26,7 +26,7 @@
 | 12 | [Servidor MCP](12-servidor-mcp.md) | Implementada | F6 | 01, 02, 03, 04, 10, 11 |
 | 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
 | 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
-| 15 | [Preparação para o RAG](15-preparacao-rag.md) | Aprovada | F7 | 04, 05, 10, 12, 14 |
+| 15 | [Preparação para o RAG](15-preparacao-rag.md) | Removida | — | — |
 
 ## Fases e specs (PROMPT.md, seção 14)
 
@@ -40,7 +40,7 @@
 | F5 Relatórios | 10 |
 | **FI Itens** | 00, 01, 02, 04, 10, 11, 12, 13, 14 (funcionários → itens, sem rateio; ADR 12) |
 | F6 MCP | 11, 12 |
-| F7 Acabamento | 15 (+ observação: roteiro para MCP hospedado, Spec 12 seção 13) |
+| F7 Acabamento | revisão de todas (+ observação: roteiro para MCP hospedado, Spec 12 seção 13) |
 
 ## ADRs previstos (`docs/adr/`)
 
@@ -51,7 +51,7 @@
 | 3 | `0003-masker-php-vs-presidio.md` | F6 (escrito) |
 | 4 | `0004-extracao-em-cascata.md` | F3 |
 | 5 | `0005-numeros-via-sql.md` | F0 |
-| 6 | `0006-rag-adiado.md` | F7 |
+| 6 | `0006-sem-rag.md` | 2026-12-16 (RAG fora do projeto) |
 | 7 | `0007-fechamento-e-ajustes.md` | F5 |
 | 8 | `0008-spa-sanctum-cookie.md` | F0 |
 | 9 | `0009-sem-markitdown.md` | F6 (escrito) |
@@ -75,6 +75,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
 9. **Tipo primeiro; extração preenche o formulário** (Specs 00, 03, 04, 05, 07, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)): no cadastro o humano escolhe o tipo de custo ou de retorno, anexa o documento, a extração preenche os campos e o arquivo fica ao lado. O modelo não classifica tipo. `AprovarDocumento` não cria lançamento. Recorrências saíram do produto (Spec 09).
 10. **Controle financeiro por item** ([ADR 12](../adr/0012-controle-financeiro-por-item.md), 2026-12-13): o sistema deixa de ser "investimento e retorno por funcionário" e passa a controlar **qualquer item** (cartão de crédito, curso, carro, contrato), para pessoa física ou jurídica. Funcionário → Item; rateio sai (um item por lançamento); I3 redefinida e I4 retirada; pseudônimos do MCP saem. Nova fase **FI** antes da F6.
+11. **Sem RAG** ([ADR 6](../adr/0006-sem-rag.md), 2026-12-16): o projeto não terá RAG nem preparação para ele. A Spec 15 fica `Removida`, o banco troca `pgvector/pgvector` por `postgres:19-bookworm` e a F7 perde o item "ADR 6 (RAG)". `texto_extraido`, `observacao`, `snapshot` e `mcp_lacunas` continuam, cada um pelo seu motivo.
 
 ## Perguntas em aberto
 
@@ -116,13 +117,14 @@ Nenhuma.
 | Q12.4 | MCP só local: token fixo com hash no `.env`, em nome de `MCP_USUARIO_EMAIL`; MCP hospedado vira observação da F7 |
 | Q13.1 / Q13.2 | Zod à mão + teste de comparação; sem tema escuro |
 | Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
-| Q15.1 | Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias |
+| Q15.1 | ~~Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias~~ (sem efeito: Spec 15 removida, ADR 6) |
 | Q16.1 | Comprovante primeiro no cadastro; extração preenche o formulário; tipo só o humano (ADR 11) |
 
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
 | 2026-12-13 | Specs da mudança 10 → Aprovada; fase FI liberada | Aprovação explícita do usuário |
+| 2026-12-16 | Mudança 11: Spec 15 → Removida; ADR 6 escrito; banco em `postgres:19-bookworm` | Decisão do usuário: sem RAG (ADR 6) |
 | 2026-12-13 | Mudança 10 / ADR 12: controle financeiro por item (PF ou PJ); fase FI; specs 00, 01, 02, 04, 10–14 → Em revisão; specs 02 e 04 renomeadas | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Gastos e retornos por funcionário; dropdown de tipo separado por direção | Pedido do usuário |
 | 2026-12-13 | ADR 11: comprovante primeiro; extração preenche o formulário; `lancamento_id` null até o save | Pedido do usuário |

@@ -6,7 +6,7 @@ Sistema de **controle financeiro por item**, para **pessoa física** ou **pessoa
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **F6 entregue** (servidor MCP local com 8 tools e masker de CPF/CNPJ), sobre a FI (itens no lugar de funcionários, ADR 12), a F5 (relatórios em SQL, dashboard, fechamento de mês) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F7** (acabamento, preparação para RAG e roteiro do MCP hospedado). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **F6 entregue** (servidor MCP local com 8 tools e masker de CPF/CNPJ), sobre a FI (itens no lugar de funcionários, ADR 12), a F5 (relatórios em SQL, dashboard, fechamento de mês) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F7** (acabamento e roteiro do MCP hospedado). O RAG saiu do projeto ([ADR 6](docs/adr/0006-sem-rag.md)). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 
@@ -30,7 +30,7 @@ Fora do desenvolvimento, crie o primeiro admin com `docker compose exec backend 
 
 | Serviço | Porta (padrão) | Para que serve |
 |---|---|---|
-| `postgres` | 5432 | Banco (imagem pgvector: a extensão fica disponível, sem uso na v1) |
+| `postgres` | 5432 | Banco (imagem oficial `postgres:19-bookworm`) |
 | `redis` | 6379 | Fila, cache e sessões |
 | `ollama` | 11435 | Modelo de IA local, só CPU, para extrair dados de documentos (F4) |
 | `backend` | 8000 | API Laravel (`/api/v1`) e servidor MCP (`/mcp`). Publicada só em `127.0.0.1` |

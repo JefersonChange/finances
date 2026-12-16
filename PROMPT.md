@@ -44,7 +44,7 @@ docs/specs/
 ├── 12-servidor-mcp.md
 ├── 13-frontend-arquitetura.md         # camadas, componentes base, tabela de recursos do Vue
 ├── 14-infraestrutura-e-qualidade.md   # docker, CI, lint, análise estática
-└── 15-preparacao-rag.md
+└── 15-preparacao-rag.md            # Removida (só o registro; ADR 6)
 ```
 
 A lista acima é o ponto de partida. Se, ao detalhar, uma spec ficar grande demais (mais de cerca de 300 linhas ou mais de uma responsabilidade), divida-a e atualize o índice.
@@ -149,7 +149,7 @@ Pedido via MCP ─► Mascaramento ───────────────
 |---|---|
 | Backend | Laravel (versão estável mais recente; hoje 13.x) com PHP 8.4+ |
 | Frontend | Vue 3 (Composition API + `<script setup>` + TypeScript) com Vite, SPA separada |
-| Banco | PostgreSQL (imagem `pgvector/pgvector` para deixar a extensão **disponível**, sem usá-la agora) |
+| Banco | PostgreSQL (imagem oficial `postgres:19-bookworm`; sem pgvector, ADR 6) |
 | Fila | Redis + Laravel Horizon |
 | Modelo de IA | **Local/offline, sem custo variável**: Ollama rodando em **CPU** com um modelo pequeno especializado em OCR (começar com GLM-OCR; o modelo é configurável por `.env`). Usado **somente** na extração de documentos |
 | Privacidade | `SensitiveDataMasker` em PHP (regex + dígito verificador de CPF/CNPJ, incluindo CNPJ alfanumérico) atrás da interface `PiiMasker` |
@@ -159,7 +159,7 @@ Pedido via MCP ─► Mascaramento ───────────────
 
 - Microsoft Presidio (substituído pelo `SensitiveDataMasker`; a interface `PiiMasker` permite trocar no futuro).
 - MarkItDown.
-- **RAG / embeddings / pgvector em uso.** Apenas guardar os dados que o RAG usaria no futuro (seção 11).
+- **RAG / embeddings / pgvector.** Fora do projeto, sem preparação dedicada (seção 11, ADR 6).
 - Sugestão automática de categoria pelo modelo.
 - Texto narrativo gerado por IA nos relatórios.
 - **Chat com IA dentro do Vue.** As perguntas em linguagem natural acontecem por clientes MCP externos.
@@ -192,7 +192,7 @@ Crie o comando `php artisan invariantes:verificar`, que roda as consultas de ver
 ```
 /
 ├── README.md                  # visão geral, como subir, mapa da documentação
-├── docker-compose.yml         # postgres(pgvector), redis, ollama, backend, frontend
+├── docker-compose.yml         # postgres, redis, ollama, backend, frontend
 ├── docs/
 │   ├── specs/                 # especificações (seção 0.1): o contrato do que é construído
 │   ├── adr/                   # Architecture Decision Records (um arquivo por decisão)
@@ -211,7 +211,7 @@ Crie o comando `php artisan invariantes:verificar`, que roda as consultas de ver
 3. `SensitiveDataMasker` em PHP em vez do Microsoft Presidio
 4. Extração em cascata: determinístico primeiro, modelo por último
 5. Números via SQL, nunca via modelo
-6. RAG adiado e o que foi preparado para ele
+6. Sem RAG no projeto (e sem preparação dedicada para ele)
 7. Fechamento de período e lançamentos de ajuste
 8. SPA separada com Sanctum (cookie) em vez de Inertia
 9. Por que não usar MarkItDown
@@ -279,11 +279,11 @@ Crie as migrations com comentários explicando cada constraint. Tabelas mínimas
 - `users`: com papel (`admin`, `revisor`, `consulta`) via Enum.
 - `itens`: `nome`, `nome_normalizado UNIQUE` (sem diferenciar maiúscula ou acento), `descricao`, `ativo`. Sem CPF, CNPJ ou titular (Spec 02, ADR 12). Substitui a antiga `funcionarios`.
 - `tipos_lancamento`: `nome`, `direcao` (`CUSTO`|`RETORNO`), `descricao`, `ativo`; `UNIQUE(nome, direcao)`.
-- `documentos`: `lancamento_id` (FK nullable: null no cadastro até o save), `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, para o RAG futuro), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`. Sem `tipo_id`.
-- `lancamentos`: `item_id` (obrigatório, I3), `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, para o RAG futuro), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
+- `documentos`: `lancamento_id` (FK nullable: null no cadastro até o save), `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, o texto que a extração leu), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`. Sem `tipo_id`.
+- `lancamentos`: `item_id` (obrigatório, I3), `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, nota livre da pessoa), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
 - ~~`rateios`~~: removida na fase FI. Um lançamento pertence a um item; para dividir um valor, cadastram-se dois lançamentos (ADR 12).
 - `periodos_fechados`: `competencia DATE PK` (primeiro dia do mês), `fechado_por`, `fechado_em`, `snapshot JSONB` (relatório completo), `snapshot_hash CHAR(64)`.
-- `mcp_lacunas`: perguntas que o cliente MCP não conseguiu responder com as tools (`pergunta` mascarada, `contexto`, `criado_em`). É o gatilho para decidir sobre o RAG.
+- `mcp_lacunas`: perguntas que o cliente MCP não conseguiu responder com as tools (`pergunta` mascarada, `contexto`, `criado_em`). Mostra o que falta no MCP (por exemplo, uma tool nova).
 - `auditoria`: quem fez o quê e quando (pode usar `spatie/laravel-activitylog`).
 
 Fuso horário da aplicação: `America/Sao_Paulo`. Datas com hora em `timestamptz`.
@@ -505,22 +505,18 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 ---
 
-## 11. Preparação para o RAG futuro (não implementar o RAG)
+## 11. RAG (removido do projeto em 2026-12-16)
 
-Já previsto acima; confirme que existe:
-- extensão pgvector **disponível** no servidor (imagem Docker), sem tabelas vetoriais;
-- `documentos.texto_extraido` e `lancamentos.observacao` preenchidos;
-- `periodos_fechados.snapshot` com o conteúdo completo;
-- `mcp_lacunas` registrando as perguntas sem resposta.
+O projeto **não tem RAG** nem preparação para ele: sem embeddings, sem tabelas vetoriais, sem a imagem `pgvector/pgvector` e sem roteiro de degraus. A Spec 15 ficou `Removida` e o motivo está no [ADR 6](docs/adr/0006-sem-rag.md).
 
-No ADR 6, descreva os degraus futuros: (1) busca textual do Postgres com `tsvector` em configuração `portuguese`; (2) pgvector + embeddings locais; (3) busca híbrida. Descreva também o **gatilho** para evoluir: lacunas qualitativas recorrentes em `mcp_lacunas`.
+`documentos.texto_extraido`, `lancamentos.observacao`, `periodos_fechados.snapshot` e `mcp_lacunas` continuam, porque cada um serve a outra coisa (ADR 6).
 
 ---
 
 ## 12. Infraestrutura local
 
 `docker-compose.yml` com:
-- `postgres` (`pgvector/pgvector`, volume persistente),
+- `postgres` (`postgres:19-bookworm`, volume persistente),
 - `redis`,
 - `ollama` (só CPU, volume para os modelos, limite de CPU configurável),
 - `backend` (PHP-FPM + Nginx ou `php artisan serve` em dev),
@@ -553,7 +549,7 @@ Script `make setup` (ou `scripts/setup.sh`) que sobe tudo, roda migrations e see
 | **F5** Relatórios | 10 | Consultas SQL, Dashboard, Relatórios, fechamento de mês e ajustes | Testes de ROI e de período fechado (I7); snapshot com hash reprodutível; ADR 7 |
 | **FI** Itens | 00, 01, 02, 04, 10, 11, 12, 13, 14 | Funcionário → Item ([ADR 12](docs/adr/0012-controle-financeiro-por-item.md)): migrations novas que criam `itens`, ligam `lancamentos.item_id` e removem `rateios`, `partes_rateio` e `funcionarios`; Actions, Policies, API, telas (Itens, Item → Custos/Retornos), relatórios por item e seed novos | I3 nova testada no banco e no código; migration de conversão testada; nenhum `funcionario`/`rateio` fora do histórico (`grep`); E2E termina no relatório do item |
 | **F6** MCP + privacidade | 11, 12 | `SensitiveDataMasker`, servidor MCP com as tools da seção 9, tokens na tela de Configurações, `mcp_lacunas` | Testes de I2, I8 e I9; ADRs 3 e 9 |
-| **F7** Acabamento | 15 (+ revisão de todas) | Revisão da documentação, tabela 8.3 totalmente coberta, ADR 6 (RAG), README final com roteiro de estudo para iniciantes | `grep "\[Vue\]"` cobre todos os recursos da tabela 8.3; todas as specs `Implementada`; CI verde; checklist da seção 15 completo |
+| **F7** Acabamento | revisão de todas | Revisão da documentação, tabela 8.3 totalmente coberta, README final com roteiro de estudo para iniciantes | `grep "\[Vue\]"` cobre todos os recursos da tabela 8.3; todas as specs `Implementada`; CI verde; checklist da seção 15 completo |
 
 Em todas as fases de código (F0 a F7), o critério de aceite inclui: **cada critério Dado/Quando/Então das specs da fase tem um teste correspondente**, e o status das specs é atualizado no `SPECS.md`.
 

@@ -30,7 +30,7 @@ O sistema lida com comprovantes (XML de NF-e, PDF de DANFE, foto de cupom) e tem
 |---|---|
 | **MarkItDown na extração** | Ele devolve Markdown "corrido": perde as **coordenadas** de cada palavra, que a tela de revisão usa para destacar o valor na página (Spec 08). Para XML de NF-e, o parser lê o campo exato; converter para Markdown e procurar de novo seria um passo a mais com mais chance de erro. Também traria um runtime Python e suas dependências para o container. |
 | **MarkItDown para o MCP** (mandar o documento convertido ao modelo) | Quebra a minimização do MCP: o texto do comprovante tem CPF, endereço e dados de terceiros (Spec 11 RN-08). Quebra também a I8: números respondidos devem vir de SQL, não de o modelo ler um texto. E o texto de documento é **dado, nunca instrução**: dar o documento inteiro ao modelo abre a porta para injeção de prompt. |
-| **MarkItDown para um RAG futuro** | O RAG está adiado (Spec 15, ADR 6). Se for criado, a decisão de como transformar documentos em texto volta a ser tomada com os dados de `mcp_lacunas` na mão. |
+| **MarkItDown para um RAG futuro** | O projeto não tem RAG ([ADR 6](0006-sem-rag.md)). Se um dia tiver, a decisão de como transformar documentos em texto volta a ser tomada num ADR novo. |
 
 ## Consequências
 

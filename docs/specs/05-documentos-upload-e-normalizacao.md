@@ -68,7 +68,7 @@ Receber comprovantes no **cadastro de lançamento** (primeiro passo: cupom, NF-e
 | `chave_acesso` | char(44) NULL, `UNIQUE` | I6: "a mesma nota não entra duas vezes por arquivos diferentes" |
 | `storage_path`, `mime`, `tamanho_bytes`, `paginas` | | |
 | `status` | varchar `CHECK IN (...)` | `StatusDocumento` Enum |
-| `texto_extraido` | text NULL | RAG futuro (Spec 15) |
+| `texto_extraido` | text NULL | Texto que a extração leu (Spec 06 RN-08) |
 | `extracao` | jsonb NULL | `ExtractionResult` + valores finais (Spec 08) |
 | `erro` | jsonb NULL | `{codigo, mensagem}` |
 | `version` | integer default 1 | Lock otimista |

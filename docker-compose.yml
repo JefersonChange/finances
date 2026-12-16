@@ -27,9 +27,11 @@ x-backend: &backend
       condition: service_healthy
 
 services:
-  # Banco. A imagem do pgvector deixa a extensão `vector` DISPONÍVEL sem usá-la (Spec 15 RN-01).
+  # Banco. Imagem oficial; sem pgvector porque o projeto não tem RAG (ADR 6).
+  # [Decisão] `19-bookworm` mantém a mesma base Debian 12 da imagem antiga: o volume já criado
+  # continua válido e a ordenação de texto (glibc) não muda (docs/adr/0006-sem-rag.md).
   postgres:
-    image: pgvector/pgvector:0.8.7-pg19
+    image: postgres:19-bookworm
     environment:
       POSTGRES_DB: finances
       POSTGRES_USER: finances

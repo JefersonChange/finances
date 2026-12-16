@@ -37,6 +37,6 @@ Termos do domínio usados no código, nas specs e nas telas. No código, os nome
 | **Revisão lado a lado** | Tela para **conferir o anexo**: documento à esquerda, dados fiscais extraídos à direita; tipo do lançamento só leitura. Spec 08. | |
 | **Lock otimista** | Proteção contra dois revisores salvando o mesmo documento: quem salvar com versão antiga recebe 409. | |
 | **MCP** | Model Context Protocol: padrão para um modelo de IA externo usar "ferramentas" (tools) de um sistema. | Claude.ai perguntando o ROI do mês |
-| **Lacuna** | Pergunta que o cliente MCP não conseguiu responder com as tools. Registrada para orientar o RAG futuro. | |
+| **Lacuna** | Pergunta que o cliente MCP não conseguiu responder com as tools. Registrada para mostrar o que falta no MCP (por exemplo, uma tool nova). | |
 | **Masker** | Componente que troca CPF/CNPJ válidos por `[CPF]`/`[CNPJ]` em logs e respostas MCP. | |
 | **Invariante** | Regra que nunca pode ser quebrada (I1 a I10, [Spec 00](specs/00-visao-geral.md)). | Todo lançamento pertence a um item |
