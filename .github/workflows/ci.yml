@@ -27,7 +27,8 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: pgvector/pgvector:0.8.7-pg19
+        # Mesma imagem do docker-compose.yml (ADR 6: sem pgvector).
+        image: postgres:19-bookworm
         env:
           POSTGRES_DB: finances_testing
           POSTGRES_USER: finances
