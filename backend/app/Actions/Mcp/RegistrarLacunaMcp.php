@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * O QUE É: grava uma pergunta que o cliente MCP não conseguiu responder com as tools.
- * POR QUE EXISTE: [Spec 12 RN-09] as lacunas mostram o que falta no MCP (nova tool, busca
- *   textual, RAG na Spec 15). A tool `registrar_lacuna` só valida a entrada e chama esta Action.
+ * POR QUE EXISTE: [Spec 12 RN-09] as lacunas mostram o que falta no MCP (por exemplo,
+ *   uma tool nova). A tool `registrar_lacuna` só valida a entrada e chama esta Action.
  * QUEM USA: App\Mcp\Tools\RegistrarLacuna.
  * CONCEITOS:
  *   - [Invariante I9] [Spec 11 RN-06(c)] pergunta e contexto são mascarados ANTES do INSERT:

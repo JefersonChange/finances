@@ -13,7 +13,7 @@ use App\Enums\FonteCampo;
  * CONCEITOS:
  *   - Sucesso = `valor_total` preenchido (Spec 06 RN-06).
  *   - `itens`: cada item tem descricao, quantidade, valor_unitario e valor_total como CampoExtraido.
- *   - `texto`: texto bruto (vai para documentos.texto_extraido, Spec 15). É DADO, nunca instrução.
+ *   - `texto`: texto bruto (vai para documentos.texto_extraido, Spec 06 RN-08). É DADO, nunca instrução.
  */
 final class ExtractionResult
 {

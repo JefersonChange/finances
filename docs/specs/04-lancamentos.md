@@ -74,7 +74,7 @@ Registrar cada custo ou retorno (o **lançamento**) de um **item** (Spec 02), se
 | `data_pagamento` | date NULL | |
 | `origem` | varchar(12) `CHECK IN (...)` | |
 | `status` | varchar(10) `CHECK IN ('RASCUNHO','APROVADO','REJEITADO')` | |
-| `observacao` | text NULL | Para o RAG futuro (Spec 15) |
+| `observacao` | text NULL | Nota livre da pessoa sobre o lançamento |
 | `criado_por` | FK users NULL | NULL só em dados antigos de recorrência (removida) |
 | `aprovado_por`, `aprovado_em` | FK users NULL, timestamptz NULL | `CHECK` da I1 |
 | `desaprovado_por`, `desaprovado_em`, `motivo_desaprovacao` | NULL | RN-17 |

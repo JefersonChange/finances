@@ -1,8 +1,8 @@
 <!--
   O QUE É: tabela das lacunas do MCP (perguntas que o modelo não conseguiu responder), com filtro
     por período e paginação.
-  POR QUE EXISTE: [Spec 12 seção 8] o admin acompanha o que falta no MCP (nova tool, busca textual
-    ou RAG, Spec 15). As perguntas chegam mascaradas: CPF/CNPJ aparecem como [CPF]/[CNPJ] (I9).
+  POR QUE EXISTE: [Spec 12 seção 8] o admin acompanha o que falta no MCP (por exemplo,
+    uma tool nova). As perguntas chegam mascaradas: CPF/CNPJ aparecem como [CPF]/[CNPJ] (I9).
   QUEM USA: ConfiguracoesMcpView, só para admin (a API devolve 403 para os outros papéis).
   CONCEITOS:
     - [Vue] Componente separado montado com v-if: os filtros na URL e a chamada à API só existem

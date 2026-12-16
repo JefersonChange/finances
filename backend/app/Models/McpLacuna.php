@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * O QUE É: uma pergunta que o cliente MCP não conseguiu responder com as tools.
- * POR QUE EXISTE: [Spec 12 RN-09] serve de sinal para evoluir o MCP (novas tools, busca textual ou
- *   RAG, Spec 15). Quem decide olha a lista na tela de Configurações MCP.
+ * POR QUE EXISTE: [Spec 12 RN-09] serve de sinal para evoluir o MCP (por exemplo, uma tool
+ *   nova). Quem decide olha a lista na tela de Configurações MCP.
  * QUEM USA: RegistrarLacunaMcp (cria), McpController::lacunas (lista), LacunaMcpResource.
  * CONCEITOS:
  *   - [Invariante I9] `pergunta` e `contexto` já estão mascarados quando chegam aqui.

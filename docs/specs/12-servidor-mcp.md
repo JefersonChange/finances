@@ -13,7 +13,7 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
 ## 2. Escopo
 - **Dentro:** servidor com `laravel/mcp`, instruções do servidor, autenticação por **token fixo configurado no `.env`** (só o hash), as 8 tools, `Mcp*Resource`, tela de Configurações MCP (lacunas e "como conectar"), tabela `mcp_lacunas`.
 - **Fora da v1 (vai para a seção 13, fase final):** exposição pública, OAuth e o conector do Claude.ai.
-- **Fora:** chat dentro do Vue (fora da v1); tools que aprovam, rejeitam, excluem ou fecham mês (proibidas, I2); RAG (Spec 15).
+- **Fora:** chat dentro do Vue (fora da v1); tools que aprovam, rejeitam, excluem ou fecham mês (proibidas, I2); RAG (fora do projeto, ADR 6).
 
 ## 3. Atores e permissões
 - O cliente MCP da v1 é um **cliente local, na mesma máquina** (por exemplo Claude Code ou Claude Desktop, aqui chamado de "harness"), que acessa `http://localhost:<porta>/mcp` mandando o token.
