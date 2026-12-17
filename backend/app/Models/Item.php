@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -23,18 +24,20 @@ use Illuminate\Support\Str;
  * QUEM USA: Actions de item, Lancamento, ItemResource, relatórios.
  * CONCEITOS:
  *   - O item NÃO tem direção: aceita custos e retornos (Spec 02 RN-03). Quem tem direção é o tipo.
+ *   - [Decisão] ADR 13: o item pode ter um grupo, e esse vínculo é opcional (Spec 16 RN-01).
  *   - [Laravel] Local scope (`scopeFiltrar`): filtros reutilizáveis chamados como `Item::filtrar(...)`.
- * VEJA TAMBÉM: docs/specs/02-itens.md, docs/adr/0012-controle-financeiro-por-item.md.
+ * VEJA TAMBÉM: docs/specs/02-itens.md, docs/specs/16-grupos.md, docs/adr/0012-controle-financeiro-por-item.md.
  *
  * @property int $id
  * @property string $nome
  * @property string $nome_normalizado
  * @property string|null $descricao
  * @property bool $ativo
+ * @property int|null $grupo_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['nome', 'nome_normalizado', 'descricao', 'ativo'])]
+#[Fillable(['nome', 'nome_normalizado', 'descricao', 'ativo', 'grupo_id'])]
 class Item extends Model
 {
     /** @use HasFactory<ItemFactory> */
@@ -59,6 +62,16 @@ class Item extends Model
     }
 
     /**
+     * [Spec 16 RN-01] Null quando o item não está em nenhum grupo.
+     *
+     * @return BelongsTo<Grupo, $this>
+     */
+    public function grupo(): BelongsTo
+    {
+        return $this->belongsTo(Grupo::class);
+    }
+
+    /**
      * [Spec 02 RN-02] " Cartão  Nubank " → "cartao nubank": a mesma regra dos tipos (Spec 03 RN-02).
      */
     public static function normalizarNome(string $nome): string
@@ -77,6 +90,7 @@ class Item extends Model
             'nome' => $this->nome,
             'descricao' => $this->descricao,
             'ativo' => $this->ativo,
+            'grupo_id' => $this->grupo_id,
         ];
     }
 

@@ -64,21 +64,43 @@ it('RN-03: o mesmo item aceita custo e retorno', function (): void {
         ->assertJsonCount(2, 'data');
 });
 
-it('RN-04/I3: item com lançamento não é excluído (409) e continua no banco', function (): void {
+it('RN-04: item com lançamento em mês aberto é excluído em cascata se confirmado', function (): void {
     $lancamento = Lancamento::factory()->create();
+    $itemId = $lancamento->item_id;
 
     entrarComo(PapelUsuario::Admin)
-        ->deleteJson("/api/v1/itens/{$lancamento->item_id}")
-        ->assertConflict()
-        ->assertJsonPath('message', 'Este item tem lançamentos. Desative-o em vez de excluir.');
+        ->deleteJson("/api/v1/itens/{$itemId}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['confirmado']);
 
-    expect(Item::find($lancamento->item_id))->not->toBeNull();
+    expect(Item::find($itemId))->not->toBeNull();
+
+    entrarComo(PapelUsuario::Admin)
+        ->deleteJson("/api/v1/itens/{$itemId}", ['confirmado' => true])
+        ->assertNoContent();
+
+    expect(Item::find($itemId))->toBeNull();
+    expect(Lancamento::find($lancamento->id))->toBeNull();
 });
 
-it('RN-04: item sem lançamento é excluído (204)', function (): void {
+it('RN-04/I7: item com lançamento em mês fechado não é excluído (409)', function (): void {
+    $lancamento = Lancamento::factory()->create(['data_competencia' => '2026-01-15']);
+    fecharMes('2026-01-01');
+
+    entrarComo(PapelUsuario::Admin)
+        ->deleteJson("/api/v1/itens/{$lancamento->item_id}", ['confirmado' => true])
+        ->assertConflict();
+
+    expect(Item::find($lancamento->item_id))->not->toBeNull();
+    expect(Lancamento::find($lancamento->id))->not->toBeNull();
+});
+
+it('RN-04: item sem lançamento é excluído (204) com confirmação', function (): void {
     $item = Item::factory()->create();
 
-    entrarComo(PapelUsuario::Admin)->deleteJson("/api/v1/itens/{$item->id}")->assertNoContent();
+    entrarComo(PapelUsuario::Admin)
+        ->deleteJson("/api/v1/itens/{$item->id}", ['confirmado' => true])
+        ->assertNoContent();
 
     expect(Item::find($item->id))->toBeNull();
 });
@@ -120,7 +142,7 @@ it('a auditoria registra criação, edição e exclusão do item', function (): 
     $admin = entrarComo(PapelUsuario::Admin);
     $id = $admin->postJson('/api/v1/itens', ['nome' => 'Plano de saúde'])->json('data.id');
     $admin->patchJson("/api/v1/itens/{$id}", ['nome' => 'Plano de saúde familiar'])->assertOk();
-    $admin->deleteJson("/api/v1/itens/{$id}")->assertNoContent();
+    $admin->deleteJson("/api/v1/itens/{$id}", ['confirmado' => true])->assertNoContent();
 
     expect(Auditoria::query()->where('subject_type', 'item')->pluck('event')->all())
         ->toBe(['item.criado', 'item.atualizado', 'item.excluido']);

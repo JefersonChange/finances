@@ -44,7 +44,8 @@ docs/specs/
 ├── 12-servidor-mcp.md
 ├── 13-frontend-arquitetura.md         # camadas, componentes base, tabela de recursos do Vue
 ├── 14-infraestrutura-e-qualidade.md   # docker, CI, lint, análise estática
-└── 15-preparacao-rag.md            # Removida (só o registro; ADR 6)
+├── 15-preparacao-rag.md            # Removida (só o registro; ADR 6)
+└── 16-grupos.md                    # grupo opcional do item e cor hexadecimal
 ```
 
 A lista acima é o ponto de partida. Se, ao detalhar, uma spec ficar grande demais (mais de cerca de 300 linhas ou mais de uma responsabilidade), divida-a e atualize o índice.
@@ -277,7 +278,8 @@ app/
 Crie as migrations com comentários explicando cada constraint. Tabelas mínimas:
 
 - `users`: com papel (`admin`, `revisor`, `consulta`) via Enum.
-- `itens`: `nome`, `nome_normalizado UNIQUE` (sem diferenciar maiúscula ou acento), `descricao`, `ativo`. Sem CPF, CNPJ ou titular (Spec 02, ADR 12). Substitui a antiga `funcionarios`.
+- `itens`: `nome`, `nome_normalizado UNIQUE` (sem diferenciar maiúscula ou acento), `descricao`, `ativo`, `grupo_id` NULL (FK para `grupos`, opcional; Spec 16, ADR 13). Sem CPF, CNPJ ou titular (Spec 02, ADR 12). Substitui a antiga `funcionarios`.
+- `grupos`: `nome`, `nome_normalizado UNIQUE`, `cor` CHAR(7) no formato `#RRGGBB`. Classificação opcional do item. A cor é escolhida num painel e gravada em hexadecimal.
 - `tipos_lancamento`: `nome`, `direcao` (`CUSTO`|`RETORNO`), `descricao`, `ativo`; `UNIQUE(nome, direcao)`.
 - `documentos`: `lancamento_id` (FK nullable: null no cadastro até o save), `formato`, `sha256 UNIQUE`, `chave_acesso UNIQUE NULL` (44 dígitos), `storage_path`, `mime`, `paginas`, `status`, `texto_extraido` (TEXT, o texto que a extração leu), `extracao` (JSONB, ver 6.4), `erro`, `version` (lock otimista), `revisando_por`, `revisando_desde`, `enviado_por`. Sem `tipo_id`.
 - `lancamentos`: `item_id` (obrigatório, I3), `tipo_id` (obrigatório; escolhido pela pessoa), `descricao`, `valor NUMERIC(14,2) CHECK > 0`, `data_competencia DATE`, `data_pagamento DATE NULL`, `origem` (`FORM|MCP|AJUSTE`), `status` (`RASCUNHO|APROVADO|REJEITADO`), `observacao` (TEXT, nota livre da pessoa), `criado_por`, `aprovado_por`, `aprovado_em`, `ajusta_lancamento_id NULL`, `idempotency_key UNIQUE NULL`; `CHECK` da invariante I1. Sem `documento_id` (o anexo aponta para o lançamento).
@@ -440,7 +442,7 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 1. **Login**.
 2. **Dashboard**: cards (investimento, retorno, saldo e ROI do mês), gráfico de evolução, ranking de ROI, contador de "documentos aguardando revisão".
-3. **Itens**: lista com filtros e, em cada linha, **Adicionar custo** e **Adicionar retorno**; detalhe com cards (investimento, retorno, saldo, ROI), linha do tempo e gráfico.
+3. **Itens**: lista com filtros e, em cada linha, **Adicionar custo** e **Adicionar retorno**; detalhe com cards (investimento, retorno, saldo, ROI), linha do tempo e gráfico. O formulário tem um grupo opcional. A cor desse grupo é escolhida na tela **Grupos** (Spec 16).
 4. **Tipos de lançamento**: CRUD separado em abas Custo e Retorno.
 5. **Item → Custos / Retornos**: listas por item. O formulário mostra o item, começa pelo tipo da direção e depois o comprovante (a extração preenche os campos e o arquivo aparece ao lado); save liga `documento_ids`. Sem rateio e sem menu global de Lançamentos.
 6. **Documentos, envio**: atalho; o caminho principal é Novo lançamento.
@@ -474,6 +476,7 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 | Tool | Tipo | Faz |
 |---|---|---|
 | `listar_itens` | leitura | Id, nome, ativo |
+| `listar_grupos` | leitura | Id, nome, cor hexadecimal. O grupo do item é opcional. Criar, editar e excluir é na tela |
 | `listar_tipos_lancamento` | leitura | Id, nome, direção |
 | `consultar_lancamentos` | leitura | Filtros: item, tipo, direção, período, status |
 | `resumo_item` | leitura | Investimento, retorno, saldo e ROI num período (SQL) |

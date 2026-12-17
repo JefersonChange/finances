@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Actions\Grupos\CriarGrupo;
 use App\Actions\Itens\CriarItem;
 use App\Actions\Lancamentos\CriarRascunhoLancamento;
 use App\Actions\TiposLancamento\CriarTipoLancamento;
 use App\Actions\Usuarios\CriarUsuario;
+use App\Data\DadosGrupo;
 use App\Data\DadosItem;
 use App\Data\DadosLancamento;
 use App\Data\DadosTipoLancamento;
 use App\Enums\DirecaoLancamento;
 use App\Enums\OrigemLancamento;
 use App\Enums\PapelUsuario;
+use App\Models\Grupo;
 use App\Models\Item;
 use App\Models\TipoLancamento;
 use App\Models\User;
@@ -31,7 +34,9 @@ use Illuminate\Database\Seeder;
  *   - [Invariante I1] O seeder NUNCA aprova: todo lançamento criado aqui é RASCUNHO, para você
  *     aprovar pela tela (ou pela API) como uma pessoa faria.
  *   - [CLAUDE.md] Nomes, itens e valores fictícios: nada real.
- * VEJA TAMBÉM: Makefile (alvo setup), docs/specs/03-tipos-de-lancamento.md (RN-07: tipos só no dev).
+ *   - [Spec 16 RN-06] Também cria os grupos Educação, Moradia, Alimentação e Assinaturas.
+ * VEJA TAMBÉM: Makefile (alvo setup), docs/specs/03-tipos-de-lancamento.md (RN-07: tipos só no dev),
+ *   docs/specs/16-grupos.md.
  */
 final class DatabaseSeeder extends Seeder
 {
@@ -43,6 +48,7 @@ final class DatabaseSeeder extends Seeder
         CriarTipoLancamento $criarTipo,
         CriarItem $criarItem,
         CriarRascunhoLancamento $criarRascunho,
+        CriarGrupo $criarGrupo,
     ): void {
         if (! app()->environment(['local', 'testing'])) {
             $this->command?->warn('Seeder de desenvolvimento ignorado: APP_ENV não é local. Use usuarios:criar-admin.');
@@ -71,13 +77,16 @@ final class DatabaseSeeder extends Seeder
             $this->command?->line("  {$email}  ({$papel->value})");
         }
 
+        /** @var User $admin */
+        $admin = User::where('email', 'admin@finances.local')->firstOrFail();
+
+        // Grupos rodam mesmo quando o resto do seed já existe: são classificação, não lançamento.
+        $this->garantirGrupos($criarGrupo, $admin);
+
         // Domínio fictício: só na primeira vez (rodar o seeder de novo não duplica nada).
         if (TipoLancamento::query()->exists()) {
             return;
         }
-
-        /** @var User $admin */
-        $admin = User::where('email', 'admin@finances.local')->firstOrFail();
 
         /** @var array<string, TipoLancamento> $tipos */
         $tipos = [];
@@ -95,13 +104,16 @@ final class DatabaseSeeder extends Seeder
         // [ADR 12] Itens de exemplo de pessoa física e de empresa. Nomes de COISAS, nunca de pessoas.
         /** @var array<string, Item> $itens */
         $itens = [];
+        $educacao = Grupo::query()->where('nome_normalizado', 'educacao')->firstOrFail();
+        $moradia = Grupo::query()->where('nome_normalizado', 'moradia')->firstOrFail();
+
         foreach ([
-            ['Cartão de crédito', 'Cartão principal da casa'],
-            ['Curso de inglês', 'Escola de idiomas, plano anual'],
-            ['Carro', null],
-            ['Apartamento alugado', 'Imóvel alugado para terceiros'],
-        ] as [$nome, $descricao]) {
-            $itens[$nome] = $criarItem->executar(new DadosItem($nome, $descricao, true), $admin);
+            ['Cartão de crédito', 'Cartão principal da casa', null],
+            ['Curso de inglês', 'Escola de idiomas, plano anual', $educacao->id],
+            ['Carro', null, null],
+            ['Apartamento alugado', 'Imóvel alugado para terceiros', $moradia->id],
+        ] as [$nome, $descricao, $grupoId]) {
+            $itens[$nome] = $criarItem->executar(new DadosItem($nome, $descricao, true, $grupoId), $admin);
         }
 
         $mes = CarbonImmutable::now()->startOfMonth();
@@ -124,5 +136,27 @@ final class DatabaseSeeder extends Seeder
         }
 
         $this->command?->info('Tipos, itens e lançamentos (todos RASCUNHO) fictícios criados.');
+    }
+
+    /**
+     * [Spec 16 RN-06] Os quatro grupos comuns. Idempotente: "Educação" e "educacao" são o mesmo.
+     * As cores são as mesmas do painel da tela (PainelCor.vue).
+     */
+    private function garantirGrupos(CriarGrupo $criarGrupo, User $admin): void
+    {
+        foreach ([
+            ['Educação', '#1D4ED8'],
+            ['Moradia', '#047857'],
+            ['Alimentação', '#C2410C'],
+            ['Assinaturas', '#6D28D9'],
+        ] as [$nome, $cor]) {
+            if (Grupo::query()->where('nome_normalizado', Grupo::normalizarNome($nome))->exists()) {
+                continue;
+            }
+
+            $criarGrupo->executar(new DadosGrupo($nome, $cor), $admin);
+        }
+
+        $this->command?->info('Grupos: Educação, Moradia, Alimentação, Assinaturas.');
     }
 }

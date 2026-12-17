@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Http\Requests\Documentos\AprovarDocumentoRequest;
+use App\Http\Requests\Grupos\SalvarGrupoRequest;
 use App\Http\Requests\Itens\SalvarItemRequest;
 use App\Http\Requests\Lancamentos\AjustarLancamentoRequest;
 use App\Http\Requests\Lancamentos\MotivoRequest;
@@ -36,6 +37,7 @@ final class ExportarRegrasValidacao extends Command
     /** Nome do schema no front => FormRequest que ele espelha. */
     public const FORMULARIOS = [
         'item' => SalvarItemRequest::class,
+        'grupo' => SalvarGrupoRequest::class,
         'tipoLancamento' => SalvarTipoLancamentoRequest::class,
         'lancamento' => SalvarLancamentoRequest::class,
         'motivo' => MotivoRequest::class,

@@ -10,6 +10,7 @@
 | `Usuarios/` | `CriarUsuario`, `AtualizarUsuario` (último admin, desativar, redefinir senha) | 01 |
 | `Auditoria/` | `RegistrarAuditoria` (chamada pelas outras, dentro da mesma transação) | 01 |
 | `Itens/` | `CriarItem`, `AtualizarItem`, `ExcluirItem` | 02 |
+| `Grupos/` | `CriarGrupo`, `AtualizarGrupo`, `ExcluirGrupo` (sem itens) | 16 |
 | `TiposLancamento/` | `CriarTipoLancamento`, `AtualizarTipoLancamento`, `ExcluirTipoLancamento` | 03 |
 | `Documentos/` | `EnviarDocumento`, `NormalizarArquivoDocumento`, `ExtrairDadosDocumento`, `ReprocessarDocumento`, `ReabrirDocumento`, `DocumentoStateMachine` (único lugar que muda `documentos.status`; `executar()` = transição humana, `peloSistema()` = Jobs) | 05, 06 |
 | `Revisao/` | `IniciarRevisao`, `RenovarRevisao`, `LiberarRevisao`, `SalvarRevisao`, `AprovarDocumento` (confere o anexo; não cria lançamento), `CopiarCamposParaLancamento`, `RejeitarDocumento` | 08 |

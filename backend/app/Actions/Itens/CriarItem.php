@@ -6,6 +6,7 @@ namespace App\Actions\Itens;
 
 use App\Actions\Auditoria\RegistrarAuditoria;
 use App\Data\DadosItem;
+use App\Models\Grupo;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -28,18 +29,20 @@ final class CriarItem
     public function executar(DadosItem $dados, User $ator): Item
     {
         $normalizado = Item::normalizarNome($dados->nome);
+        $grupoId = self::grupoId($dados->grupoId);
 
         if (Item::query()->where('nome_normalizado', $normalizado)->exists()) {
             throw self::duplicado();
         }
 
         try {
-            return DB::transaction(function () use ($dados, $normalizado, $ator): Item {
+            return DB::transaction(function () use ($dados, $normalizado, $grupoId, $ator): Item {
                 $item = Item::create([
                     'nome' => trim($dados->nome),
                     'nome_normalizado' => $normalizado,
                     'descricao' => self::descricao($dados->descricao),
                     'ativo' => $dados->ativo,
+                    'grupo_id' => $grupoId,
                 ]);
 
                 $this->auditoria->executar('item.criado', $item, $ator, ['depois' => $item->dadosAuditaveis()]);
@@ -54,6 +57,23 @@ final class CriarItem
     public static function duplicado(): ValidationException
     {
         return ValidationException::withMessages(['nome' => 'Já existe um item com esse nome.']);
+    }
+
+    /**
+     * [Spec 16 RN-01] Grupo ausente fica null. Id que não existe vira 422, para o banco
+     * não ser a primeira barreira que o usuário vê.
+     */
+    public static function grupoId(?int $grupoId): ?int
+    {
+        if ($grupoId === null) {
+            return null;
+        }
+
+        if (! Grupo::query()->whereKey($grupoId)->exists()) {
+            throw ValidationException::withMessages(['grupo_id' => 'Escolha um grupo cadastrado.']);
+        }
+
+        return $grupoId;
     }
 
     /** Descrição só com espaços vira null, para não guardar texto vazio. */

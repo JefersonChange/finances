@@ -11,7 +11,7 @@
 Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e criar **rascunhos** de lançamento, sem preencher formulários, sem nunca aprovar nada e sem receber CPF/CNPJ.
 
 ## 2. Escopo
-- **Dentro:** servidor com `laravel/mcp`, instruções do servidor, autenticação por **token fixo configurado no `.env`** (só o hash), as 8 tools, `Mcp*Resource`, tela de Configurações MCP (lacunas e "como conectar"), tabela `mcp_lacunas`.
+- **Dentro:** servidor com `laravel/mcp`, instruções do servidor, autenticação por **token fixo configurado no `.env`** (só o hash), as 9 tools, `Mcp*Resource`, tela de Configurações MCP (lacunas e "como conectar"), tabela `mcp_lacunas`.
 - **Fora da v1 (vai para a seção 13, fase final):** exposição pública, OAuth e o conector do Claude.ai.
 - **Fora:** chat dentro do Vue (fora da v1); tools que aprovam, rejeitam, excluem ou fecham mês (proibidas, I2); RAG (fora do projeto, ADR 6).
 
@@ -32,6 +32,7 @@ Deixar um modelo externo (num cliente MCP) fazer perguntas sobre os dados e cria
   | Tool | Tipo | Parâmetros | Saída |
   |---|---|---|---|
   | `listar_itens` | leitura | `ativo?`, `busca?` (parte do nome), `pagina?` | `[{id, nome, ativo}]` |
+  | `listar_grupos` | leitura | `busca?` (parte do nome) | `[{id, nome, cor}]` |
   | `listar_tipos_lancamento` | leitura | `direcao?`, `ativo?` | `[{id, nome, direcao}]` |
   | `consultar_lancamentos` | leitura | `item_id?`, `tipo_id?`, `direcao?`, `de?`, `ate?` (AAAA-MM-DD), `status?`, `pagina?` (máx. 50 por página) | `[{id, item:{id, nome}, descricao, tipo, direcao, valor, data_competencia, status, origem}]` |
   | `resumo_item` | leitura | `item_id`, `de`, `ate` (AAAA-MM) | `{item, periodo, base:"competencia", investimento, retorno, saldo, roi}` |
@@ -122,3 +123,4 @@ Fora da v1, registrado para a F7 deixar o caminho pronto (roteiro no README e ne
 | 2026-12-13 | **Itens no lugar de funcionários** (ADR 12): `listar_itens`, `resumo_item`, `item_id` em `consultar_lancamentos` e obrigatório em `criar_rascunho_lancamento`; sem rateio na saída; RN-13/RN-14 (pseudônimos) removidas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
 | 2026-12-13 | Status → Implementada (F6) com `laravel/mcp` 1.4. Detalhes da implementação: `mcp/status` ganhou `url`; listas devolvem `{<lista>, pagina, ultima_pagina, total}` (o MCP exige objeto); `listar_tipos_lancamento` também devolve `ativo`; `listar_pendencias_revisao` traz os totais; `MCP_USUARIO_EMAIL` vazio responde 503 "MCP desligado"; `stdio` por `make mcp-stdio`; seed cria `mcp@finances.local` (revisor) | Fase F6 |
+| 2026-12-17 | `listar_grupos` (id, nome, cor). Criar, editar e excluir grupo continuam só na tela (I2) | Spec 16 |

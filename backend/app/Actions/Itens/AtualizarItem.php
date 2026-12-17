@@ -12,7 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * O QUE É: edita nome, descrição e situação (ativo) de um item.
+ * O QUE É: edita nome, descrição, situação (ativo) e o grupo opcional de um item.
  * POR QUE EXISTE: Spec 02 RN-01, RN-02 e RN-05 (desativar em vez de excluir quem tem lançamentos).
  * QUEM USA: ItemController::update.
  * CONCEITOS:
@@ -25,6 +25,7 @@ final class AtualizarItem
     public function executar(Item $item, DadosItem $dados, User $ator): Item
     {
         $normalizado = Item::normalizarNome($dados->nome);
+        $grupoId = CriarItem::grupoId($dados->grupoId);
 
         $duplicado = Item::query()
             ->where('nome_normalizado', $normalizado)
@@ -36,7 +37,7 @@ final class AtualizarItem
         }
 
         try {
-            return DB::transaction(function () use ($item, $dados, $normalizado, $ator): Item {
+            return DB::transaction(function () use ($item, $dados, $normalizado, $grupoId, $ator): Item {
                 $antes = $item->dadosAuditaveis();
 
                 $item->fill([
@@ -44,6 +45,7 @@ final class AtualizarItem
                     'nome_normalizado' => $normalizado,
                     'descricao' => CriarItem::descricao($dados->descricao),
                     'ativo' => $dados->ativo,
+                    'grupo_id' => $grupoId,
                 ])->save();
 
                 $this->auditoria->executar('item.atualizado', $item, $ator, [

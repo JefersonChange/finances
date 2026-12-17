@@ -42,6 +42,7 @@ const itensMenu: ItemMenu[] = [
   { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
   { rotulo: 'Itens', destino: { name: 'itens' } },
+  { rotulo: 'Grupos', destino: { name: 'grupos' } },
   { rotulo: 'Tipos de lançamento', destino: { name: 'tipos' } },
   { rotulo: 'Configurações MCP', destino: { name: 'configuracoes-mcp' } },
 ]

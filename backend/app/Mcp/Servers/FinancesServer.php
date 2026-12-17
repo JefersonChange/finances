@@ -6,6 +6,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\ConsultarLancamentos;
 use App\Mcp\Tools\CriarRascunhoLancamento;
+use App\Mcp\Tools\ListarGrupos;
 use App\Mcp\Tools\ListarItens;
 use App\Mcp\Tools\ListarPendenciasRevisao;
 use App\Mcp\Tools\ListarTiposLancamento;
@@ -20,7 +21,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Transport\StdioTransport;
 
 /**
- * O QUE É: o servidor MCP do Finances: as instruções para o modelo e a lista das 8 tools.
+ * O QUE É: o servidor MCP do Finances: as instruções para o modelo e a lista das 9 tools.
  * POR QUE EXISTE: [Spec 12] deixar um cliente MCP local (Claude Code, Claude Desktop...) consultar
  *   os dados e propor rascunhos sem preencher formulários, sem aprovar nada e sem ver CPF/CNPJ.
  * QUEM USA: routes/ai.php (HTTP em /mcp e o `stdio` local `finances`).
@@ -53,12 +54,15 @@ use Laravel\Mcp\Server\Transport\StdioTransport;
     4. Valores monetários são texto decimal com ponto ("123.45"), em reais. Envie valores no mesmo
        formato. Datas: AAAA-MM-DD; meses: AAAA-MM. Os relatórios usam a data de competência.
     5. CPF e CNPJ aparecem como [CPF] e [CNPJ]: os dados foram mascarados de propósito.
+    6. Um item pode ter um grupo (Educação, Moradia...). O grupo é opcional. Use listar_grupos
+       para ver id, nome e cor. Criar, editar e excluir grupo é na tela, não por ferramenta.
     MD)]
 final class FinancesServer extends Server
 {
     /** [Invariante I2] Só leitura + rascunho + lacuna. Veja o cabeçalho antes de adicionar algo. */
     protected array $tools = [
         ListarItens::class,
+        ListarGrupos::class,
         ListarTiposLancamento::class,
         ConsultarLancamentos::class,
         ResumoItem::class,

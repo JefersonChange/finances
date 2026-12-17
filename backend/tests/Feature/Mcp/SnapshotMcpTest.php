@@ -21,12 +21,14 @@ use App\Enums\StatusDocumento;
 use App\Mcp\Servers\FinancesServer;
 use App\Mcp\Tools\ConsultarLancamentos;
 use App\Mcp\Tools\CriarRascunhoLancamento;
+use App\Mcp\Tools\ListarGrupos;
 use App\Mcp\Tools\ListarItens;
 use App\Mcp\Tools\ListarPendenciasRevisao;
 use App\Mcp\Tools\ListarTiposLancamento;
 use App\Mcp\Tools\RankingRoi;
 use App\Mcp\Tools\RegistrarLacuna;
 use App\Mcp\Tools\ResumoItem;
+use App\Models\Grupo;
 use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\TipoLancamento;
@@ -107,6 +109,16 @@ it('nenhuma tool devolve CPF/CNPJ válido e o JSON bate com o snapshot (RN-08, I
         ->toMatchSnapshot();
 })->with([
     'listar_itens' => [ListarItens::class, fn (): array => []],
+    'listar_grupos' => [ListarGrupos::class, function (): array {
+        $nome = 'Grupo do CPF '.Cpf::formatar($this->cpf);
+        Grupo::factory()->create([
+            'nome' => $nome,
+            'nome_normalizado' => Grupo::normalizarNome($nome),
+            'cor' => '#1D4ED8',
+        ]);
+
+        return [];
+    }],
     'listar_tipos_lancamento' => [ListarTiposLancamento::class, fn (): array => []],
     'consultar_lancamentos' => [ConsultarLancamentos::class, fn (): array => []],
     'resumo_item' => [ResumoItem::class, fn (): array => ['item_id' => $this->item->id, 'de' => '2026-11', 'ate' => '2026-12']],
@@ -131,6 +143,7 @@ it('a lista de tools bate com o snapshot e nenhuma aprova, rejeita, exclui ou fe
 
     expect($nomes)->toBe([
         'listar_itens',
+        'listar_grupos',
         'listar_tipos_lancamento',
         'consultar_lancamentos',
         'resumo_item',

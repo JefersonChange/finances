@@ -16,7 +16,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 - **Dentro:** cadastro, edição, ativação e desativação, exclusão sem vínculos, lista com filtros, detalhe com linha do tempo e gráfico próprio.
 - **Fora:**
   - **Dono do item (titular).** Uma instalação é o controle financeiro de **uma** pessoa ou de **uma** empresa (Spec 00 Q00.1), por isso o item não tem titular, CPF nem CNPJ.
-  - **Categoria do item.** Quem classifica o dinheiro é o **tipo do lançamento** (Spec 03), por exemplo "Anuidade" ou "Mensalidade".
+  - **Categoria obrigatória do item.** Quem classifica o movimento de dinheiro continua sendo o **tipo do lançamento** (Spec 03). O item pode ter um **grupo** opcional (Spec 16, ADR 13): Educação, Moradia e outros. Sem grupo, o item continua válido.
   - **Integração com banco ou operadora de cartão.** Não se importa extrato.
   - Os números do gráfico vêm da Spec 10.
 
@@ -31,9 +31,10 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
   - `nome`: obrigatório, 3–150 caracteres.
   - `descricao`: opcional, até 500 caracteres.
   - `ativo`: padrão `true`.
+  - `grupo_id`: opcional. Ausente ou null = item sem grupo (Spec 16 RN-01).
 - **RN-02:** Não podem existir dois itens com o mesmo nome. A comparação ignora maiúsculas, acentos e espaços nas pontas: "Cartão Nubank" e " cartao nubank " são o mesmo item (422, "Já existe um item com esse nome").
 - **RN-03:** Um item pode ter **custos e retornos**, só custos ou só retornos. O item não tem direção; quem tem direção é o tipo do lançamento (Spec 03).
-- **RN-04:** Um item **não é excluído** se tiver algum lançamento; nesse caso ele é desativado. Sem lançamentos, o admin pode excluir.
+- **RN-04:** O admin pode excluir um item. A exclusão é **definitiva**: somem o item, os lançamentos e os comprovantes (arquivos inclusive). A tela pede um checkbox de ciência e a API exige `confirmado: true`. [Invariante I7] se algum lançamento cai em mês fechado, a exclusão é recusada (409) e nada some; nesse caso o caminho é desativar o item.
 - **RN-05:** Item inativo não recebe lançamento **novo** (422). Ele continua em relatórios e históricos, e os rascunhos que ele já tinha ainda podem ser aprovados.
 - **RN-06:** Busca da lista: por nome (contém, sem diferenciar maiúscula ou acento) e por `ativo`.
 - **RN-07:** O nome do item é texto livre e pode conter o nome de uma pessoa (ex.: "Curso de inglês da Ana"). O masker não detecta nomes (ADR 3, escrito na F6); por isso a tela de cadastro mostra a dica "Evite dados pessoais no nome".
@@ -51,6 +52,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 | `nome_normalizado` | varchar(150) `UNIQUE` | `lower(unaccent(trim(nome)))`, gravado pela Action. Comentário: "impede item duplicado que só muda maiúscula, acento ou espaço (RN-02)" |
 | `descricao` | varchar(500) NULL | |
 | `ativo` | boolean default true | |
+| `grupo_id` | bigint NULL, FK `grupos` RESTRICT | classificação opcional (Spec 16 RN-01). Null = sem grupo |
 | `created_at/updated_at` | timestamptz | |
 
 Índices: `(ativo, nome)` para a lista padrão; `lower(unaccent(nome))` para a busca da RN-06 ("joao" acha "João"). A extensão `unaccent` já existe (Spec 02 antiga, Q02.3).
@@ -69,7 +71,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
   - `GET /{id}` → 200 · 404.
   - `POST /` → 201 · 422 (validação, nome duplicado) · 403.
   - `PATCH /{id}` → 200 · 422 · 403.
-  - `DELETE /{id}` → 204 · 409 se tiver lançamentos (RN-04) · 403.
+  - `DELETE /{id}` corpo `{confirmado: true}` → 204 · 422 sem confirmação · 409 se houver lançamento em mês fechado (I7) · 403.
   - `GET /{id}/linha-do-tempo?de=&ate=` → lançamentos aprovados do item.
 - **MCP:** `listar_itens` (Spec 12).
 - **Eventos/Jobs:** nenhum.
@@ -86,7 +88,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
     - carregando: skeleton;
     - erro: mensagem e "tentar de novo".
 - **Formulário:**
-  - Campos: nome, descrição e ativo; validação Zod espelhando o FormRequest; erros 422 mapeados nos campos.
+  - Campos: nome, descrição, grupo (opcional) e ativo; validação Zod espelhando o FormRequest; erros 422 mapeados nos campos.
   - `useUnsavedChanges` ao sair.
   - Dica da RN-07 abaixo do nome.
 - **Detalhe:**
@@ -103,7 +105,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 ## 10. Critérios de aceite
 - **RN-02:** Dado o item "Cartão Nubank", quando se cadastra " cartao nubank ", então recebe 422.
 - **RN-03:** Dado o item "Curso de inglês", quando se lança um custo "Mensalidade" e um retorno "Reembolso da empresa", então os dois aparecem no detalhe do item.
-- **RN-04:** Dado um item com lançamento, quando o admin tenta excluí-lo, então recebe 409 e o item continua no banco.
+- **RN-04:** Dado um item com lançamento em mês aberto, quando o admin confirma a exclusão, então o item e o lançamento saem. Sem `confirmado`, recebe 422. Com lançamento em mês fechado, recebe 409 e nada some.
 - **RN-05:** Dado um item inativo, quando se cria um lançamento novo para ele, então recebe 422.
 - **RN-06:** Dado "Manutenção do carro", quando se busca "manutencao", então ele aparece.
 - **Saída das tabelas antigas:** dado um lançamento rateado 70% para Ana e 30% para Bruno, quando a migration roda, então ele pertence ao item "Ana", e `rateios` e `funcionarios` não existem mais.
@@ -116,7 +118,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 ## 12. Perguntas em aberto
 Nenhuma. Decisões tomadas:
 - **Q02.4:** uma instalação = um controle financeiro (de uma pessoa física ou de uma empresa); sem cadastro de titular.
-- **Q02.5:** item sem categoria; quem classifica é o tipo do lançamento.
+- **Q02.5 (revogada em 2026-12-17, ADR 13):** o item pode ter um grupo opcional. Quem classifica o movimento (custo ou retorno) continua sendo o tipo do lançamento. Sem grupo, o item é válido.
 - **Q02.6:** item sem direção; aceita custos e retornos (RN-03).
 - Q02.1 a Q02.3 (funcionário: centro de custo, `desligado_em`, `unaccent`) ficam no histórico. Só o `unaccent` continua em uso.
 
@@ -131,3 +133,5 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | **Funcionários → Itens** (ADR 12): controle financeiro genérico para pessoa física ou jurídica; sem CPF, cargo nem datas; nome único normalizado; plano de saída das tabelas antigas. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
 | 2026-12-13 | Fase FI: tabela `itens`, API `/itens`, telas (Itens, formulário, detalhe, Custos/Retornos do item), migration de conversão testada. Seção 6 ganha os itens 5 (conversão recusada com mês fechado, I7) e 6 (nome repetido). Status → Implementada | Implementação da FI |
+| 2026-12-17 | Q02.5 revogada: `grupo_id` opcional (Spec 16, ADR 13). O tipo do lançamento segue classificando o movimento | Pedido do usuário, confirmado antes de codar |
+| 2026-12-17 | RN-04: exclusão definitiva em cascata com checkbox; mês fechado continua 409 (I7) | Pedido do usuário |

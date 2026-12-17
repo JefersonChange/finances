@@ -12,6 +12,17 @@ export interface Item {
   nome: string
   descricao: string | null
   ativo: boolean
+  grupo_id: number | null
+  grupo: GrupoResumo | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+/** O pedaço do grupo que viaja junto com o item (Spec 16). A cor já vem em #RRGGBB. */
+export interface GrupoResumo {
+  id: number
+  nome: string
+  cor: string
   created_at: string | null
   updated_at: string | null
 }

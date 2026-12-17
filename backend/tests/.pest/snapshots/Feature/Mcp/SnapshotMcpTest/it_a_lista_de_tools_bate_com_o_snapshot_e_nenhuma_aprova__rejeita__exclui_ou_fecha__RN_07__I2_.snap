@@ -28,6 +28,24 @@
         }
     },
     {
+        "name": "listar_grupos",
+        "title": "Listar grupos",
+        "description": "Lista os grupos que classificam itens. Cada grupo tem id, nome e cor em hexadecimal (#RRGGBB). O grupo é opcional: um item pode não ter grupo. Esta ferramenta só lê.",
+        "inputSchema": {
+            "properties": {
+                "busca": {
+                    "description": "Parte do nome, sem diferenciar maiúscula ou acento. Opcional.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "annotations": {
+            "title": "Listar grupos",
+            "readOnlyHint": true
+        }
+    },
+    {
         "name": "listar_tipos_lancamento",
         "title": "Listar tipos de lançamento",
         "description": "Lista os tipos de lançamento com id, nome, direção (CUSTO ou RETORNO) e se está ativo. A direção do tipo define se o lançamento é custo ou retorno. Filtros opcionais: direcao, ativo.",

@@ -12,20 +12,28 @@
   VEJA TAMBÉM: backend app/Reports/LinhaDoTempoItem.php.
 -->
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import BaseBadge from '@/components/base/BaseBadge.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTable.vue'
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue'
+import ModalExclusaoDefinitiva from '@/components/exclusao/ModalExclusaoDefinitiva.vue'
 import PainelEvolucao from '@/components/relatorios/PainelEvolucao.vue'
 import { useApi } from '@/composables/useApi'
-import { buscarItem, buscarLinhaDoTempo } from '@/services/api/itens'
+import { mensagemDoErro } from '@/services/api/erros'
+import { buscarItem, buscarLinhaDoTempo, excluirItem } from '@/services/api/itens'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificacoesStore } from '@/stores/notificacoes'
 import type { EntradaLinhaDoTempo } from '@/types/item'
 import { ROTULO_DIRECAO } from '@/types/lancamento'
 import { formatarData, formatarMoeda, mesAtual, somarMeses } from '@/utils/formatar'
 
 const props = defineProps<{ id: string }>()
+const router = useRouter()
 const auth = useAuthStore()
+const notificacoes = useNotificacoesStore()
+const pedindoExclusao = ref(false)
 
 const item = useApi(buscarItem, 'Não foi possível carregar o item.')
 const linhaDoTempo = useApi(buscarLinhaDoTempo, 'Não foi possível carregar a linha do tempo.')
@@ -34,6 +42,17 @@ onMounted(() => {
   void item.executar(Number(props.id))
   void linhaDoTempo.executar(Number(props.id), {})
 })
+
+async function confirmarExclusao(): Promise<void> {
+  try {
+    await excluirItem(Number(props.id))
+    pedindoExclusao.value = false
+    notificacoes.sucesso('Item excluído.')
+    await router.push({ name: 'itens' })
+  } catch (falha) {
+    notificacoes.erro(mensagemDoErro(falha, 'Não foi possível excluir o item.'))
+  }
+}
 
 /** A tabela precisa de `id` único por linha. */
 const linhas = computed(() =>
@@ -78,6 +97,15 @@ const colunas: ColunaTabela<EntradaLinhaDoTempo & { id: number }>[] = [
         <p v-if="item.dados.value.descricao" class="mt-1 text-slate-600">
           {{ item.dados.value.descricao }}
         </p>
+        <p class="mt-2 flex items-center gap-2 text-slate-700">
+          <span
+            v-if="item.dados.value.grupo"
+            class="inline-block size-3 rounded-full"
+            :style="{ backgroundColor: item.dados.value.grupo.cor }"
+            aria-hidden="true"
+          />
+          {{ item.dados.value.grupo ? `Grupo: ${item.dados.value.grupo.nome}` : 'Sem grupo' }}
+        </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <RouterLink
@@ -99,6 +127,13 @@ const colunas: ColunaTabela<EntradaLinhaDoTempo & { id: number }>[] = [
         >
           Editar
         </RouterLink>
+        <BaseButton
+          v-if="auth.temPapel('admin')"
+          variante="perigo"
+          @click="pedindoExclusao = true"
+        >
+          Excluir
+        </BaseButton>
       </div>
     </header>
 
@@ -129,5 +164,14 @@ const colunas: ColunaTabela<EntradaLinhaDoTempo & { id: number }>[] = [
         </template>
       </BaseDataTable>
     </div>
+
+    <ModalExclusaoDefinitiva
+      :aberto="pedindoExclusao"
+      titulo="Excluir item"
+      :nome="item.dados.value?.nome ?? ''"
+      o-que-some="Junto com o item saem os lançamentos (custos e retornos) e os comprovantes anexados, inclusive os arquivos."
+      @update:aberto="pedindoExclusao = $event"
+      @confirmado="confirmarExclusao"
+    />
   </section>
 </template>
