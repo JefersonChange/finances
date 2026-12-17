@@ -5,7 +5,7 @@
 | Status | Aprovada |
 | Fase | F0 (projeto criado, login), F2 (camadas, componentes base, telas de cadastro), F7 (tabela 8.3 completa) |
 | Depende de | Spec 01 |
-| ADRs relacionados | ADR 8 (SPA + Sanctum), ADR 10 (componentes base próprios) |
+| ADRs relacionados | ADR 8 (SPA + Sanctum), ADR 10 (componentes base próprios), [ADR 14](../adr/0014-graficos-apache-echarts.md) (gráficos) |
 
 ## 1. Objetivo
 Definir como a SPA Vue é organizada para que um iniciante saiba onde cada coisa fica, que dependências entre camadas são permitidas e onde cada recurso do Vue aparece num uso real.
@@ -19,7 +19,7 @@ Rotas têm `meta.papeis`; o guard compara com `useAuthStore().usuario.papel`. Ba
 
 ## 4. Regras de negócio
 **Stack** (versões estáveis mais recentes na F0)
-- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod (**Zod 3** + `@vee-validate/zod`: o adaptador oficial da VeeValidate 4.15 ainda exige Zod 3; alternativa descartada: adaptador próprio para Zod 4), Tailwind CSS 4, `vue-chartjs` + Chart.js, Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
+- **RN-01:** Vue 3.5+ (`<script setup lang="ts">`), Vite, TypeScript `strict`, Vue Router, Pinia (setup stores), Axios, VeeValidate + Zod (**Zod 3** + `@vee-validate/zod`: o adaptador oficial da VeeValidate 4.15 ainda exige Zod 3; alternativa descartada: adaptador próprio para Zod 4), Tailwind CSS 4, Apache ECharts (`echarts`, licença Apache-2.0; alternativa descartada: `vue-chartjs` + Chart.js, que já estava no projeto), Vitest + Vue Test Utils, Playwright, ESLint (flat config, regras recomendadas de Vue + TS), Prettier, `vue-tsc`.
 
 **Camadas** — `views → components → composables → stores/services → api`
 - **RN-02:** `components/base/` não importa stores, services nem `api`; recebe tudo por props/model/slots. Garantido por regra `no-restricted-imports` do ESLint.
@@ -113,3 +113,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | `pdfjs-dist` retirado do RN-01: o visualizador da revisão desenha as imagens das páginas geradas pelo backend (ADR 4) | F3 |
 | 2026-12-13 | Exemplos e tabela 8.3 sem `RateioEditor` nem funcionário (ADR 12). Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
+| 2026-12-17 | `vue-chartjs` + Chart.js saem do RN-01; gráficos usam Apache ECharts (`echarts`, Apache-2.0) | Pedido do usuário (ADR 14) |

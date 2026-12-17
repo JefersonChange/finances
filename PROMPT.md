@@ -387,7 +387,7 @@ Usar **data de competência** como padrão e deixar isso explícito no relatóri
 
 ### 8.1 Stack
 
-Vue 3.5+ com `<script setup lang="ts">`, Vite, TypeScript `strict`, Vue Router, Pinia, Axios, VeeValidate + Zod, Tailwind CSS, `vue-chartjs` (Chart.js), `pdfjs-dist`, Vitest + Vue Test Utils e Playwright.
+Vue 3.5+ com `<script setup lang="ts">`, Vite, TypeScript `strict`, Vue Router, Pinia, Axios, VeeValidate + Zod, Tailwind CSS, Apache ECharts (`echarts`, licença Apache-2.0), `pdfjs-dist`, Vitest + Vue Test Utils e Playwright.
 
 **Componentes base próprios** (botão, input, modal, tabela, toast) em vez de uma biblioteca de UI pronta, porque o objetivo é didático: cada um mostra um recurso do Vue. Registre isso num ADR curto.
 

@@ -5,7 +5,7 @@
 | Status | Aprovada |
 | Fase | F5; FI (por item) |
 | Depende de | Spec 02, 03, 04 |
-| ADRs relacionados | ADR 5 (números via SQL), ADR 7 (fechamento e ajustes), [ADR 12](../adr/0012-controle-financeiro-por-item.md) (item) |
+| ADRs relacionados | ADR 5 (números via SQL), ADR 7 (fechamento e ajustes), [ADR 12](../adr/0012-controle-financeiro-por-item.md) (item), [ADR 14](../adr/0014-graficos-apache-echarts.md) (gráficos) |
 
 ## 1. Objetivo
 Responder "quanto cada item custa e quanto traz de retorno" (ex.: quanto o cartão de crédito custou no mês; se o curso já se pagou) com números vindos **só de SQL**, e congelar meses fechados para que um relatório entregue não mude depois.
@@ -67,7 +67,7 @@ Trigger `bloquear_mes_fechado()` (RN-15) com comentário `[Invariante I7]`.
 - Números no JSON: strings decimais (`"1234.56"`, ROI `"0.2500"` ou `null`).
 
 ## 8. Interface
-- **Dashboard**: 4 cards (Investimento, Retorno, Saldo, ROI do mês) com seletor de mês; gráfico de evolução (`vue-chartjs`, assíncrono com `Suspense`); ranking de ROI (top 10); card "Documentos aguardando revisão" (link para a fila); taxa de correção humana.
+- **Dashboard**: 4 cards (Investimento, Retorno, Saldo, ROI do mês) com seletor de mês; gráfico de evolução (Apache ECharts, `echarts`, assíncrono com `Suspense`); ranking de ROI (top 10); card "Documentos aguardando revisão" (link para a fila); taxa de correção humana.
 - **Relatórios**: filtros (período, item, base de data); tabelas por item e por tipo; botão "Exportar CSV"; meses fechados com selo **Fechado** (e o hash curto, com tooltip explicando); botão **Fechar mês** (só admin) com modal de confirmação que mostra as pendências do mês.
 - Estados: vazio ("Nenhum lançamento aprovado no período"), carregando, erro, ROI nulo ("—"), sem permissão (botão Fechar mês oculto; 403 se chamado).
 - Gráficos com tabela alternativa acessível (botão "ver como tabela").
@@ -109,3 +109,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | **Por item** (ADR 12): consultas por item (`ResumoPorItemMes`, `EvolucaoItem`), valor inteiro (sem rateio), trigger só em `lancamentos`, snapshot com item. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
 | 2026-12-13 | Fase FI: relatórios por item (`ResumoPorItemMes`, `EvolucaoItem`, `RankingRoi`, `LinhaDoTempoItem`), CSV com coluna "Item", snapshot com `item_id`. Critério de aceite da RN-03 reescrito sem rateio | Implementação da FI |
+| 2026-12-17 | Gráfico de evolução passa a usar Apache ECharts (`echarts`), assíncrono com `Suspense` (ADR 14) | Pedido do usuário |

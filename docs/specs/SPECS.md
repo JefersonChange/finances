@@ -60,6 +60,7 @@
 | 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 |
 | 12 | `0012-controle-financeiro-por-item.md` | 2026-12-13 (docs); código na fase FI (entregue) |
 | 13 | `0013-grupo-opcional-do-item.md` | 2026-12-17 |
+| 14 | `0014-graficos-apache-echarts.md` | 2026-12-17 |
 
 ---
 
@@ -79,6 +80,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 10. **Controle financeiro por item** ([ADR 12](../adr/0012-controle-financeiro-por-item.md), 2026-12-13): o sistema deixa de ser "investimento e retorno por funcionário" e passa a controlar **qualquer item** (cartão de crédito, curso, carro, contrato), para pessoa física ou jurídica. Funcionário → Item; rateio sai (um item por lançamento); I3 redefinida e I4 retirada; pseudônimos do MCP saem. Nova fase **FI** antes da F6.
 11. **Sem RAG** ([ADR 6](../adr/0006-sem-rag.md), 2026-12-16): o projeto não terá RAG nem preparação para ele. A Spec 15 fica `Removida`, o banco troca `pgvector/pgvector` por `postgres:19-bookworm` e a F7 perde o item "ADR 6 (RAG)". `texto_extraido`, `observacao`, `snapshot` e `mcp_lacunas` continuam, cada um pelo seu motivo.
 12. **Grupo opcional no item** ([ADR 13](../adr/0013-grupo-opcional-do-item.md), Spec 16, 2026-12-17): o item pode pertencer a um grupo (Educação, Moradia, Alimentação, Assinaturas no seed). A cor do grupo é hexadecimal, escolhida num painel. O tipo do lançamento continua classificando o movimento. Revoga a Q02.5.
+13. **Gráficos com Apache ECharts** ([ADR 14](../adr/0014-graficos-apache-echarts.md), Specs 10 e 13, 2026-12-17): o gráfico de evolução usa `echarts` (Apache License 2.0), carregado sob demanda com `Suspense`. Sai `vue-chartjs` + Chart.js. Os pontos continuam em centavos inteiros (I5); o texto do eixo e da dica usa `Intl`.
 
 ## Perguntas em aberto
 
