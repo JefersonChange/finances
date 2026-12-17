@@ -27,6 +27,7 @@
 | 13 | [Arquitetura do frontend](13-frontend-arquitetura.md) | Aprovada | F0, F2, F7 | 01 |
 | 14 | [Infraestrutura e qualidade](14-infraestrutura-e-qualidade.md) | Aprovada | F0 | 00 |
 | 15 | [Preparação para o RAG](15-preparacao-rag.md) | Removida | — | — |
+| 16 | [Grupos](16-grupos.md) | Implementada | — | 02 |
 
 ## Fases e specs (PROMPT.md, seção 14)
 
@@ -58,6 +59,7 @@
 | 10 | `0010-componentes-base-proprios.md` | F2 (pedido na seção 8.1 do PROMPT) |
 | 11 | `0011-documento-anexo-do-lancamento.md` | 2026-12-13 |
 | 12 | `0012-controle-financeiro-por-item.md` | 2026-12-13 (docs); código na fase FI (entregue) |
+| 13 | `0013-grupo-opcional-do-item.md` | 2026-12-17 |
 
 ---
 
@@ -76,6 +78,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 9. **Tipo primeiro; extração preenche o formulário** (Specs 00, 03, 04, 05, 07, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)): no cadastro o humano escolhe o tipo de custo ou de retorno, anexa o documento, a extração preenche os campos e o arquivo fica ao lado. O modelo não classifica tipo. `AprovarDocumento` não cria lançamento. Recorrências saíram do produto (Spec 09).
 10. **Controle financeiro por item** ([ADR 12](../adr/0012-controle-financeiro-por-item.md), 2026-12-13): o sistema deixa de ser "investimento e retorno por funcionário" e passa a controlar **qualquer item** (cartão de crédito, curso, carro, contrato), para pessoa física ou jurídica. Funcionário → Item; rateio sai (um item por lançamento); I3 redefinida e I4 retirada; pseudônimos do MCP saem. Nova fase **FI** antes da F6.
 11. **Sem RAG** ([ADR 6](../adr/0006-sem-rag.md), 2026-12-16): o projeto não terá RAG nem preparação para ele. A Spec 15 fica `Removida`, o banco troca `pgvector/pgvector` por `postgres:19-bookworm` e a F7 perde o item "ADR 6 (RAG)". `texto_extraido`, `observacao`, `snapshot` e `mcp_lacunas` continuam, cada um pelo seu motivo.
+12. **Grupo opcional no item** ([ADR 13](../adr/0013-grupo-opcional-do-item.md), Spec 16, 2026-12-17): o item pode pertencer a um grupo (Educação, Moradia, Alimentação, Assinaturas no seed). A cor do grupo é hexadecimal, escolhida num painel. O tipo do lançamento continua classificando o movimento. Revoga a Q02.5.
 
 ## Perguntas em aberto
 
@@ -93,7 +96,7 @@ Nenhuma.
 | Q01.4 | Sem "esqueci a senha"; admin redefine |
 | Q01.5 | Quem cria pode aprovar (auditado) |
 | Q02.1–Q02.3 | (Funcionários, histórico) centro de custo; `desligado_em`; `unaccent` |
-| Q02.4–Q02.6 | Sem titular; item sem categoria; item sem direção (custos e retornos) |
+| Q02.4–Q02.6 | Sem titular; grupo opcional (ADR 13, Q02.5 revogada); item sem direção (custos e retornos) |
 | Q04.1 | (Histórico) rascunho podia ficar sem rateio |
 | Q04.2 | Sobra de centavos vai para a maior parte |
 | Q04.3 | Admin desaprova em mês aberto; AJUSTE só em mês fechado |

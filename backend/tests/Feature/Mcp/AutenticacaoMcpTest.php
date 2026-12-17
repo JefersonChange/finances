@@ -48,13 +48,13 @@ function chamarMcp(?string $token, string $metodo = 'tools/list', array $params 
     return test()->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $metodo, 'params' => $params], $cabecalhos);
 }
 
-it('responde com o token certo e lista as 8 tools (RN-03)', function (): void {
+it('responde com o token certo e lista as 9 tools (RN-03)', function (): void {
     ApoioMcp::usuario();
     $token = tokenMcp();
 
     $resposta = chamarMcp($token)->assertOk();
 
-    expect(collect($resposta->json('result.tools'))->pluck('name'))->toHaveCount(8)->toContain('criar_rascunho_lancamento');
+    expect(collect($resposta->json('result.tools'))->pluck('name'))->toHaveCount(9)->toContain('listar_grupos', 'criar_rascunho_lancamento');
 });
 
 it('recusa sem token, com token errado e com Bearer vazio, sem rodar nenhuma tool (RN-03)', function (?string $token): void {

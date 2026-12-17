@@ -14,6 +14,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DocumentoController;
+use App\Http\Controllers\Api\V1\GrupoController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Controllers\Api\V1\LancamentoController;
 use App\Http\Controllers\Api\V1\McpController;
@@ -36,6 +37,8 @@ Route::prefix('v1')->group(function (): void {
         // [Spec 02] Itens (ADR 12). `apiResource` cria index/store/show/update/destroy. O parâmetro
         // da rota se chama {item} (o Laravel tira o "s" de "itens" errado, então dizemos o nome).
         Route::apiResource('itens', ItemController::class)->parameters(['itens' => 'item']);
+        // [Spec 16] Grupos do item. O parâmetro se chama {grupo}. O MCP só lista (I2: sem tool de excluir).
+        Route::apiResource('grupos', GrupoController::class)->parameters(['grupos' => 'grupo']);
         Route::get('itens/{item}/linha-do-tempo', [ItemController::class, 'linhaDoTempo'])
             ->name('itens.linha-do-tempo');
 

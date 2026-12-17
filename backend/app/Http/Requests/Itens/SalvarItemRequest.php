@@ -34,6 +34,8 @@ final class SalvarItemRequest extends FormRequest
             'nome' => ['required', 'string', 'min:3', 'max:150'],
             'descricao' => ['nullable', 'string', 'max:500'],
             'ativo' => ['sometimes', 'boolean'],
+            // [Spec 16 RN-01] Ausente ou null = item sem grupo.
+            'grupo_id' => ['nullable', 'integer', 'exists:grupos,id'],
         ];
     }
 
@@ -43,6 +45,7 @@ final class SalvarItemRequest extends FormRequest
             nome: $this->string('nome')->toString(),
             descricao: $this->filled('descricao') ? $this->string('descricao')->toString() : null,
             ativo: $this->has('ativo') ? $this->boolean('ativo') : true,
+            grupoId: $this->filled('grupo_id') ? $this->integer('grupo_id') : null,
         );
     }
 }

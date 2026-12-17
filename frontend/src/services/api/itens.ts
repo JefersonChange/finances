@@ -32,7 +32,7 @@ export async function atualizarItem(id: number, dados: DadosItem): Promise<Item>
 }
 
 export async function excluirItem(id: number): Promise<void> {
-  await cliente.delete(`/itens/${id}`)
+  await cliente.delete(`/itens/${id}`, { data: { confirmado: true } })
 }
 
 export async function buscarLinhaDoTempo(

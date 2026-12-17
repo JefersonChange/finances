@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * O QUE É: testes de comportamento das 8 tools do MCP.
+ * O QUE É: testes de comportamento das 9 tools do MCP.
  * PROVA: [Spec 12] RN-04 (parâmetros e saídas), RN-05/I8 (números iguais aos do SQL dos relatórios),
  *   RN-06/I2 (rascunho sempre RASCUNHO, origem MCP, idempotência), RN-03c (Policies do usuário do
  *   MCP; usuário desativado), RN-09 (lacuna mascarada), RN-10 (erros legíveis), RN-12 (auditoria),
@@ -18,6 +18,7 @@ use App\Enums\StatusLancamento;
 use App\Mcp\Servers\FinancesServer;
 use App\Mcp\Tools\ConsultarLancamentos;
 use App\Mcp\Tools\CriarRascunhoLancamento;
+use App\Mcp\Tools\ListarGrupos;
 use App\Mcp\Tools\ListarItens;
 use App\Mcp\Tools\ListarPendenciasRevisao;
 use App\Mcp\Tools\ListarTiposLancamento;
@@ -25,6 +26,7 @@ use App\Mcp\Tools\RankingRoi;
 use App\Mcp\Tools\RegistrarLacuna;
 use App\Mcp\Tools\ResumoItem;
 use App\Models\Auditoria;
+use App\Models\Grupo;
 use App\Models\Item;
 use App\Models\Lancamento;
 use App\Models\McpLacuna;
@@ -167,6 +169,22 @@ it('listar_itens filtra por ativo e por parte do nome sem acento, com paginaçã
     expect($dados['itens'])->toBe([['id' => $cartao->id, 'nome' => 'Cartão de crédito Azul', 'ativo' => true]])
         ->and($dados['pagina'])->toBe(1)
         ->and($dados['total'])->toBe(1);
+});
+
+it('listar_grupos devolve id, nome e cor e a busca ignora acento', function (): void {
+    $usuario = ApoioMcp::usuario(PapelUsuario::Consulta);
+    $educacao = Grupo::factory()->create([
+        'nome' => 'Educação',
+        'nome_normalizado' => 'educacao',
+        'cor' => '#1D4ED8',
+    ]);
+    Grupo::factory()->create(['nome' => 'Moradia', 'nome_normalizado' => 'moradia', 'cor' => '#047857']);
+
+    $dados = ApoioMcp::dados(FinancesServer::actingAs($usuario)->tool(ListarGrupos::class, ['busca' => 'educacao']));
+
+    expect($dados['grupos'])->toBe([
+        ['id' => $educacao->id, 'nome' => 'Educação', 'cor' => '#1D4ED8'],
+    ]);
 });
 
 it('listar_tipos_lancamento filtra pela direção', function (): void {

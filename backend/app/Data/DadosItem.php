@@ -15,5 +15,6 @@ final readonly class DadosItem
         public string $nome,
         public ?string $descricao,
         public bool $ativo,
+        public ?int $grupoId = null,
     ) {}
 }

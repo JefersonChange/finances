@@ -66,7 +66,7 @@ erDiagram
 
 ## 7. Contratos
 - **API:** REST em `/api/v1/...`, autenticação Sanctum SPA (cookie + CSRF), erros 422 no formato padrão do Laravel. Ver Spec 01.
-- **MCP:** servidor `laravel/mcp`, 8 tools, nenhuma aprova. Ver Spec 12.
+- **MCP:** servidor `laravel/mcp`, 9 tools, nenhuma aprova nem exclui. Ver Spec 12.
 - **Filas:** `default` (rápida) e `extracao` (1 worker, timeout 300 s). Ver Specs 05 e 07.
 
 ## 8. Interface

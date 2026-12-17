@@ -24,6 +24,8 @@ const CARTAO: Item = {
   nome: 'Cartão de crédito',
   descricao: null,
   ativo: true,
+  grupo_id: null,
+  grupo: null,
   created_at: null,
   updated_at: null,
 }
@@ -81,6 +83,7 @@ describe('ItensView', () => {
     expect(wrapper.text()).toContain('Adicionar custo')
     expect(wrapper.text()).toContain('Adicionar retorno')
     expect(wrapper.text()).not.toContain('Editar')
+    expect(wrapper.text()).not.toContain('Excluir')
     expect(wrapper.text()).not.toContain('Novo item')
   })
 
@@ -91,5 +94,6 @@ describe('ItensView', () => {
     expect(wrapper.text()).toContain('Cartão de crédito')
     expect(wrapper.text()).not.toContain('Adicionar custo')
     expect(wrapper.text()).not.toContain('Editar')
+    expect(wrapper.text()).not.toContain('Excluir')
   })
 })

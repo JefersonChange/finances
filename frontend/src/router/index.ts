@@ -122,6 +122,12 @@ const router = createRouter({
           meta: { titulo: 'Item' },
         },
         {
+          path: 'grupos',
+          name: 'grupos',
+          component: () => import('@/views/grupos/GruposView.vue'),
+          meta: { titulo: 'Grupos' },
+        },
+        {
           path: 'tipos',
           name: 'tipos',
           component: () => import('@/views/tipos/TiposView.vue'),

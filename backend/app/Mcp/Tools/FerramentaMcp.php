@@ -26,7 +26,7 @@ use Throwable;
  *     sobre o JSON já serializado: nem um campo esquecido escapa.
  *   - [Spec 12 RN-10] Erro volta como erro de tool em português, sem stack trace.
  *   - [Spec 12 RN-03c] Sem usuário ativo do MCP, nada roda.
- * QUEM USA: as 8 tools em app/Mcp/Tools.
+ * QUEM USA: as 9 tools em app/Mcp/Tools.
  * CONCEITOS:
  *   - [Laravel] laravel/mcp: o pacote chama `handle()` resolvendo os parâmetros pelo container.
  *     `Response::structured()` devolve o JSON como texto E como `structuredContent` (o cliente usa o

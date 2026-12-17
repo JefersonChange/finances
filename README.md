@@ -6,7 +6,7 @@ Sistema de **controle financeiro por item**, para **pessoa física** ou **pessoa
 
 O código também é **material de estudo**: todo arquivo explica o que é e por que existe.
 
-> Estado atual: **F6 entregue** (servidor MCP local com 8 tools e masker de CPF/CNPJ), sobre a FI (itens no lugar de funcionários, ADR 12), a F5 (relatórios em SQL, dashboard, fechamento de mês) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F7** (acabamento e roteiro do MCP hospedado). O RAG saiu do projeto ([ADR 6](docs/adr/0006-sem-rag.md)). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
+> Estado atual: **F6 entregue** (servidor MCP local com 9 tools e masker de CPF/CNPJ; `listar_grupos` lê a classificação opcional do item), sobre a FI (itens no lugar de funcionários, ADR 12), a F5 (relatórios em SQL, dashboard, fechamento de mês) e o comprovante anexado ao lançamento (ADR 11). **Próxima fase: F7** (acabamento e roteiro do MCP hospedado). O RAG saiu do projeto ([ADR 6](docs/adr/0006-sem-rag.md)). Fases em [docs/specs/SPECS.md](docs/specs/SPECS.md).
 
 ## Como subir (máquina limpa, sem GPU)
 

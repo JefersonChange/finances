@@ -4,7 +4,8 @@
  *   limites). O teste schemas/__tests__/espelhoBackend.spec.ts compara este schema com as regras
  *   exportadas do backend: se um mudar sem o outro, o teste quebra.
  * QUEM USA: ItemFormView (VeeValidate) e services/api/itens.ts (tipo DadosItem).
- * VEJA TAMBÉM: backend/app/Http/Requests/Itens/SalvarItemRequest.php, docs/specs/02-itens.md.
+ * VEJA TAMBÉM: backend/app/Http/Requests/Itens/SalvarItemRequest.php, docs/specs/02-itens.md,
+ *   docs/specs/16-grupos.md (grupo_id opcional).
  */
 import { z } from 'zod'
 
@@ -16,6 +17,7 @@ export const schemaItem = z.object({
     .max(150, 'O nome pode ter no máximo 150 caracteres.'),
   descricao: z.string().trim().max(500, 'Use no máximo 500 caracteres.').nullable(),
   ativo: z.boolean(),
+  grupo_id: z.number().int().nullable(),
 })
 
 export type DadosItem = z.infer<typeof schemaItem>

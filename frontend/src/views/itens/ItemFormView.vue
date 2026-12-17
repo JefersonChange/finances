@@ -20,13 +20,16 @@ import { toTypedSchema } from '@vee-validate/zod'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseSkeleton from '@/components/base/BaseSkeleton.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { schemaItem } from '@/schemas/item'
 import { aplicarErros422, mensagemDoErro } from '@/services/api/erros'
+import { listarGrupos } from '@/services/api/grupos'
 import { atualizarItem, buscarItem, criarItem } from '@/services/api/itens'
 import { useNotificacoesStore } from '@/stores/notificacoes'
+import type { GrupoResumo } from '@/types/item'
 
 const props = defineProps<{ id?: string }>()
 const router = useRouter()
@@ -37,11 +40,12 @@ const editando = computed(() => idNumerico.value !== null)
 
 const { defineField, errors, handleSubmit, isSubmitting, setErrors, resetForm, meta } = useForm({
   validationSchema: toTypedSchema(schemaItem),
-  initialValues: { nome: '', descricao: null, ativo: true },
+  initialValues: { nome: '', descricao: null, ativo: true, grupo_id: null },
 })
 const [nome] = defineField('nome')
 const [descricao] = defineField('descricao')
 const [ativo] = defineField('ativo')
+const [grupoId] = defineField('grupo_id')
 
 // Campo opcional: o textarea trabalha com texto; vazio vira null (o backend espera null).
 const descricaoTexto = computed({
@@ -51,18 +55,36 @@ const descricaoTexto = computed({
 
 const carregando = ref(false)
 const erroCarga = ref('')
+const grupos = ref<GrupoResumo[]>([])
 const campoNome = useTemplateRef<InstanceType<typeof BaseInput>>('campoNome')
+
+const opcoesGrupo = computed(() => grupos.value.map((g) => ({ valor: g.id, rotulo: g.nome })))
+const grupoEscolhido = computed(() => grupos.value.find((g) => g.id === grupoId.value) ?? null)
 
 const { liberar } = useUnsavedChanges(computed(() => meta.value.dirty))
 
 onMounted(async () => {
+  try {
+    grupos.value = await listarGrupos()
+  } catch {
+    erroCarga.value = 'Não foi possível carregar os grupos.'
+    return
+  }
+
   if (idNumerico.value === null) {
     return
   }
   carregando.value = true
   try {
     const item = await buscarItem(idNumerico.value)
-    resetForm({ values: { nome: item.nome, descricao: item.descricao, ativo: item.ativo } })
+    resetForm({
+      values: {
+        nome: item.nome,
+        descricao: item.descricao,
+        ativo: item.ativo,
+        grupo_id: item.grupo_id,
+      },
+    })
   } catch {
     erroCarga.value = 'Não foi possível carregar o item.'
   } finally {
@@ -124,6 +146,29 @@ const salvar = handleSubmit(
         :maximo="500"
         :erro="errors.descricao"
       />
+      <div class="flex flex-col gap-1">
+        <BaseSelect
+          v-model="grupoId"
+          label="Grupo"
+          :opcoes="opcoesGrupo"
+          vazio="Nenhum"
+          :erro="errors.grupo_id"
+        />
+        <p class="flex items-center gap-2 text-sm text-slate-600">
+          <span
+            v-if="grupoEscolhido"
+            class="inline-block size-3 rounded-full"
+            :style="{ backgroundColor: grupoEscolhido.cor }"
+            aria-hidden="true"
+          />
+          <RouterLink
+            :to="{ name: 'grupos' }"
+            class="text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            A cor do grupo é escolhida na tela Grupos
+          </RouterLink>
+        </p>
+      </div>
       <BaseCheckbox v-model="ativo" label="Ativo (aceita lançamentos novos)" />
 
       <div class="flex justify-end gap-2">

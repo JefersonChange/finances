@@ -8,6 +8,7 @@ use App\Actions\Itens\AtualizarItem;
 use App\Actions\Itens\CriarItem;
 use App\Actions\Itens\ExcluirItem;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ConfirmarExclusaoDefinitivaRequest;
 use App\Http\Requests\Itens\ListarItensRequest;
 use App\Http\Requests\Itens\SalvarItemRequest;
 use App\Http\Resources\ItemResource;
@@ -39,6 +40,7 @@ final class ItemController extends Controller
         Gate::authorize('viewAny', Item::class);
 
         $itens = Item::query()
+            ->with('grupo')
             ->filtrar($request->filtros())
             ->orderByDesc('ativo')
             ->orderBy('nome')
@@ -53,6 +55,8 @@ final class ItemController extends Controller
     {
         Gate::authorize('view', $item);
 
+        $item->load('grupo');
+
         return new ItemResource($item);
     }
 
@@ -60,6 +64,7 @@ final class ItemController extends Controller
     public function store(SalvarItemRequest $request, CriarItem $criar): JsonResponse
     {
         $item = $criar->executar($request->paraDados(), $this->usuario($request));
+        $item->load('grupo');
 
         return (new ItemResource($item))->response()->setStatusCode(201);
     }
@@ -67,15 +72,18 @@ final class ItemController extends Controller
     /** PATCH /itens/{id} → 200 · 422 · 403. */
     public function update(SalvarItemRequest $request, Item $item, AtualizarItem $atualizar): ItemResource
     {
-        return new ItemResource($atualizar->executar($item, $request->paraDados(), $this->usuario($request)));
+        $item = $atualizar->executar($item, $request->paraDados(), $this->usuario($request));
+        $item->load('grupo');
+
+        return new ItemResource($item);
     }
 
-    /** DELETE /itens/{id} → 204 · 409 com lançamentos · 403. */
-    public function destroy(Request $request, Item $item, ExcluirItem $excluir): Response
+    /** DELETE /itens/{id} → 204 · 422 sem confirmação · 409 em mês fechado · 403. */
+    public function destroy(ConfirmarExclusaoDefinitivaRequest $request, Item $item, ExcluirItem $excluir): Response
     {
         Gate::authorize('delete', $item);
 
-        $excluir->executar($item, $this->usuario($request));
+        $excluir->executar($item, $this->usuario($request), $request->boolean('confirmado'));
 
         return response()->noContent();
     }

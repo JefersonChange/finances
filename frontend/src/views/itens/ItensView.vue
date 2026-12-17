@@ -11,23 +11,28 @@
   VEJA TAMBÉM: docs/specs/02-itens.md, services/api/itens.ts.
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseDataTable, { type ColunaTabela } from '@/components/base/BaseDataTable.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BasePaginacao from '@/components/base/BasePaginacao.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import ModalExclusaoDefinitiva from '@/components/exclusao/ModalExclusaoDefinitiva.vue'
 import { useApi } from '@/composables/useApi'
 import { useFilters } from '@/composables/useFilters'
 import { usePagination } from '@/composables/usePagination'
-import { listarItens } from '@/services/api/itens'
+import { mensagemDoErro } from '@/services/api/erros'
+import { excluirItem, listarItens } from '@/services/api/itens'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificacoesStore } from '@/stores/notificacoes'
 import type { FiltrosItens, Item } from '@/types/item'
 import { rotaNovo, rotuloAdicionar } from '@/utils/rotasItemLancamento'
 
 const auth = useAuthStore()
+const notificacoes = useNotificacoesStore()
 const podeEditar = computed(() => auth.temPapel('admin'))
 const podeLancar = computed(() => auth.temPapel('admin', 'revisor'))
+const itemParaExcluir = ref<Item | null>(null)
 
 const { dados, carregando, erro, executar } = useApi(
   listarItens,
@@ -52,9 +57,25 @@ const temFiltro = computed(() => Boolean(filtros.nome || filtros.ativo))
 const colunas: ColunaTabela<Item>[] = [
   { chave: 'nome', titulo: 'Nome' },
   { chave: 'descricao', titulo: 'Descrição', formatar: (i) => i.descricao ?? '—' },
+  { chave: 'grupo', titulo: 'Grupo', formatar: (i) => i.grupo?.nome ?? '—' },
   { chave: 'ativo', titulo: 'Situação' },
   { chave: 'acoes', titulo: 'Ações', tituloOculto: true, alinhamento: 'direita' },
 ]
+
+async function confirmarExclusao(): Promise<void> {
+  const alvo = itemParaExcluir.value
+  if (alvo === null) {
+    return
+  }
+  try {
+    await excluirItem(alvo.id)
+    itemParaExcluir.value = null
+    notificacoes.sucesso('Item excluído.')
+    void executar(ultimosFiltros)
+  } catch (falha) {
+    notificacoes.erro(mensagemDoErro(falha, 'Não foi possível excluir o item.'))
+  }
+}
 </script>
 
 <template>
@@ -122,6 +143,17 @@ const colunas: ColunaTabela<Item>[] = [
           {{ linha.nome }}
         </RouterLink>
       </template>
+      <template #cell-grupo="{ linha }">
+        <span v-if="linha.grupo" class="inline-flex items-center gap-2">
+          <span
+            class="inline-block size-3 rounded-full"
+            :style="{ backgroundColor: linha.grupo.cor }"
+            aria-hidden="true"
+          />
+          {{ linha.grupo.nome }}
+        </span>
+        <span v-else>—</span>
+      </template>
       <template #cell-ativo="{ linha }">
         <BaseBadge :cor="linha.ativo ? 'verde' : 'cinza'">{{
           linha.ativo ? 'Ativo' : 'Inativo'
@@ -153,9 +185,27 @@ const colunas: ColunaTabela<Item>[] = [
           >
             Editar
           </RouterLink>
+          <button
+            v-if="podeEditar"
+            type="button"
+            class="text-sm text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`Excluir ${linha.nome}`"
+            @click="itemParaExcluir = linha"
+          >
+            Excluir
+          </button>
         </div>
       </template>
     </BaseDataTable>
+
+    <ModalExclusaoDefinitiva
+      :aberto="itemParaExcluir !== null"
+      titulo="Excluir item"
+      :nome="itemParaExcluir?.nome ?? ''"
+      o-que-some="Junto com o item saem os lançamentos (custos e retornos) e os comprovantes anexados, inclusive os arquivos."
+      @update:aberto="itemParaExcluir = $event ? itemParaExcluir : null"
+      @confirmado="confirmarExclusao"
+    />
 
     <BasePaginacao v-if="dados" v-model="pagina" :ultima-pagina="ultimaPagina" :resumo="resumo" />
   </section>

@@ -80,7 +80,7 @@ Se o estado não permite (já aprovado, mês fechado), a Action lança `Conflito
 | `Jobs/` | `NormalizarDocumento` (fila `default`), `ExtrairDocumento` (fila `extracao`): só chamam Actions | Regra de negócio |
 | `Privacidade/` | `PiiMasker` (interface) e `SensitiveDataMasker` (CPF/CNPJ com DV válido → `[CPF]`/`[CNPJ]`, [ADR 3](../adr/0003-masker-php-vs-presidio.md)) | Detectar nomes de pessoas (fora da v1) |
 | `Logging/` | `MascararPiiProcessor` e o tap `AplicarMascaraPii`: todo canal de log passa pelo masker | |
-| `Mcp/` | `Servers/FinancesServer` (instruções + lista de tools), `Tools/` (8 tools, base `FerramentaMcp`: usuário, erros legíveis e masker na saída), `Resources/` (`Mcp*Resource`: só os campos que o modelo precisa), `UsuarioMcp` (em nome de quem o MCP age) | Regra de negócio (chamam Actions e `Reports/`); tool de aprovar, rejeitar, excluir ou fechar mês (I2) |
+| `Mcp/` | `Servers/FinancesServer` (instruções + lista de tools), `Tools/` (9 tools, base `FerramentaMcp`: usuário, erros legíveis e masker na saída), `Resources/` (`Mcp*Resource`: só os campos que o modelo precisa), `UsuarioMcp` (em nome de quem o MCP age) | Regra de negócio (chamam Actions e `Reports/`); tool de aprovar, rejeitar, excluir ou fechar mês (I2) |
 
 ## Onde cada invariante é garantida
 Tabela oficial na [Spec 00](../specs/00-visao-geral.md#5-invariantes-envolvidas). Cada garantia no código tem o marcador `[Invariante In]`. O que já existe na F1:

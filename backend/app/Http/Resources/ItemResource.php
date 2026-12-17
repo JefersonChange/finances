@@ -27,6 +27,8 @@ final class ItemResource extends JsonResource
             'nome' => $this->nome,
             'descricao' => $this->descricao,
             'ativo' => $this->ativo,
+            'grupo_id' => $this->grupo_id,
+            'grupo' => $this->grupo === null ? null : new GrupoResource($this->grupo),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

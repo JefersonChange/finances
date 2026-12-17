@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { z, type ZodTypeAny } from 'zod'
 import regras from '../regras-backend.json'
 import { schemaItem } from '../item'
+import { schemaGrupo } from '../grupo'
 import { schemaTipoLancamento } from '../tipoLancamento'
 import { schemaLancamento, schemaMotivo } from '../lancamento'
 import { schemaAprovacao } from '../revisao'
@@ -108,6 +109,10 @@ function diferencas(
 describe('schemas Zod espelham os FormRequests (Spec 13 RN-08)', () => {
   it('item ↔ SalvarItemRequest', () => {
     expect(diferencas('item', objetoDe(schemaItem), regras.item)).toEqual([])
+  })
+
+  it('grupo ↔ SalvarGrupoRequest', () => {
+    expect(diferencas('grupo', objetoDe(schemaGrupo), regras.grupo)).toEqual([])
   })
 
   it('tipoLancamento ↔ SalvarTipoLancamentoRequest', () => {
