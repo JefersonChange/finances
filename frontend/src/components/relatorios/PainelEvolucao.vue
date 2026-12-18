@@ -4,7 +4,7 @@
     tabela)": quem usa leitor de tela, ou só quer os números, lê a tabela com os mesmos dados.
   QUEM USA: DashboardView, ItemDetalheView.
   CONCEITOS:
-    - [Vue] defineAsyncComponent + Suspense: o GraficoEvolucao (e o Chart.js) só é baixado na
+    - [Vue] defineAsyncComponent + Suspense: o GraficoEvolucao (e o ECharts) só é baixado na
       primeira vez que aparece; o slot #fallback mostra um skeleton enquanto isso.
     - Os números da tabela e do gráfico são os MESMOS pontos da API (ADR 5).
   VEJA TAMBÉM: GraficoEvolucao.vue, composables/useEvolucao.ts.
@@ -34,7 +34,7 @@ const { dados, carregando, erro, executar } = useEvolucao(
   () => props.ate,
 )
 const comoTabela = ref(false)
-/** Se o Chart.js falhar (ex.: headless sem canvas), a ficha do item não pode cair inteira. */
+/** Se o ECharts falhar (ex.: headless sem canvas), a ficha do item não pode cair inteira. */
 const graficoIndisponivel = ref(false)
 onErrorCaptured(() => {
   graficoIndisponivel.value = true
@@ -103,7 +103,7 @@ function tentarDeNovo(): void {
       @tentar-de-novo="tentarDeNovo"
     />
     <BaseSkeleton v-else-if="!dados" altura="16rem" />
-    <!-- [Vue] Suspense: espera o top-level await do GraficoEvolucao (download do Chart.js). -->
+    <!-- [Vue] Suspense: espera o top-level await do GraficoEvolucao (download do ECharts). -->
     <Suspense v-else>
       <GraficoEvolucao :pontos="pontos" />
       <template #fallback>
