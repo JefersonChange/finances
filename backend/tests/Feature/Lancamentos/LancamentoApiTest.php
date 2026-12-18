@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * O QUE É: testes da API de lançamentos (criar, editar, excluir, listar).
- * PROVA: [Spec 04] RN-01, RN-02, RN-06, RN-07, RN-08, RN-12, RN-13, RN-15, RN-16;
+ * PROVA: [Spec 04] RN-01, RN-02, RN-06, RN-07, RN-08, RN-12, RN-13, RN-15, RN-16, RN-20;
  *   [Invariantes I3, I5]; [Spec 02 RN-05]; [Spec 01 RN-05].
  * VEJA TAMBÉM: TransicoesDeStatusTest.php (aprovar, rejeitar, desaprovar, ajustar).
  */
@@ -232,4 +232,42 @@ it('ADR 11: documento_ids no criar liga o comprovante enviado no cadastro', func
 
     expect($documento->refresh()->lancamento_id)->toBe($id)
         ->and(Lancamento::query()->findOrFail($id)->origem)->toBe(OrigemLancamento::Form);
+});
+
+it('RN-20: sem comprovante lista custo e retorno, esconde quem tem anexo e ainda aprova', function (): void {
+    $custo = TipoLancamento::factory()->custo()->create();
+    $retorno = TipoLancamento::factory()->retorno()->create();
+    $semCusto = Lancamento::factory()->for($custo, 'tipo')->create(['descricao' => 'Sem nota']);
+    $semRetorno = Lancamento::factory()->for($retorno, 'tipo')->create(['descricao' => 'Sem recibo']);
+    $comNota = Lancamento::factory()->for($custo, 'tipo')->create(['descricao' => 'Com nota']);
+    $revisor = User::factory()->revisor()->create();
+
+    Documento::query()->create([
+        'uuid' => (string) Str::uuid(),
+        'formato' => FormatoDocumento::NfeXml,
+        'nome_original' => 'nota.xml',
+        'sha256' => hash('sha256', (string) Str::uuid()),
+        'storage_path' => 'documentos/com-nota.xml',
+        'mime' => 'text/xml',
+        'tamanho_bytes' => 10,
+        'enviado_por' => $revisor->id,
+        'lancamento_id' => $comNota->id,
+    ]);
+
+    $resposta = entrarComo($revisor)->getJson('/api/v1/lancamentos?sem_comprovante=1')->assertOk();
+    $ids = collect($resposta->json('data'))->pluck('id');
+
+    expect($ids)->toContain($semCusto->id)
+        ->and($ids)->toContain($semRetorno->id)
+        ->and($ids)->not->toContain($comNota->id);
+
+    entrarComo($revisor)
+        ->postJson("/api/v1/lancamentos/{$semCusto->id}/aprovar")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'APROVADO');
+
+    entrarComo($revisor)
+        ->getJson('/api/v1/lancamentos?sem_comprovante=talvez')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['sem_comprovante']);
 });

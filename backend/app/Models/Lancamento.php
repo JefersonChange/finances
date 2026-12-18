@@ -145,7 +145,7 @@ class Lancamento extends Model
      * [Spec 04 RN-16] Filtros da lista. Cada chave é opcional.
      *
      * @param  Builder<self>  $query
-     * @param  array{item_id?: int|null, tipo_id?: int|null, direcao?: string|null, status?: string|null, origem?: string|null, de?: string|null, ate?: string|null, q?: string|null}  $filtros
+     * @param  array{item_id?: int|null, tipo_id?: int|null, direcao?: string|null, status?: string|null, origem?: string|null, de?: string|null, ate?: string|null, q?: string|null, sem_comprovante?: bool}  $filtros
      */
     public function scopeFiltrar(Builder $query, array $filtros): void
     {
@@ -182,6 +182,11 @@ class Lancamento extends Model
         $texto = $filtros['q'] ?? null;
         if ($texto !== null && $texto !== '') {
             $query->whereRaw('lower(f_unaccent(descricao)) LIKE lower(f_unaccent(?))', ['%'.addcslashes($texto, '\\%_').'%']);
+        }
+
+        // [Spec 04 RN-20] Aviso visual: custo e retorno sem nenhum documento. Não muda status.
+        if ($filtros['sem_comprovante'] ?? false) {
+            $query->whereDoesntHave('documentos');
         }
     }
 }

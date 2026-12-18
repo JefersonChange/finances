@@ -60,6 +60,8 @@ export interface FiltrosLancamentos {
   ate?: string
   q?: string
   page?: number
+  /** [Spec 04 RN-20] true = só lançamentos sem nenhum comprovante. */
+  sem_comprovante?: boolean
 }
 
 export const ROTULO_DIRECAO: Record<Direcao, string> = { CUSTO: 'Custo', RETORNO: 'Retorno' }

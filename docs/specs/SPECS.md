@@ -75,7 +75,7 @@ Cada uma é registrada no ADR indicado quando ele for escrito.
 6. ~~OAuth no MCP~~ → **MCP só local** (Spec 12, Q12.4, 2026-12-13): token fixo com o hash no `.env`, cliente local na mesma máquina, sem `laravel/passport` e sem exposição pública. O PROMPT pedia tokens por usuário numa tela de Configurações; isso foi trocado por um token só, gerado por comando.
 7. **MCP hospedado como observação da F7** (Spec 12 seção 13): o roteiro para subir o MCP num servidor (HTTPS, OAuth, Claude.ai) entra na fase final.
 8. **Visualizador sem pdf.js** (Spec 08 seção 8, Spec 13 RN-01, 2026-12-13, F3): o backend já gera uma imagem por página; o front desenha essas imagens num `canvas` para foto e PDF. Sem `pdfjs-dist` (ADR 4).
-9. **Tipo primeiro; extração preenche o formulário** (Specs 00, 03, 04, 05, 07, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)): no cadastro o humano escolhe o tipo de custo ou de retorno, anexa o documento, a extração preenche os campos e o arquivo fica ao lado. O modelo não classifica tipo. `AprovarDocumento` não cria lançamento. Recorrências saíram do produto (Spec 09).
+9. **Tipo primeiro; extração preenche o formulário** (Specs 00, 03, 04, 05, 07, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)): no cadastro o humano escolhe o tipo de custo ou de retorno. O comprovante é opcional; se vier, a extração preenche os campos e o arquivo fica ao lado. Sem comprovante, a tela Avisos só informa (Spec 04 RN-20). O modelo não classifica tipo. `AprovarDocumento` não cria lançamento. Recorrências saíram do produto (Spec 09).
 10. **Controle financeiro por item** ([ADR 12](../adr/0012-controle-financeiro-por-item.md), 2026-12-13): o sistema deixa de ser "investimento e retorno por funcionário" e passa a controlar **qualquer item** (cartão de crédito, curso, carro, contrato), para pessoa física ou jurídica. Funcionário → Item; rateio sai (um item por lançamento); I3 redefinida e I4 retirada; pseudônimos do MCP saem. Nova fase **FI** antes da F6.
 11. **Sem RAG** ([ADR 6](../adr/0006-sem-rag.md), 2026-12-16): o projeto não terá RAG nem preparação para ele. A Spec 15 fica `Removida`, o banco troca `pgvector/pgvector` por `postgres:19-bookworm` e a F7 perde o item "ADR 6 (RAG)". `texto_extraido`, `observacao`, `snapshot` e `mcp_lacunas` continuam, cada um pelo seu motivo.
 12. **Grupo opcional no item** ([ADR 13](../adr/0013-grupo-opcional-do-item.md), Spec 16, 2026-12-17): o item pode pertencer a um grupo (Educação, Moradia, Alimentação, Assinaturas no seed). A cor do grupo é hexadecimal, escolhida num painel. O tipo do lançamento continua classificando o movimento. Revoga a Q02.5.
@@ -122,10 +122,12 @@ Nenhuma.
 | Q14.1–Q14.4 | Só local; cobertura ≥ 90%; `intervention/image`; sessões no Redis |
 | Q15.1 | ~~Gatilho do RAG: ≥ 10 lacunas qualitativas em 30 dias~~ (sem efeito: Spec 15 removida, ADR 6) |
 | Q16.1 | Comprovante primeiro no cadastro; extração preenche o formulário; tipo só o humano (ADR 11) |
+| Q04.7 | Comprovante opcional em custo e retorno; tela Avisos só informa (Spec 04 RN-20, ADR 11 item 7) |
 
 ## Histórico
 | Data | Mudança | Motivo |
 |---|---|---|
+| 2026-12-17 | Q04.7: comprovante opcional; tela Avisos só informa (ADR 11 item 7) | Pedido do usuário |
 | 2026-12-13 | Specs da mudança 10 → Aprovada; fase FI liberada | Aprovação explícita do usuário |
 | 2026-12-16 | Mudança 11: Spec 15 → Removida; ADR 6 escrito; banco em `postgres:19-bookworm` | Decisão do usuário: sem RAG (ADR 6) |
 | 2026-12-13 | Mudança 10 / ADR 12: controle financeiro por item (PF ou PJ); fase FI; specs 00, 01, 02, 04, 10–14 → Em revisão; specs 02 e 04 renomeadas | Pedido do usuário (mudança de escopo) |

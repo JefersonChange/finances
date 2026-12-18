@@ -1,6 +1,6 @@
 /**
  * PROVA: [Spec 02 seção 8] estados da lista de itens: vazio sem filtro (com exemplo e botão para
- *   admin), erro com "tentar de novo", e ações por papel (consulta não vê Adicionar nem Editar).
+ *   admin), erro com "tentar de novo", e ações por papel (consulta vê as listas, sem Adicionar nem Editar).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -40,7 +40,9 @@ async function montar(papel: Papel) {
       { path: '/itens/novo', name: 'item-novo', component: nada },
       { path: '/itens/:id', name: 'item-detalhe', component: nada },
       { path: '/itens/:id/editar', name: 'item-editar', component: nada },
+      { path: '/itens/:itemId/custos', name: 'item-custos', component: nada },
       { path: '/itens/:itemId/custos/novo', name: 'item-custo-novo', component: nada },
+      { path: '/itens/:itemId/retornos', name: 'item-retornos', component: nada },
       { path: '/itens/:itemId/retornos/novo', name: 'item-retorno-novo', component: nada },
     ],
   })
@@ -80,6 +82,11 @@ describe('ItensView', () => {
     vi.mocked(apiItens.listarItens).mockResolvedValue({ ...VAZIA, data: [CARTAO] })
     const wrapper = await montar('revisor')
 
+    expect(wrapper.text()).toContain('Custos')
+    expect(wrapper.text()).toContain('Retornos')
+    expect(wrapper.get('[aria-label="Ver custos de Cartão de crédito"]').attributes('href')).toBe(
+      '/itens/7/custos',
+    )
     expect(wrapper.text()).toContain('Adicionar custo')
     expect(wrapper.text()).toContain('Adicionar retorno')
     expect(wrapper.text()).not.toContain('Editar')
@@ -87,11 +94,17 @@ describe('ItensView', () => {
     expect(wrapper.text()).not.toContain('Novo item')
   })
 
-  it('consulta só vê a lista, sem ações', async () => {
+  it('consulta vê as listas de custos e retornos, sem cadastrar nem editar o item', async () => {
     vi.mocked(apiItens.listarItens).mockResolvedValue({ ...VAZIA, data: [CARTAO] })
     const wrapper = await montar('consulta')
 
     expect(wrapper.text()).toContain('Cartão de crédito')
+    expect(wrapper.get('[aria-label="Ver custos de Cartão de crédito"]').attributes('href')).toBe(
+      '/itens/7/custos',
+    )
+    expect(wrapper.get('[aria-label="Ver retornos de Cartão de crédito"]').attributes('href')).toBe(
+      '/itens/7/retornos',
+    )
     expect(wrapper.text()).not.toContain('Adicionar custo')
     expect(wrapper.text()).not.toContain('Editar')
     expect(wrapper.text()).not.toContain('Excluir')

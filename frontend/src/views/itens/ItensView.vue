@@ -8,7 +8,9 @@
     - [Vue] Composables: useFilters (filtros na URL), useApi (estados), usePagination.
     - [Vue] Scoped slot do BaseDataTable para as colunas "Ativo" e "Ações".
     - Sem permissão: o botão "Novo" só aparece para admin; o backend recusa (403) de qualquer jeito.
-  VEJA TAMBÉM: docs/specs/02-itens.md, services/api/itens.ts.
+    - Custos e Retornos abrem as listas do item (editar, aprovar, rejeitar, desaprovar). Adicionar
+      abre o formulário e só aparece para admin e revisor.
+  VEJA TAMBÉM: docs/specs/02-itens.md, ItemLancamentosView.vue, services/api/itens.ts.
 -->
 <script setup lang="ts">
 import { computed, ref } from 'vue'
@@ -26,7 +28,7 @@ import { excluirItem, listarItens } from '@/services/api/itens'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificacoesStore } from '@/stores/notificacoes'
 import type { FiltrosItens, Item } from '@/types/item'
-import { rotaNovo, rotuloAdicionar } from '@/utils/rotasItemLancamento'
+import { rotaLista, rotaNovo, rotuloAdicionar, rotuloLista } from '@/utils/rotasItemLancamento'
 
 const auth = useAuthStore()
 const notificacoes = useNotificacoesStore()
@@ -161,6 +163,20 @@ async function confirmarExclusao(): Promise<void> {
       </template>
       <template #cell-acoes="{ linha }">
         <div class="flex flex-wrap justify-end gap-2">
+          <RouterLink
+            :to="rotaLista(linha.id, 'CUSTO')"
+            class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`Ver ${rotuloLista('CUSTO').toLowerCase()} de ${linha.nome}`"
+          >
+            {{ rotuloLista('CUSTO') }}
+          </RouterLink>
+          <RouterLink
+            :to="rotaLista(linha.id, 'RETORNO')"
+            class="text-sm text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+            :aria-label="`Ver ${rotuloLista('RETORNO').toLowerCase()} de ${linha.nome}`"
+          >
+            {{ rotuloLista('RETORNO') }}
+          </RouterLink>
           <RouterLink
             v-if="podeLancar"
             :to="rotaNovo(linha.id, 'CUSTO')"
