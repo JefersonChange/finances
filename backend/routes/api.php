@@ -62,7 +62,7 @@ Route::prefix('v1')->group(function (): void {
         // [Spec 01] Gestão de usuários e auditoria (só admin; as Policies conferem).
         // Spec 05: documentos. `status` antes do {documento} para não ser lido como id.
         Route::get('documentos/status', [DocumentoController::class, 'status'])->name('documentos.status');
-        Route::apiResource('documentos', DocumentoController::class)->only(['index', 'store', 'show']);
+        Route::apiResource('documentos', DocumentoController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::post('documentos/{documento}/reprocessar', [DocumentoController::class, 'reprocessar'])->name('documentos.reprocessar');
         Route::post('documentos/{documento}/reabrir', [DocumentoController::class, 'reabrir'])->name('documentos.reabrir');
         // [Spec 05 RN-05] Arquivo: sessão + assinatura temporária (relativa) + Policy.

@@ -6,6 +6,8 @@
   CONCEITOS:
     - [Vue] reactive em lista: cada arquivo tem o próprio progresso.
     - Cadastro: POST /documentos. Rascunho já salvo: POST /lancamentos/{id}/documentos.
+    - [Spec 05 RN-17] Com o lançamento já salvo, dá para excluir o comprovante. O gasto ou
+      retorno continua. Anexo ainda sem vínculo (cadastro antes do salvar) não tem o botão.
   VEJA TAMBÉM: services/api/documentos.ts, docs/adr/0011-documento-anexo-do-lancamento.md.
 -->
 <script setup lang="ts">
@@ -14,9 +16,11 @@ import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
 import StatusDocumentoBadge from '@/components/documentos/StatusDocumentoBadge.vue'
 import { useExtractionStatus } from '@/composables/useExtractionStatus'
-import { buscarDocumento, enviarDocumento } from '@/services/api/documentos'
+import { buscarDocumento, enviarDocumento, excluirDocumento } from '@/services/api/documentos'
 import { corpoDoErro, extrairErros422, mensagemDoErro, statusHttp } from '@/services/api/erros'
 import { buscarLancamento } from '@/services/api/lancamentos'
+import { useAuthStore } from '@/stores/auth'
+import { useNotificacoesStore } from '@/stores/notificacoes'
 import { STATUS_EM_PROCESSAMENTO, type Documento, type StatusDocumento } from '@/types/documento'
 import type { Lancamento } from '@/types/lancamento'
 
@@ -35,7 +39,15 @@ const props = defineProps<{
 const emit = defineEmits<{
   extraido: [documento: Documento]
   visualizar: [id: number]
+  excluido: [id: number]
 }>()
+
+const auth = useAuthStore()
+const notificacoes = useNotificacoesStore()
+const excluindoId = ref<number | null>(null)
+const podeExcluir = computed(
+  () => props.lancamentoId !== null && auth.temPapel('admin', 'revisor'),
+)
 
 interface LinhaEnvio {
   chave: number
@@ -186,6 +198,27 @@ function aoEscolher(evento: Event) {
   entrada.value = ''
 }
 
+async function excluir(documento: { id: number; nome_original: string }) {
+  if (excluindoId.value !== null) return
+  const confirma = window.confirm(
+    `Excluir o comprovante "${documento.nome_original}"? O gasto ou retorno continua; só o arquivo some.`,
+  )
+  if (!confirma) return
+  excluindoId.value = documento.id
+  try {
+    await excluirDocumento(documento.id)
+    anexos.value = anexos.value.filter((d) => d.id !== documento.id)
+    const indice = linhas.findIndex((l) => l.documentoId === documento.id)
+    if (indice >= 0) linhas.splice(indice, 1)
+    emit('excluido', documento.id)
+    notificacoes.sucesso('Comprovante excluído.')
+  } catch (e) {
+    notificacoes.erro(mensagemDoErro(e, 'Não foi possível excluir o comprovante.'))
+  } finally {
+    excluindoId.value = null
+  }
+}
+
 async function avisarExtraido(id: number) {
   try {
     emit('extraido', await buscarDocumento(id))
@@ -237,6 +270,16 @@ onBeforeUnmount(() => {
           class="text-blue-700 underline"
           >Revisar</RouterLink
         >
+        <button
+          v-if="podeExcluir"
+          type="button"
+          class="rounded px-2 py-1 text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60"
+          :aria-label="`Excluir ${d.nome_original}`"
+          :disabled="excluindoId === d.id"
+          @click="excluir(d)"
+        >
+          Excluir
+        </button>
       </li>
     </ul>
     <p v-else-if="!linhasAtivas.length" class="text-sm text-slate-500">Nenhum comprovante ainda.</p>
