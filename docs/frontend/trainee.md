@@ -89,7 +89,7 @@ Tudo isso vive em `frontend/src/views/itens/`.
 
 **Lista — `ItensView.vue`, rota `itens`, URL `/itens`.**
 
-O menu em `frontend/src/layouts/AppLayout.vue` tem o item `{ rotulo: 'Itens', destino: { name: 'itens' } }`. A view monta `useApi` + `useFilters` + `usePagination`, desenha os filtros com `BaseInput` e `BaseSelect`, e a tabela com `BaseDataTable`. O link "Novo item" aponta para `{ name: 'item-novo' }` e só renderiza se `auth.temPapel('admin')`. Cada linha tem "Adicionar custo" e "Adicionar retorno" para admin e revisor.
+O menu em `frontend/src/layouts/AppLayout.vue` tem o item `{ rotulo: 'Itens', destino: { name: 'itens' } }`. A view monta `useApi` + `useFilters` + `usePagination`, desenha os filtros com `BaseInput` e `BaseSelect`, e a tabela com `BaseDataTable`. O link "Novo item" aponta para `{ name: 'item-novo' }` e só renderiza se `auth.temPapel('admin')`. Cada linha tem "Custos" e "Retornos" (`rotaLista`) para qualquer papel, e "Adicionar custo" e "Adicionar retorno" para admin e revisor.
 
 **Formulário — `ItemFormView.vue`, rotas `item-novo` e `item-editar`.**
 
@@ -121,7 +121,11 @@ const [, item] = await Promise.all([tiposStore.carregar(), buscarItem(idItem.val
 
 `tiposStore.carregar()` vem da store de tipos. `buscarItem` vem do service de itens: o nome aparece no cabeçalho, somente leitura, e o `item_id` vai no corpo do lançamento (Invariante I3). Se o item estiver inativo, a tela avisa antes de a pessoa preencher (Spec 04 RN-08). O lançamento em edição, se houver `id`, vem depois, com `buscarLancamento` do service de lançamentos. O select de tipo lê `tiposStore.tipos` filtrado pela `direcao` da rota.
 
-Salvar lançamento continua no service de lançamentos (`criarLancamento` / `atualizarLancamento`). Aprovar é outra chamada (`aprovarLancamento`), disparada pelo clique da pessoa. O front não marca lançamento como aprovado sozinho.
+Salvar lançamento continua no service de lançamentos (`criarLancamento` / `atualizarLancamento`). Aprovar é outra chamada (`aprovarLancamento`), disparada pelo clique da pessoa. O front não marca lançamento como aprovado sozinho. O comprovante é opcional: sem arquivo, o lançamento aparece em `AvisosView` (`/avisos`), que chama `listarLancamentos({ sem_comprovante: true })`.
+
+**Avisos — `AvisosView.vue`, rota `avisos`, URL `/avisos`.**
+
+Lista custos e retornos sem comprovante. Cada linha mostra uma exclamação e a frase "Este lançamento não tem comprovante." Admin e revisor seguem para o formulário (`rotaEditar`) para anexar, mesmo se o lançamento já não for rascunho. Consulta vai para a lista do item. O menu está em `AppLayout.vue`.
 
 ## 7. Registrar a rota e o menu
 

@@ -49,9 +49,10 @@ Registrar cada custo ou retorno (o **lançamento**) de um **item** (Spec 02), se
 
 **Lista**
 - **RN-17:** Desaprovar (`DesaprovarLancamento`): só `admin`, só se a competência estiver em mês **aberto**, exige `motivo` (3–500). Volta para `RASCUNHO`, limpa `aprovado_por`/`aprovado_em` e registra `desaprovado_por`, `desaprovado_em` e `motivo_desaprovacao` (o último ciclo; o histórico completo fica na auditoria). Os anexos permanecem; um documento `APROVADO` (conferido) não volta de status.
-- **RN-18:** No cadastro o comprovante é o **primeiro** passo (`POST /documentos`; `lancamento_id` pode ser null). A extração sugere valor, data e descrição no formulário. O humano escolhe o tipo, ajusta e salva; aí os ids vão em `documento_ids` e a Action liga os anexos. Depois do rascunho existir, mais arquivos em `POST /lancamentos/{id}/documentos`. Conferir ou rejeitar anexo **não** cria, aprova nem apaga o lançamento (Spec 08). Extração **nunca** altera `tipo_id`.
+- **RN-18:** No cadastro o **tipo** é o primeiro passo. O comprovante é **opcional** (`POST /documentos`; `lancamento_id` pode ser null). Se houver arquivo, a extração sugere valor, data e descrição no formulário. O humano ajusta e salva; aí os ids vão em `documento_ids` e a Action liga os anexos. Sem arquivo, o rascunho nasce do mesmo jeito e a tela Avisos o lista (RN-20). Depois do rascunho existir, mais arquivos em `POST /lancamentos/{id}/documentos`. Conferir ou rejeitar anexo **não** cria, aprova nem apaga o lançamento (Spec 08). Extração **nunca** altera `tipo_id`.
 - **RN-19:** No cadastro de custo ou retorno, `data_competencia` vem **sugerida com a data de hoje** (fuso `America/Sao_Paulo`). Se um comprovante anexado tiver data de emissão extraída, ela **substitui** a sugestão (RN-18, ADR 11). `data_pagamento` começa **vazia**. Tudo é só sugestão: a pessoa pode trocar a data antes de salvar. Na edição de um rascunho, a data gravada é mantida.
-- **RN-16:** Filtros: item, tipo, direção, status, origem, período de competência (`de`/`ate`), texto na descrição. Ordenação padrão: `data_competencia DESC, id DESC`.
+- **RN-16:** Filtros: item, tipo, direção, status, origem, período de competência (`de`/`ate`), texto na descrição, `sem_comprovante` (RN-20). Ordenação padrão: `data_competencia DESC, id DESC`.
+- **RN-20:** Custo e retorno sem nenhum documento aparecem na tela **Avisos** (`GET /lancamentos?sem_comprovante=1`). Cada linha mostra uma exclamação e o texto "Este lançamento não tem comprovante." O aviso não impede aprovar, rejeitar, desaprovar nem fechar o mês. Anexar um comprovante tira o lançamento da lista.
 
 ## 5. Invariantes envolvidas
 - **I1:** `CHECK (status <> 'APROVADO' OR (aprovado_por IS NOT NULL AND aprovado_em IS NOT NULL))` + RN-04 + teste.
@@ -89,7 +90,7 @@ Registrar cada custo ou retorno (o **lançamento**) de um **item** (Spec 02), se
 
 ## 7. Contratos
 - **API** (`/api/v1/lancamentos`):
-  - `GET /` filtros da RN-16, paginado → `LancamentoResource` (com `item`, `tipo`, `valor` string).
+  - `GET /` filtros da RN-16 (inclui `sem_comprovante=1`), paginado → `LancamentoResource` (com `item`, `tipo`, `valor` string).
   - `POST /` `{item_id, tipo_id, descricao, valor:"123.45", data_competencia, data_pagamento?, observacao?, documento_ids?, idempotency_key?}` → 201 · 200 (idempotente) · 409 (chave com conteúdo diferente; mês fechado) · 422 (inclui item inativo).
   - `PATCH /{id}` (só rascunho) → 200 · 409 · 422.
   - `POST /{id}/aprovar` → 200 · 409 (não é rascunho; mês fechado) · 422 (validação).
@@ -102,13 +103,14 @@ Registrar cada custo ou retorno (o **lançamento**) de um **item** (Spec 02), se
 - **Actions:** `CriarRascunhoLancamento`, `AtualizarRascunhoLancamento`, `AprovarLancamento`, `RejeitarLancamento`, `DesaprovarLancamento`, `CriarAjusteLancamento`, `ExcluirRascunhoLancamento`. (`ValidarRateio` sai.)
 
 ## 8. Interface
-- **Não há menu global "Lançamentos".** Na lista de itens, cada linha tem **Adicionar custo** e **Adicionar retorno**. As listas ficam em `/itens/:id/custos` e `/itens/:id/retornos` (`ItemLancamentosView`, `KeepAlive`), com filtro fixo por `item_id` + `direcao`.
+- **Não há menu global "Lançamentos".** Na lista de itens, cada linha tem **Custos** e **Retornos** (abrem as listas, onde se edita, aprova, rejeita ou desaprova) e, para admin e revisor, **Adicionar custo** e **Adicionar retorno**. As listas ficam em `/itens/:id/custos` e `/itens/:id/retornos` (`ItemLancamentosView`, `KeepAlive`), com filtro fixo por `item_id` + `direcao`.
 - **Formulário** (`LancamentoFormView`):
   1. O cabeçalho mostra o item da rota (somente leitura).
   2. **Primeiro** vem o dropdown "Tipo de custo" ou "Tipo de retorno", só com tipos da direção da rota. Sem tipo, o anexo fica bloqueado e o save é 422.
   3. A competência já vem com a **data de hoje** (RN-19).
-  4. Depois vem o comprovante: a extração preenche descrição, valor e competência (data de emissão), e o arquivo aparece **ao lado**.
+  4. Depois vem o comprovante, **opcional**: se houver arquivo, a extração preenche descrição, valor e competência (data de emissão), e o arquivo aparece **ao lado**. Sem arquivo, uma frase aponta para Avisos.
   5. Não há editor de rateio (antes: `RateioEditor`).
+- **Avisos** (`AvisosView`, `/avisos`, menu Avisos, `KeepAlive`): custos e retornos sem comprovante. Cada linha tem uma exclamação e "Este lançamento não tem comprovante." Admin e revisor abrem o lançamento para anexar (os campos de um aprovado continuam travados; o arquivo entra mesmo assim). Os demais papéis vão para a lista do item.
 - Estados: vazio, carregando, erro, 422 mapeado nos campos, 409 com mensagem ("Mês fechado: use Ajustar"), sem permissão.
 - Botões: "Salvar rascunho" e "Salvar e aprovar". "Salvar e aprovar" faz duas chamadas, criar e aprovar, disparadas pelo humano.
 
@@ -127,6 +129,7 @@ Registrar cada custo ou retorno (o **lançamento**) de um **item** (Spec 02), se
 - **RN-13:** Dada a mesma `idempotency_key` 3 vezes com o mesmo conteúdo, então existe 1 lançamento.
 - **RN-14:** Dado um aprovado de R$ 500 em mês fechado, quando se ajusta para R$ 450, então nasce um `RASCUNHO` com `origem = AJUSTE`, valor `-50.00`, competência no mês corrente e o original intacto; e um `INSERT` com valor negativo e `origem = FORM` falha no banco.
 - **RN-19:** Dado um novo custo aberto em 13/12/2026, então a competência sugerida é 13/12/2026 e o pagamento está vazio; quando se anexa uma nota com emissão 05/12/2026, então a competência passa a 05/12/2026.
+- **RN-20:** Dado um custo e um retorno sem documento e um custo com documento, quando se lista `sem_comprovante=1`, então só os dois primeiros aparecem; quando se aprova o custo sem documento, então 200.
 - **RN-17:** Dado um aprovado em mês aberto, quando o admin desaprova com motivo, então ele volta a `RASCUNHO` sem `aprovado_por`; quando um `revisor` tenta, então 403; em mês fechado, então 409.
 
 ## 11. Testes planejados
@@ -143,6 +146,7 @@ Nenhuma. Decisões tomadas:
 - **Q04.4:** valor negativo permitido **só** em `origem = AJUSTE`. **Isso muda o PROMPT** (`valor > 0`); o ADR 7 registra a mudança.
 - **Q04.5:** sem trigger para Σ = 100 (histórico: o rateio saiu na fase FI).
 - **Q04.6:** um item por lançamento; para dividir um valor, cadastram-se dois lançamentos (ADR 12).
+- **Q04.7:** comprovante não é obrigatório em custo nem em retorno. Sem documento, o lançamento aparece em Avisos (RN-20). Não bloqueia aprovar nem fechar o mês.
 - Q04.1 e Q04.2 (rateio) ficam no histórico.
 
 ## 13. Histórico
@@ -160,3 +164,5 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | **Rateio → item** (ADR 12): `item_id` obrigatório (I3 redefinida), I4 retirada, RN-09 a RN-11 removidas, rotas `/itens/:id/custos\|retornos`, sem `RateioEditor`. Arquivo renomeado de `04-lancamentos-e-rateio.md`. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |
 | 2026-12-13 | Fase FI: `lancamentos.item_id NOT NULL` + FK `RESTRICT`; RN-07 (item não muda na edição) e RN-08 (item inativo, exceto AJUSTE) nas Actions; ajuste copia item e tipo do original; `rateios`, `partes_rateio`, `ValidarRateio`, `Percentual` e `RateioEditor` removidos. Status → Implementada | Implementação da FI |
+| 2026-12-17 | Lista de itens ganha atalho para as listas de custos e retornos (editar, rejeitar, desaprovar) | Pedido do usuário |
+| 2026-12-17 | RN-18/RN-20: comprovante opcional em custo e retorno; tela Avisos só informa, sem bloquear aprovação nem fechamento | Pedido do usuário |

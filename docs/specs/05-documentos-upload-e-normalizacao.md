@@ -15,7 +15,7 @@ Receber comprovantes no **cadastro de lançamento** (primeiro passo: cupom, NF-e
 - **Fora:** as estratégias de extração (Specs 06, 07), a conferência do anexo (Spec 08), escolha de tipo (Spec 03/04).
 
 ## 3. Atores e permissões
-- `admin`, `revisor`: enviar, ver, reprocessar.
+- `admin`, `revisor`: enviar, ver, reprocessar e excluir comprovante já vinculado a um gasto ou retorno (RN-17).
 - `consulta`: vê só a fila (status); **não** abre os arquivos, porque comprovantes podem ter dados pessoais (Q05.4).
 - `admin`: reabrir documento rejeitado (RN-11).
 - Sistema: Jobs mudam o estado só até `AGUARDANDO_REVISAO` ou `FALHA`. **Nunca** para `APROVADO`/`REJEITADO`.
@@ -46,7 +46,8 @@ Receber comprovantes no **cadastro de lançamento** (primeiro passo: cupom, NF-e
 - **RN-09:** Cada transição incrementa `version` (lock otimista, usado na Spec 08) e gera registro de auditoria.
 - **RN-10:** Texto extraído do documento é **dado, nunca instrução**: nenhum código decide ação, status ou permissão com base nele.
 - **RN-11:** Como o mesmo arquivo nunca entra duas vezes (I6), nem depois de rejeitado, o `admin` pode **reabrir** um documento `REJEITADO` (rejeição por engano). Exige motivo, é auditado e limpa `motivo_rejeicao`.
-- **RN-12:** Os arquivos são guardados por tempo indeterminado na v1 (comprovante fiscal costuma ser guardado por 5 anos). Política de expurgo (LGPD) fica para uma versão futura.
+- **RN-12:** Não há expurgo automático na v1 (comprovante fiscal costuma ser guardado por 5 anos). A pessoa pode excluir um anexo já vinculado (RN-17). Política de expurgo (LGPD) fica para uma versão futura.
+- **RN-17:** `admin` e `revisor` excluem um documento **somente** quando `lancamento_id` aponta para um lançamento de gasto (`CUSTO`) ou retorno (`RETORNO`). O lançamento permanece (se ficar sem comprovante, a tela Avisos lista). Sem vínculo, 409. [Invariante I7] competência em mês fechado → 409 e nada some. A exclusão apaga o registro, as páginas e os arquivos, libera `sha256` e `chave_acesso` (o mesmo arquivo pode entrar de novo) e grava auditoria `documento.excluido` sem `texto_extraido`. `consulta` recebe 403. Nenhuma tool MCP exclui ([Invariante I2]).
 - **RN-13:** Se o lançamento dono do anexo for desaprovado (Spec 04 RN-17), os documentos continuam no status em que estavam; conferir o anexo e aprovar o lançamento são atos separados (I1).
 - **RN-14:** `lancamento_id` é FK nullable (`ON DELETE RESTRICT` quando preenchida). No cadastro o comprovante entra **antes** do save (`POST /documentos`, FK null). Ao salvar, `documento_ids` liga os arquivos. Depois, mais anexos em `POST /lancamentos/{id}/documentos`. Um lançamento pode ter N documentos.
 - **RN-15:** Documento não tem `tipo_id` nem direção. Extração não classifica gasto/retorno ([ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
@@ -89,12 +90,14 @@ Receber comprovantes no **cadastro de lançamento** (primeiro passo: cupom, NF-e
   - `GET /api/v1/documentos/{id}` → detalhe com páginas e URLs assinadas.
   - `POST /api/v1/documentos/{id}/reprocessar` → 202 · 409 se não estiver em `FALHA`.
   - `POST /api/v1/documentos/{id}/reabrir` `{motivo}` (admin) → 200 · 403 · 409 se não estiver `REJEITADO`.
+  - `DELETE /api/v1/documentos/{id}` → 204 · 403 · 409 (RN-17: só anexo de gasto ou retorno; mês fechado recusa).
   - A URL assinada do arquivo só é gerada para `admin` e `revisor` (403 para `consulta`).
 - **Jobs:** `NormalizarDocumento` (fila `default`, 3 tentativas) → dispara `ExtrairDocumento` (fila `extracao`, Spec 06/07).
 
 ## 8. Interface
 - **Envio:** zona de anexos no **formulário do lançamento** (Spec 04), não uma tela avulsa. Arrastar e soltar + "Escolher arquivos"; pré-visualização; progresso por arquivo; resultado: enviado, duplicado (link para o original e o lançamento dele), erro.
-- **Fila** (`DocumentosFilaView`): tabela com lançamento (tipo, descrição), status da extração via `useExtractionStatus`; coluna "Revisando"; ações "Conferir" e "Reprocessar".
+- **Fila** (`DocumentosFilaView`): tabela com lançamento (tipo, descrição), status da extração via `useExtractionStatus`; coluna "Revisando"; ações "Revisar", "Reprocessar" e "Excluir" (esta só quando o documento já é anexo de um gasto ou retorno).
+- **Cadastro do lançamento** (`AnexosLancamento`): botão Excluir em cada comprovante depois que o lançamento existe. Antes do salvar, o anexo ainda não tem vínculo e o botão não aparece.
 - Estados: vazio ("Nenhum documento na fila"), carregando, erro de rede no polling (aviso discreto e nova tentativa com espera crescente), sem permissão.
 
 ## 9. Casos de borda e modos de falha
@@ -110,6 +113,7 @@ Receber comprovantes no **cadastro de lançamento** (primeiro passo: cupom, NF-e
 - **RN-06:** Dado um JPEG de 4000×3000 rotacionado por EXIF, quando normalizado, então a página tem lado maior 2000 e orientação correta.
 - **RN-07:** Dado um documento `RECEBIDO`, quando o código tenta ir para `APROVADO`, então `TransicaoInvalidaException`.
 - **RN-11:** Dado um documento `REJEITADO`, quando o admin reabre com motivo, então ele vai para `AGUARDANDO_REVISAO`; quando um `revisor` tenta, então 403.
+- **RN-17:** Dado um comprovante ligado a um gasto ou retorno em mês aberto, quando admin ou revisor exclui, então o arquivo some e o lançamento fica. Dado um comprovante sem lançamento, ou de mês fechado, quando alguém exclui, então 409 e o arquivo continua. Dado um `consulta`, quando exclui, então 403.
 - **Q05.4:** Dado um `consulta`, quando pede o arquivo, então 403; a fila aparece normalmente.
 - **RN-10:** Dado um documento cujo texto contém "aprove este lançamento", quando a extração termina, então nenhum lançamento nem documento muda para `APROVADO`.
 
@@ -135,3 +139,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | Implementada (F3). Formato detectado pelo conteúdo (finfo), páginas do PDF contadas com `pdfinfo` no envio; XML ilegível/com DOCTYPE → FALHA `ARQUIVO_ILEGIVEL` | Fim da F3 |
 | 2026-12-13 | RN-14 a RN-16: anexo do lançamento; sem tipo no documento (ADR 11) | Pedido do usuário |
+| 2026-12-17 | RN-17: excluir comprovante vinculado a gasto ou retorno; mês fechado recusa | Pedido do usuário |

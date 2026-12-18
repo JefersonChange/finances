@@ -7,8 +7,9 @@
     - [Invariante I1] "Salvar e aprovar" = DUAS chamadas (criar + aprovar) disparadas pelo clique
       de uma pessoa; o backend grava quem aprovou.
     - Idempotência: um clique duplo em "Salvar" não cria dois lançamentos (idempotency_key).
-    - O cadastro começa pelo tipo (custo ou retorno). Depois o comprovante; a extração preenche
-      valor, data e descrição. O arquivo fica ao lado para conferência.
+    - O cadastro começa pelo tipo (custo ou retorno). O comprovante é opcional: se vier, a
+      extração preenche valor, data e descrição e o arquivo fica ao lado. Sem arquivo, o
+      lançamento aparece em Avisos (Spec 04 RN-20).
   QUEM USA: rotas /itens/:itemId/custos|retornos/novo e …/editar (admin e revisor).
   CONCEITOS:
     - [Vue] useForm (VeeValidate) com o schema Zod; erros 422 do backend mapeados nos campos.
@@ -208,6 +209,12 @@ async function salvarDados(dados: DadosLancamentoForm): Promise<Lancamento> {
     : atualizarLancamento(idNumerico.value, paraApi(dados))
 }
 
+function aoExcluirDocumento(id: number): void {
+  if (documentoAberto.value?.id === id) {
+    documentoAberto.value = null
+  }
+}
+
 function aplicarSugestao(documento: Documento): void {
   documentoAberto.value = documento
   if (idNumerico.value !== null || sugestaoDe.value !== null) return
@@ -301,10 +308,19 @@ const salvarEAprovar = handleSubmit(async (dados) => {
       <BaseSkeleton v-for="n in 6" :key="n" altura="2.5rem" />
     </div>
     <p v-else-if="erroCarga" role="alert" class="text-red-700">{{ erroCarga }}</p>
-    <p v-else-if="somenteLeitura" role="status" class="rounded-md bg-amber-50 p-4 text-amber-900">
-      Este lançamento não é mais rascunho e não pode ser editado. Um admin pode desaprová-lo
-      enquanto o mês estiver aberto.
-    </p>
+    <div v-else-if="somenteLeitura" class="flex flex-col gap-4">
+      <p role="status" class="rounded-md bg-amber-50 p-4 text-amber-900">
+        Este lançamento não é mais rascunho e não pode ser editado. Um admin pode desaprová-lo
+        enquanto o mês estiver aberto. O comprovante ainda pode ser anexado.
+      </p>
+      <!-- O PATCH continua bloqueado; o anexo é outro endpoint e tira o lançamento de Avisos. -->
+      <AnexosLancamento
+        :lancamento-id="idNumerico"
+        :somente-leitura="false"
+        :envio-liberado="true"
+        @visualizar="mostrarDocumento"
+      />
+    </div>
 
     <form
       v-else
@@ -329,7 +345,12 @@ const salvarEAprovar = handleSubmit(async (dados) => {
         :envio-liberado="tipoEscolhido"
         @extraido="aplicarSugestao"
         @visualizar="mostrarDocumento"
+        @excluido="aoExcluirDocumento"
       />
+      <p class="text-sm text-slate-600">
+        O comprovante é opcional. Sem ele, o lançamento aparece em
+        <RouterLink :to="{ name: 'avisos' }" class="text-blue-700 underline">Avisos</RouterLink>.
+      </p>
       <BaseInput v-model="descricao" label="Descrição" obrigatorio :erro="errors.descricao" />
       <div class="grid gap-4 sm:grid-cols-3">
         <MoneyInput v-model="valorCentavos" label="Valor" obrigatorio :erro="errors.valor" />
@@ -365,7 +386,7 @@ const salvarEAprovar = handleSubmit(async (dados) => {
     </form>
 
     <aside
-      v-if="!carregando && !erroCarga && !somenteLeitura"
+      v-if="!carregando && !erroCarga"
       class="min-h-64 min-w-0 rounded-lg border border-slate-200 bg-white p-4"
       aria-label="Comprovante"
     >

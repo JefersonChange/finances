@@ -28,12 +28,15 @@ O lançamento só nasce no clique de salvar (rascunho). Conferir o anexo não ap
 4. **O lançamento nasce no salvar.** Até lá `documentos.lancamento_id` pode ser NULL. No `CriarRascunhoLancamento` os ids enviados são ligados ao rascunho. `origem` continua `FORM` (não existe `DOCUMENTO`).
 5. **`AprovarDocumento` não cria nem aprova lançamento.** Só confere o comprovante (taxa de correção). Rejeitar o anexo não apaga o lançamento.
 6. **Um lançamento, N comprovantes.** Depois de salvo, ainda dá para anexar mais em `POST /lancamentos/{id}/documentos`. O primeiro envio no cadastro é `POST /documentos`.
+7. **Sem comprovante é aviso, não trava** (2026-12-17). Custo e retorno sem nenhum documento aparecem na tela Avisos, cada um com uma exclamação e o texto "Este lançamento não tem comprovante." Aprovar e fechar o mês não exigem arquivo (Spec 04 RN-20).
+8. **A pessoa pode excluir o comprovante** (2026-12-17, Spec 05 RN-17) quando ele já está ligado a um gasto ou retorno. O lançamento fica. Sem vínculo, a exclusão é recusada. Mês fechado também recusa ([Invariante I7]).
 
 ## Alternativas
 
 - **Comprovante antes do tipo.** Descartada: o cadastro começa pelo tipo de custo ou de retorno daquele item.
 - **`AprovarDocumento` cria o lançamento** (PROMPT original). Descartada: mistura conferência fiscal com fato contábil e pedia tipo na revisão.
 - **Modelo sugere custo vs. retorno.** Proibido na v1.
+- **Bloquear aprovação ou fechamento de mês sem comprovante.** Descartada em 2026-12-17: a pessoa pediu só o aviso na tela Avisos.
 
 ## Consequências
 
@@ -41,3 +44,4 @@ O lançamento só nasce no clique de salvar (rascunho). Conferir o anexo não ap
 - Relatórios leem só lançamentos `APROVADO`.
 - I6 (duplicata) continua no arquivo.
 - Documento órfão (extraído e nunca salvo) pode existir; a fila mostra. Não vira número de relatório.
+- Lançamento sem documento continua válido. A tela Avisos só lista; não muda status nem o fechamento.

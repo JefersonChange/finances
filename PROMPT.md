@@ -125,7 +125,7 @@ O sistema é um **controle financeiro por item**, para **pessoa física** (finan
 
 O sistema:
 - cadastra os **itens** que a pessoa quer controlar (qualquer coisa com gastos e/ou retornos) e os **tipos** de custo e de retorno que o usuário quer acompanhar (o usuário define os tipos **e os escolhe no cadastro do lançamento**; o sistema e o modelo não sugerem categorias);
-- no cadastro de custo ou retorno de um item, o **tipo é o primeiro passo**; depois o comprovante; a extração preenche valor, data e descrição e o arquivo fica visível ao lado;
+- no cadastro de custo ou retorno de um item, o **tipo é o primeiro passo**; o comprovante é opcional; se vier, a extração preenche valor, data e descrição e o arquivo fica visível ao lado; sem comprovante, o lançamento aparece na tela **Avisos**;
 - mostra o **anexo lado a lado com os dados fiscais extraídos**, para um humano conferir o comprovante; aprovar o lançamento é outro passo;
 - gera **relatórios mensais de investimento e retorno por item** (ROI);
 - expõe um **servidor MCP** para que um modelo externo (de um cliente MCP) faça perguntas e crie rascunhos sem preencher formulários.
@@ -345,7 +345,8 @@ Ordem de tentativa (a primeira que suportar e tiver sucesso vence; documente o p
 
 ### 6.6 Revisão e aprovação
 
-- No cadastro o humano parte do **item** e escolhe o **tipo** (custo ou retorno daquele item) **primeiro**; depois anexa o comprovante. A extração preenche o formulário e o arquivo fica ao lado. Salvar grava o rascunho (`origem = FORM`). `documentos.lancamento_id` fica null até o save. Ver ADR 11.
+- No cadastro o humano parte do **item** e escolhe o **tipo** (custo ou retorno daquele item) **primeiro**; o comprovante é opcional. Se anexar, a extração preenche o formulário e o arquivo fica ao lado. Salvar grava o rascunho (`origem = FORM`) com ou sem arquivo. Sem comprovante, o lançamento aparece na tela Avisos (não bloqueia aprovar nem fechar o mês). `documentos.lancamento_id` fica null até o save. Ver ADR 11.
+- A pessoa pode excluir um comprovante **já vinculado** a um gasto ou retorno. O lançamento permanece. Sem vínculo, ou com a competência em mês fechado, a exclusão é recusada (Spec 05 RN-17, I7).
 - `IniciarRevisao` marca `revisando_por`/`revisando_desde` (com expiração de 15 min) para avisar outros revisores.
 - `AprovarDocumento` recebe os campos fiscais finais, compara com `version` (lock otimista: retorna 409 se mudou), marca o **anexo** como conferido e guarda em `extracao` o valor extraído **e** o valor final de cada campo. Isso vira a métrica de "taxa de correção humana". **Não** cria nem aprova lançamento.
 - Extração e modelo **não** têm item, tipo, direção nem categoria. Item e tipo ficam só no lançamento (Spec 04). Uma nota **não** vira vários lançamentos, um por item da nota; fatiar o valor é outro cadastro.
@@ -442,9 +443,10 @@ Regra de dependência, explicada com diagrama: `views → components → composa
 
 1. **Login**.
 2. **Dashboard**: cards (investimento, retorno, saldo e ROI do mês), gráfico de evolução, ranking de ROI, contador de "documentos aguardando revisão".
-3. **Itens**: lista com filtros e, em cada linha, **Adicionar custo** e **Adicionar retorno**; detalhe com cards (investimento, retorno, saldo, ROI), linha do tempo e gráfico. O formulário tem um grupo opcional. A cor desse grupo é escolhida na tela **Grupos** (Spec 16).
+3. **Itens**: lista com filtros e, em cada linha, **Custos** e **Retornos** (listas para editar, aprovar, rejeitar e desaprovar) mais **Adicionar custo** e **Adicionar retorno**; detalhe com cards (investimento, retorno, saldo, ROI), linha do tempo e gráfico. O formulário tem um grupo opcional. A cor desse grupo é escolhida na tela **Grupos** (Spec 16).
 4. **Tipos de lançamento**: CRUD separado em abas Custo e Retorno.
-5. **Item → Custos / Retornos**: listas por item. O formulário mostra o item, começa pelo tipo da direção e depois o comprovante (a extração preenche os campos e o arquivo aparece ao lado); save liga `documento_ids`. Sem rateio e sem menu global de Lançamentos.
+5. **Item → Custos / Retornos**: listas por item. O formulário mostra o item, começa pelo tipo da direção e depois o comprovante opcional (se houver arquivo, a extração preenche os campos e ele aparece ao lado); save liga `documento_ids` quando existirem. Sem rateio e sem menu global de Lançamentos.
+5.1. **Avisos**: custos e retornos sem comprovante, cada um com uma exclamação e o texto "Este lançamento não tem comprovante." Não bloqueia aprovar nem fechar o mês.
 6. **Documentos, envio**: atalho; o caminho principal é Novo lançamento.
 7. **Documentos, fila**: status da extração em tempo real (polling com `useExtractionStatus`), lançamento dono e quem está conferindo.
 8. **Revisão lado a lado** (conferência do anexo):

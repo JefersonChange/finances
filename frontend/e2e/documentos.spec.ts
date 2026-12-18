@@ -25,14 +25,23 @@ function dvChave(base43: string): string {
   return String(resto < 2 ? 0 : 11 - resto)
 }
 
+/** Dia civil em America/Sao_Paulo (o mesmo fuso de `dataNaoFutura`). UTC de noite já é o dia seguinte e a emissão vira aviso. */
+function dataHojeSaoPaulo(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
 function nfeFicticia(id: string): { xml: string; chave: string } {
-  const hoje = new Date()
-  const aamm = `${String(hoje.getFullYear()).slice(2)}${String(hoje.getMonth() + 1).padStart(2, '0')}`
+  const data = dataHojeSaoPaulo()
+  const aamm = `${data.slice(2, 4)}${data.slice(5, 7)}`
   const numero = String(Math.floor(Math.random() * 999_999_999)).padStart(9, '0')
   const codigo = String(Math.floor(Math.random() * 99_999_999)).padStart(8, '0')
   const base = `35${aamm}${CNPJ_FICTICIO}55001${numero}1${codigo}`
   const chave = base + dvChave(base)
-  const data = hoje.toISOString().slice(0, 10)
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- NF-e FICTÍCIA de teste E2E ${id} -->
 <nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe Id="NFe${chave}" versao="4.00">

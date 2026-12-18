@@ -55,6 +55,11 @@ export async function statusDocumentos(ids: number[]): Promise<StatusLeve[]> {
   return data.data
 }
 
+/** [Spec 05 RN-17] Só comprovante já ligado a um gasto ou retorno. 409 sem vínculo ou em mês fechado. */
+export async function excluirDocumento(id: number): Promise<void> {
+  await cliente.delete(`/documentos/${id}`)
+}
+
 export async function reprocessarDocumento(id: number): Promise<Documento> {
   const { data } = await cliente.post<RespostaResource<Documento>>(`/documentos/${id}/reprocessar`)
   return data.data

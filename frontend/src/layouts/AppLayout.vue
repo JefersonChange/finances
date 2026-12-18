@@ -40,6 +40,7 @@ interface ItemMenu {
 const itensMenu: ItemMenu[] = [
   { rotulo: 'Dashboard', destino: { name: 'inicio' } },
   { rotulo: 'Relatórios', destino: { name: 'relatorios' } },
+  { rotulo: 'Avisos', destino: { name: 'avisos' } },
   { rotulo: 'Documentos', destino: { name: 'documentos' } },
   { rotulo: 'Itens', destino: { name: 'itens' } },
   { rotulo: 'Grupos', destino: { name: 'grupos' } },
@@ -50,12 +51,13 @@ const itensMenu: ItemMenu[] = [
 const menuVisivel = computed(() => itensMenu.filter((i) => !i.papeis || auth.temPapel(...i.papeis)))
 
 /** Listas guardadas pelo KeepAlive (nome do componente = nome do arquivo). */
-const listasEmCache = ['ItensView', 'ItemLancamentosView', 'DocumentosFilaView']
+const listasEmCache = ['ItensView', 'ItemLancamentosView', 'DocumentosFilaView', 'AvisosView']
 const rotasDeLista = new Set([
   'itens',
   'item-custos',
   'item-retornos',
   'documentos',
+  'avisos',
 ])
 
 /**

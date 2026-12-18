@@ -142,6 +142,12 @@ const router = createRouter({
           redirect: { name: 'itens' },
         },
         {
+          path: 'avisos',
+          name: 'avisos',
+          component: () => import('@/views/avisos/AvisosView.vue'),
+          meta: { titulo: 'Avisos' },
+        },
+        {
           path: 'documentos',
           name: 'documentos',
           component: () => import('@/views/documentos/DocumentosFilaView.vue'),

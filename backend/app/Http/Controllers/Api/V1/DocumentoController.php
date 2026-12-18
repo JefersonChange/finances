@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Documentos\EnviarDocumento;
+use App\Actions\Documentos\ExcluirDocumento;
 use App\Actions\Documentos\ReabrirDocumento;
 use App\Actions\Documentos\ReprocessarDocumento;
 use App\Enums\StatusDocumento;
@@ -19,6 +20,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +29,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * O QUE É: endpoints de documentos: enviar, listar, status (polling), detalhe, arquivo (URL
- *   assinada), reprocessar e reabrir (Spec 05 seção 7).
+ *   assinada), reprocessar, reabrir e excluir (Spec 05 seção 7, RN-17).
  * POR QUE EXISTE: controller fino: valida (FormRequest), autoriza (Policy), chama a Action e
  *   devolve o Resource. Nenhuma regra de negócio aqui (CLAUDE.md).
  */
@@ -134,6 +136,15 @@ final class DocumentoController extends Controller
         $documento = $reprocessar->executar($documento, $this->usuario($request));
 
         return (new DocumentoResource($documento->load('remetente')))->response()->setStatusCode(202);
+    }
+
+    /** DELETE /documentos/{id} → 204 · 403 · 409. Só anexo de gasto ou retorno (Spec 05 RN-17). */
+    public function destroy(Request $request, Documento $documento, ExcluirDocumento $excluir): Response
+    {
+        Gate::authorize('delete', $documento);
+        $excluir->executar($documento, $this->usuario($request));
+
+        return response()->noContent();
     }
 
     /** POST /documentos/{id}/reabrir {motivo} (admin) → 200 · 403 · 409. */

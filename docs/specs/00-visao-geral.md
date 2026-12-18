@@ -31,7 +31,7 @@ Esta spec não cria regras próprias. Ela registra as regras que atravessam o si
 - **RN-03:** O modelo de IA roda localmente, em CPU, e só é usado para extrair **dados fiscais** de documentos anexos (valor, data, emitente, itens). Nunca tipo nem direção (Spec 07, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 - **RN-04:** O sistema não sugere categorias. Os tipos de lançamento são definidos e escolhidos pelo usuário no cadastro do lançamento (Spec 03). O comprovante não classifica o lançamento.
 - **RN-06:** Todo custo ou retorno pertence a **um item** (Spec 02). Não existe divisão de um lançamento entre itens; para dividir, cadastram-se dois lançamentos.
-- **RN-05:** No cadastro de custo ou retorno o humano escolhe o **tipo primeiro**. Depois anexa o comprovante; a extração sugere valor, data e descrição e o arquivo fica ao lado. O modelo nunca escolhe tipo. Conferir o anexo não cria nem aprova lançamento (Specs 04, 05, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
+- **RN-05:** No cadastro de custo ou retorno o humano escolhe o **tipo primeiro**. O comprovante é opcional; se vier, a extração sugere valor, data e descrição e o arquivo fica ao lado. Sem comprovante, o lançamento aparece em Avisos e continua podendo ser aprovado (Spec 04 RN-20). O modelo nunca escolhe tipo. Conferir o anexo não cria nem aprova lançamento (Specs 04, 05, 08, [ADR 11](../adr/0011-documento-anexo-do-lancamento.md)).
 
 ## 5. Invariantes envolvidas
 Todas. A tabela abaixo é a referência oficial; cada spec diz quais toca.
@@ -108,5 +108,6 @@ Nenhuma. Decisões tomadas:
 | 2026-12-12 | Status → Aprovada | Aprovação explícita do usuário |
 | 2026-12-13 | F0: repositório, README, glossário e ADRs 1, 5 e 8 criados | Implementação da F0 |
 | 2026-12-13 | RN-03 a RN-05: comprovante primeiro; extração preenche o formulário; tipo só o humano (ADR 11) | Pedido do usuário |
+| 2026-12-17 | RN-05: comprovante opcional; falta de arquivo vira aviso, sem bloquear aprovação | Pedido do usuário |
 | 2026-12-13 | **Controle financeiro por item** (ADR 12): funcionários → itens, PF ou PJ; RN-06; I3 redefinida, I4 retirada; diagrama sem rateio e sem recorrência. Status → Em revisão | Pedido do usuário (mudança de escopo) |
 | 2026-12-13 | Status → Aprovada (mudança de escopo, ADR 12) | Aprovação explícita do usuário |

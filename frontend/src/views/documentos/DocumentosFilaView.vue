@@ -1,6 +1,6 @@
 <!--
   O QUE É: fila de documentos: status de cada um em tempo real, quem está revisando e as ações
-    "Revisar" e "Reprocessar".
+    "Revisar", "Reprocessar" e "Excluir" (só comprovante de gasto ou retorno, Spec 05 RN-17).
   POR QUE EXISTE: [Spec 05 seção 8] acompanhar a extração dos anexos e escolher o próximo a conferir.
     O envio fica no rascunho do lançamento ([ADR 11]).
   QUEM USA: rota /documentos (todos os papéis; `consulta` vê o status, sem ações, Q05.4).
@@ -22,7 +22,7 @@ import { useExtractionStatus } from '@/composables/useExtractionStatus'
 import { useFilters } from '@/composables/useFilters'
 import { usePagination } from '@/composables/usePagination'
 import { mensagemDoErro } from '@/services/api/erros'
-import { listarDocumentos, reprocessarDocumento } from '@/services/api/documentos'
+import { excluirDocumento, listarDocumentos, reprocessarDocumento } from '@/services/api/documentos'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificacoesStore } from '@/stores/notificacoes'
 import {
@@ -87,6 +87,25 @@ const { falhou, acompanhar } = useExtractionStatus(idsEmProcessamento, (s) => {
     ),
   }
 })
+
+function podeExcluir(documento: Documento): boolean {
+  const direcao = documento.lancamento?.tipo?.direcao
+  return direcao === 'CUSTO' || direcao === 'RETORNO'
+}
+
+async function excluir(documento: Documento) {
+  const confirma = window.confirm(
+    `Excluir o comprovante "${documento.nome_original}"? O gasto ou retorno continua; só o arquivo some.`,
+  )
+  if (!confirma) return
+  try {
+    await excluirDocumento(documento.id)
+    notificacoes.sucesso('Comprovante excluído.')
+    await recarregar()
+  } catch (e) {
+    notificacoes.erro(mensagemDoErro(e, 'Não foi possível excluir o comprovante.'))
+  }
+}
 
 async function reprocessar(documento: Documento) {
   try {
@@ -160,6 +179,13 @@ const colunas = computed<ColunaTabela<Documento>[]>(() => [
             variante="secundario"
             @click="reprocessar(linha)"
             >Reprocessar</BaseButton
+          >
+          <BaseButton
+            v-if="podeExcluir(linha)"
+            variante="perigo"
+            :aria-label="`Excluir ${linha.nome_original}`"
+            @click="excluir(linha)"
+            >Excluir</BaseButton
           >
         </div>
       </template>

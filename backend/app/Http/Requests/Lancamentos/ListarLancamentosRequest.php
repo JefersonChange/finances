@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 /**
  * O QUE É: validação dos filtros da lista de lançamentos (query string).
  * POR QUE EXISTE: Spec 04 RN-16. Filtro inválido vira 422 em vez de ser ignorado em silêncio.
+ *   `sem_comprovante` alimenta a tela Avisos (RN-20) sem criar outra rota.
  * QUEM USA: LancamentoController::index.
  */
 final class ListarLancamentosRequest extends FormRequest
@@ -29,12 +30,14 @@ final class ListarLancamentosRequest extends FormRequest
             'de' => ['nullable', 'date_format:Y-m-d'],
             'ate' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:de'],
             'q' => ['nullable', 'string', 'max:100'],
+            // [Spec 04 RN-20] 1 = só lançamentos sem nenhum comprovante (tela Avisos).
+            'sem_comprovante' => ['nullable', 'boolean'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];
     }
 
     /**
-     * @return array{item_id: int|null, tipo_id: int|null, direcao: string|null, status: string|null, origem: string|null, de: string|null, ate: string|null, q: string|null}
+     * @return array{item_id: int|null, tipo_id: int|null, direcao: string|null, status: string|null, origem: string|null, de: string|null, ate: string|null, q: string|null, sem_comprovante: bool}
      */
     public function filtros(): array
     {
@@ -47,6 +50,7 @@ final class ListarLancamentosRequest extends FormRequest
             'de' => $this->textoOuNulo('de'),
             'ate' => $this->textoOuNulo('ate'),
             'q' => $this->textoOuNulo('q'),
+            'sem_comprovante' => $this->boolean('sem_comprovante'),
         ];
     }
 

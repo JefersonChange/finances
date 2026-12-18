@@ -23,6 +23,7 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 ## 3. Atores e permissões
 - `admin`: cadastro completo (criar, editar, desativar e excluir).
 - `revisor`, `consulta`: leitura.
+- `admin`, `revisor`, `consulta`: **Custos** e **Retornos** abrem as listas do item (Spec 04).
 - `admin`, `revisor`: **Adicionar custo** e **Adicionar retorno** a partir do item (Spec 04).
 - Cliente MCP: `listar_itens` devolve `id`, `nome` e `ativo` (Spec 12).
 
@@ -81,7 +82,8 @@ Cadastrar os **itens** cujo custo e retorno o sistema acompanha. Um item é qual
 - **Lista** (`ItensView`, dentro de `KeepAlive`):
   - Filtros sincronizados com a URL (`useFilters`).
   - `BaseDataTable<Item>` com slot para a coluna "Ativo".
-  - Para admin e revisor, cada linha tem os botões **Adicionar custo** e **Adicionar retorno**.
+  - Cada linha tem **Custos** e **Retornos**, que abrem as listas do item (editar, aprovar, rejeitar, desaprovar).
+  - Para admin e revisor, cada linha também tem **Adicionar custo** e **Adicionar retorno**.
   - Estados:
     - vazio sem filtro: "Nenhum item cadastrado. Ex.: cartão de crédito, curso, carro", com o botão Novo para admin;
     - vazio com filtro: "Nenhum resultado";
@@ -135,3 +137,4 @@ Nenhuma. Decisões tomadas:
 | 2026-12-13 | Fase FI: tabela `itens`, API `/itens`, telas (Itens, formulário, detalhe, Custos/Retornos do item), migration de conversão testada. Seção 6 ganha os itens 5 (conversão recusada com mês fechado, I7) e 6 (nome repetido). Status → Implementada | Implementação da FI |
 | 2026-12-17 | Q02.5 revogada: `grupo_id` opcional (Spec 16, ADR 13). O tipo do lançamento segue classificando o movimento | Pedido do usuário, confirmado antes de codar |
 | 2026-12-17 | RN-04: exclusão definitiva em cascata com checkbox; mês fechado continua 409 (I7) | Pedido do usuário |
+| 2026-12-17 | Lista de itens: links Custos e Retornos para todo papel; Adicionar continua só para admin e revisor | Pedido do usuário |
